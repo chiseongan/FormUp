@@ -6,6 +6,7 @@ import { createApi, ApiError } from './lib/api.js';
 import { VIDEO } from './lib/catalog.js';
 import { createVideoService } from './lib/videos.js';
 import { folderStorage, gcsStorage } from './lib/video-storage.js';
+import { createConverter, MAX_SECONDS } from './lib/transcode.js';
 import os from 'node:os';
 import { openPostgres, openEmbedded } from './lib/store-pg.js';
 import { seedDemo, removeDemo } from './lib/seed.js';
@@ -32,7 +33,7 @@ const SECURITY_HEADERS = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
 
-const MAX_PARALLEL_UPLOADS = 3; // 영상은 메모리에 담아 옮기므로 동시 업로드를 제한한다.
+const MAX_PARALLEL_UPLOADS = 2; // 영상은 메모리에 담아 변환하므로 동시 업로드를 제한한다.
 const CHUNK = 4 * 1024 * 1024;
 
 async function readVideo(req) {
@@ -73,9 +74,11 @@ async function readBody(req) {
 
 // production: HTTPS 를 처리하는 프록시(Cloud Run 등) 뒤에서 실행한다.
 // 프록시 없이 직접 노출하면 X-Forwarded-For 를 속일 수 있으므로 켜지 않는다.
-export function createServer(store, { production = false, storage = null } = {}) {
-  const videos = storage && createVideoService(store, storage);
-  const api = createApi(store, { video: storage && { maxBytes: VIDEO.maxBytes, days: VIDEO.days, types: VIDEO.types } });
+export function createServer(store, { production = false, storage = null, convert = null } = {}) {
+  const videos = storage && createVideoService(store, storage, convert);
+  const api = createApi(store, { video: storage && {
+    maxBytes: VIDEO.maxBytes, days: VIDEO.days, types: VIDEO.types, converted: Boolean(convert), maxSeconds: MAX_SECONDS,
+  } });
   let uploading = 0;
   // 만료되거나 삭제한 영상 정리: 시작할 때, 한 시간마다, 삭제 요청 뒤
   const purge = () => videos?.purge().catch((err) => console.error('영상 정리 실패:', err.message));
@@ -190,11 +193,14 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (host === '127.0.0.1' && !process.env.DATABASE_URL) await seedDemo(store);
   else await removeDemo(store);
   const port = Number(process.env.PORT) || 3000;
+  const convert = await createConverter();
   // VIDEO_BUCKET 이 있으면 Cloud Storage, 개발 환경이면 내 컴퓨터의 폴더. 둘 다 아니면 업로드를 끈다.
   const storage = process.env.VIDEO_BUCKET ? gcsStorage(process.env.VIDEO_BUCKET)
     : process.env.DATABASE_URL ? null
       : folderStorage(process.env.FORMUP_VIDEO_DIR || path.join(os.homedir(), '.formup', 'videos'));
-  createServer(store, { production, storage }).listen(port, host, () => console.log(`FormUp: http://localhost:${port}`));
+  // 변환할 수 없으면 배포 서버에서는 업로드를 끈다. 개발 환경에서는 원본을 저장한다.
+  if (!convert) console.warn('ffmpeg 가 없어 영상을 변환하지 않습니다.');
+  createServer(store, { production, convert, storage: production && !convert ? null : storage }).listen(port, host, () => console.log(`FormUp: http://localhost:${port}`));
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, async () => { await store.close(); process.exit(0); });
   }

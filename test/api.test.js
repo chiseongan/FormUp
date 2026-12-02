@@ -7,6 +7,11 @@ import { seedDemo } from '../lib/seed.js';
 import { createStaff } from '../lib/staff.js';
 import { SKILLS } from '../lib/catalog.js';
 import { memoryStorage, gcsStorage } from '../lib/video-storage.js';
+import { createConverter, convertArgs } from '../lib/transcode.js';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const STORES = {
   메모리: async () => createMemoryStore(),
@@ -394,4 +399,48 @@ test('Cloud Storage 요청: 토큰을 받아 올리고, 읽고, 지운다', asyn
   assert.equal(calls[1][2].Authorization, 'Bearer T');
   assert.equal(calls[2][2].Range, 'bytes=0-2');
   assert.equal(calls[3][0], 'DELETE');
+});
+
+test('변환에 실패하면 원본을 저장하지 않는다', async (t) => {
+  const storage = memoryStorage();
+  const { base, client } = await setup(t, createMemoryStore(), { storage, convert: async () => { throw new Error('broken'); } });
+  const parent = client();
+  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', adult: true });
+  const { profile } = await parent('/profiles', { name: '아이', birthDate: '2016-03-01', guardianConsent: true });
+  const { submission } = await parent('/submissions', { profileId: profile.id, skillId: 'basketball.jump_shot', reps: 1 });
+  await parent('/reviews', { submissionId: submission.id });
+  const login = await fetch(`${base}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'p@test.kr', password: 'password1' }) });
+  const res = await fetch(`${base}/api/submissions/${submission.id}/video`, {
+    method: 'POST', body: MP4,
+    headers: { cookie: login.headers.get('set-cookie').split(';')[0], 'Content-Type': 'video/mp4', 'X-Video-Consent': 'yes' },
+  });
+  assert.equal(res.status, 422);
+  assert.equal(storage.files.size, 0);
+});
+
+const ffmpeg = process.env.FFMPEG_PATH || 'ffmpeg';
+const convert = await createConverter();
+
+test('ffmpeg 변환: H.264 로 줄이고 위치 정보와 소리를 지운다', { skip: !convert && 'ffmpeg 가 없음' }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'formup-test-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const source = path.join(dir, 'source.mov');
+  // 휴대폰처럼 HEVC 대신 mpeg4, 큰 화면, 소리, 위치 정보가 있는 영상
+  execFileSync(ffmpeg, ['-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=1920x1080:rate=60:duration=2',
+    '-f', 'lavfi', '-i', 'sine=duration=2', '-metadata', 'location=+37.5665+126.9780/', '-c:v', 'mpeg4', '-c:a', 'aac', source]);
+  const original = fs.readFileSync(source);
+  assert.ok(original.includes('+37.5665'));
+
+  const result = await convert(original, 'video/quicktime');
+  assert.equal(result.contentType, 'video/mp4');
+  assert.ok(!result.bytes.includes('+37.5665'));
+  const out = path.join(dir, 'out.mp4');
+  fs.writeFileSync(out, result.bytes);
+  let info = '';
+  try { execFileSync(ffmpeg, ['-hide_banner', '-i', out], { stdio: 'pipe' }); } catch (e) { info = String(e.stderr); }
+  assert.match(info, /Video: h264.*1280x720.*30 fps/s);
+  assert.doesNotMatch(info, /Audio:|location/);
+
+  await assert.rejects(convert(Buffer.from('not a video at all'), 'video/mp4'));
+  assert.ok(convertArgs('a', 'b', 'video/mp4').includes('-protocol_whitelist'));
 });

@@ -44,6 +44,8 @@ npm.cmd run staff:create
 
 영상은 코치 리뷰를 신청한 연습에만 올리며, 올린 사람과 담당 종목 코치만 서버를 거쳐 볼 수 있습니다.
 
+- 올린 영상은 ffmpeg 로 H.264 MP4(긴 변 1280, 30fps, 앞 60초)로 변환합니다. 소리와 위치 등 부가 정보는 지우고 원본은 저장하지 않습니다.
+- ffmpeg 는 배포 이미지에 포함됩니다. 개발 PC에서는 설치하거나 `FFMPEG_PATH` 로 지정하며, 없으면 원본을 저장합니다.
 - 개발: 사용자 폴더의 `.formup/videos`
 - 배포: `VIDEO_BUCKET` 환경 변수의 Cloud Storage 비공개 버킷. 없으면 업로드가 꺼집니다.
 - 버킷 설정: 공개 접근 차단, 90일 후 삭제하는 수명 주기 규칙(앱의 삭제가 실패할 때의 안전장치), 소프트 삭제 끄기(켜 두면 삭제한 영상이 남음)
@@ -54,7 +56,7 @@ npm.cmd run staff:create
 gcloud.cmd storage buckets create gs://formup-videos-982138836276 --location=asia-northeast3 --uniform-bucket-level-access --public-access-prevention --soft-delete-duration=0
 gcloud.cmd storage buckets update gs://formup-videos-982138836276 --lifecycle-file=cloud/video-lifecycle.json
 gcloud.cmd storage buckets add-iam-policy-binding gs://formup-videos-982138836276 --member="serviceAccount:982138836276-compute@developer.gserviceaccount.com" --role="roles/storage.objectAdmin"
-gcloud.cmd run deploy formup --source . --region asia-northeast3 --update-env-vars=VIDEO_BUCKET=formup-videos-982138836276 --memory=1Gi
+gcloud.cmd run deploy formup --source . --region asia-northeast3 --update-env-vars=VIDEO_BUCKET=formup-videos-982138836276 --memory=2Gi --cpu=2
 ```
 
 배포 전에 `npm.cmd run db:migrate`를 실행합니다.
@@ -119,7 +121,7 @@ gcloud.cmd run deploy formup --source . --region asia-northeast3 --update-env-va
 | 성장 그래프, 이전 영상 비교 | 자리 표시 |
 | LLM 피드백 문장 | 없음 |
 | 실제 결제 (구독, 리뷰, 클럽 라이선스) | 모의 처리. 클럽 라이선스는 과금 단계 자체가 없음 |
-| 영상의 위치 정보 제거, 얼굴 흐림, 압축 | 올린 파일을 그대로 저장 |
+| 얼굴 흐림, 30MB 넘는 영상 업로드 | 없음 |
 | 법정대리인 본인 인증 | 체크박스만 있음 |
 | 콘텐츠 코치 2명 승인, 준비운동 의무 시청 | 없음 |
 | 앱스토어·플레이스토어 앱 | 설치형 웹앱(PWA)만 있음. 스토어 출시는 Capacitor 등으로 감싸는 작업 필요 |
