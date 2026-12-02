@@ -1,0 +1,391 @@
+const $app = document.getElementById('app');
+const $nav = document.getElementById('nav');
+const $account = document.getElementById('account');
+const $message = document.getElementById('message');
+
+let catalog;
+let me;
+
+// 모든 값은 이 태그 함수를 거치며 이스케이프된다.
+class Html { constructor(s) { this.s = s; } toString() { return this.s; } }
+const escape = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const render = (v) => {
+  if (Array.isArray(v)) return v.map(render).join('');
+  if (v instanceof Html) return v.s;
+  return v === null || v === undefined || v === false ? '' : escape(v);
+};
+const html = (strings, ...values) => new Html(strings.reduce((out, s, i) => out + render(values[i - 1]) + s));
+
+const won = (n) => `${n.toLocaleString('ko-KR')}원`;
+const skillById = (id) => catalog.skills.find((s) => s.id === id);
+
+let timer;
+function notify(text) {
+  $message.textContent = text;
+  clearTimeout(timer);
+  timer = setTimeout(() => { $message.textContent = ''; }, 4000);
+}
+
+async function api(path, body) {
+  if (globalThis.formupApi) return globalThis.formupApi(path, body); // 서버 없는 데모
+  const res = await fetch(`/api${path}`, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+
+// 선택한 자녀(학습자) 프로필
+function currentProfile() {
+  const list = me.profiles ?? [];
+  return list.find((p) => p.id === localStorage.getItem('profileId')) ?? list[0] ?? null;
+}
+
+// 설치 가능한 브라우저(Android·PC Chrome/Edge)에서만 설치 버튼을 보여 준다.
+let installPrompt = null;
+
+function drawNav() {
+  const { user } = me;
+  const profile = user?.role === 'member' ? currentProfile() : null;
+  const here = location.hash.split('/')[1] ?? '';
+  const link = (name, icon, label) => html`<a href="#/${name}" ${here === name ? html`aria-current="page"` : ''}><span aria-hidden="true">${icon}</span>${label}</a>`;
+  $nav.innerHTML = render(html`
+    ${link('', '🎬', '강의')}
+    ${user?.role === 'member' && link('my', '📈', '내 학습')}
+    ${user?.role === 'coach' && link('coach', '📝', '리뷰 관리')}
+    ${user?.role === 'club' && link('club', '👥', '클럽')}
+    ${link('pricing', '💳', '요금제')}
+    ${!user && link('login', '👤', '로그인')}
+  `);
+  $account.innerHTML = render(html`
+    ${installPrompt && html`<button data-action="install">앱 설치</button>`}
+    ${profile && html`<select id="profile-select" aria-label="학습자 선택">
+      ${me.profiles.map((p) => html`<option value="${p.id}" ${p.id === profile.id ? 'selected' : ''}>${p.name}</option>`)}
+    </select>`}
+    ${user && html`<button class="link" data-action="logout">${user.name} · 로그아웃</button>`}
+  `);
+}
+
+const views = {
+  home() {
+    return html`
+      <h1>보고 → 따라 하고 → 채점받고 → 다시 연습</h1>
+      <p class="sub">축구·야구·농구 기본기. 강의에서 배운 체크포인트가 그대로 채점 기준이 됩니다.</p>
+      ${catalog.sports.map((sport) => html`
+        <h2>${sport.icon} ${sport.name}</h2>
+        <div class="grid">
+          ${catalog.skills.filter((s) => s.sport === sport.id).map((s) => html`
+            <a class="card" href="#/skill/${s.id}">
+              <strong>${s.name}</strong>
+              <div class="sub">강의 ${s.lessons.length}편</div>
+              ${s.ai && html`<span class="badge">AI 분석 예정</span>`}
+            </a>`)}
+        </div>`)}`;
+  },
+
+  async skill(id) {
+    const skill = skillById(id);
+    if (!skill) return html`<p>기술을 찾을 수 없습니다.</p>`;
+    const profile = me.user?.role === 'member' ? currentProfile() : null;
+    const dash = profile && await api(`/profiles/${profile.id}/dashboard`);
+    const done = dash?.progress.find((p) => p.skillId === id).done ?? [];
+    const allLessons = me.user && catalog.plans[me.user.plan].allLessons;
+
+    let practice;
+    if (!skill.ai) practice = html`<p class="sub">이 기술은 볼 트래킹 도입 이후 AI 분석을 지원합니다.</p>`;
+    else if (!profile) practice = html`<p><a href="#/${me.user ? 'my' : 'login'}">${me.user ? '학습자 프로필을 만들면' : '로그인하면'}</a> 연습을 기록할 수 있습니다.</p>`;
+    else practice = html`
+      <p class="notice">촬영 가이드: ${skill.camera.view}, ${skill.camera.distance}, ${skill.camera.rule}</p>
+      <div class="placeholder">영상 업로드와 AI 자세 분석은 준비 중입니다.<br>지금은 연습 기록만 저장되며, 점수는 나오지 않습니다.</div>
+      <p class="sub">이번 달 분석 횟수 ${me.usage.used} / ${me.usage.limit} (기록 1건이 1회로 계산됩니다)</p>
+      <form data-form="practice" data-skill="${id}">
+        <label>반복 횟수<input name="reps" type="number" min="1" max="100" value="5" required></label>
+        <label>메모 (어려웠던 점)<textarea name="memo" maxlength="500" rows="3"></textarea></label>
+        <button>연습 기록하기</button>
+      </form>`;
+
+    return html`
+      <h1>${skill.name}</h1>
+      ${skill.notice && html`<p class="notice">${skill.notice}</p>`}
+      <h2>1. 보고 배우기</h2>
+      ${skill.lessons.map((l) => {
+        const open = l.no === 1 || allLessons;
+        return html`<details class="card">
+          <summary>${l.no}. ${l.title} ${done.includes(l.no) ? '✅' : ''} ${!open && '🔒'}</summary>
+          ${open ? html`
+            <div class="placeholder">▶ 강의 영상 준비 중</div>
+            <ul>${skill.checkpoints.filter((c) => c.lessonNo === l.no).map((c) => html`<li>체크포인트: ${c.label}</li>`)}</ul>
+            ${profile && !done.includes(l.no) && html`<button data-action="complete" data-skill="${id}" data-lesson="${l.no}">학습 완료</button>`}
+          ` : html`<p>베이직 이상에서 볼 수 있습니다. <a href="#/pricing">요금제 보기</a></p>`}
+        </details>`;
+      })}
+      <h2>2. 체크포인트 (채점 기준)</h2>
+      <ul class="card">${skill.checkpoints.map((c) => html`<li>${c.label}
+        <span class="sub">${c.range ? `유소년 ${c.range.youth.join('~')}° · 성인 ${c.range.adult.join('~')}°` : '기준 범위: 코치 승인 전'} · 강의 ${c.lessonNo}편</span></li>`)}</ul>
+      <h2>3. 따라 하고 기록하기</h2>
+      ${practice}`;
+  },
+
+  async my() {
+    if (me.user?.role !== 'member') return views.login();
+    const profile = currentProfile();
+    const limit = catalog.plans[me.user.plan].profiles;
+    const profileForm = html`
+      <form data-form="profile" class="card">
+        <strong>학습자 프로필 만들기</strong>
+        <label>이름<input name="name" maxlength="20" required></label>
+        <label>생년월일<input name="birthDate" type="date" required></label>
+        <label class="check"><input type="checkbox" name="guardianConsent"> (만 14세 미만 필수) 법정대리인으로서 개인정보 수집·이용에 동의합니다.</label>
+        <label class="check"><input type="checkbox" name="trainingDataConsent"> (선택) 분석 정확도 개선을 위한 학습 데이터 활용에 동의합니다.</label>
+        <button>프로필 만들기</button>
+      </form>`;
+    if (!profile) return html`<h1>내 학습</h1>${profileForm}`;
+
+    const dash = await api(`/profiles/${profile.id}/dashboard`);
+    const started = dash.progress.filter((p) => p.done.length);
+    return html`
+      <h1>${profile.name}의 학습</h1>
+      <p class="sub">${catalog.plans[me.user.plan].name} 요금제 · 이번 달 분석 ${me.usage.used}/${me.usage.limit}</p>
+
+      <h2>주간 리포트</h2>
+      ${dash.weekly
+        ? html`<div class="card">최근 7일: 강의 ${dash.weekly.lessons}편 · 연습 ${dash.weekly.practices}회 · 반복 ${dash.weekly.reps}번</div>`
+        : html`<p>주간 리포트는 <a href="#/pricing">프로 요금제</a>에서 제공합니다.</p>`}
+      <div class="placeholder">성장 그래프와 영상 비교는 AI 분석 도입 후 제공됩니다.</div>
+
+      <h2>진도</h2>
+      ${started.length ? started.map((p) => {
+        const skill = skillById(p.skillId);
+        return html`<div class="card"><a href="#/skill/${skill.id}">${skill.name}</a> ${p.done.length}/${skill.lessons.length}
+          <progress value="${p.done.length}" max="${skill.lessons.length}"></progress></div>`;
+      }) : html`<p class="sub">아직 본 강의가 없습니다. <a href="#/">강의 고르기</a></p>`}
+
+      <h2>클럽</h2>
+      ${profile.team ? html`<p>소속: <strong>${profile.team}</strong></p>
+        ${dash.assignments.map((a) => html`<div class="card">과제: <a href="#/skill/${a.skillId}">${a.skillName}</a> ${a.submitted ? '✅ 제출' : '· 미제출'}</div>`)}`
+        : html`<form data-form="join">
+          <label>초대 코드<input name="code" required maxlength="6"></label>
+          <label class="check"><input type="checkbox" name="shareConsent"> 클럽 코치에게 이름·나이·진도를 공유하는 데 동의합니다.</label>
+          <button>팀 참여</button></form>`}
+
+      <h2>연습 기록</h2>
+      ${dash.submissions.length ? dash.submissions.map((s) => html`<div class="card">
+        <strong>${s.skillName}</strong> <span class="sub">${s.day} · ${s.reps}회</span>
+        ${s.memo && html`<p>${s.memo}</p>`}
+        <div class="table-wrap"><table><tr><th>체크포인트</th><th>점수</th><th>다시 보기</th></tr>
+          ${s.analysis.checkpoints.map((c) => html`<tr><td>${c.label}</td><td>${c.score ?? '분석 준비 중'}</td><td><a href="#/skill/${s.skillId}">강의 ${c.lessonNo}편</a></td></tr>`)}
+        </table></div>
+        <p>${!s.review ? html`<button data-action="review" data-id="${s.id}">코치 리뷰 신청 (${won(catalog.review.price)}, 모의 결제)</button>`
+          : s.review.comment ? html`<strong>${s.review.coachName}</strong>: ${s.review.comment}`
+          : html`<span class="badge">코치 리뷰 대기 중 (${catalog.review.hours}시간 안)</span>`}</p>
+      </div>`) : html`<p class="sub">연습 기록이 없습니다.</p>`}
+
+      ${me.profiles.length < limit && html`<h2>프로필 추가</h2>${profileForm}`}`;
+  },
+
+  pricing() {
+    const features = (p) => [
+      p.allLessons ? '전 종목 강의 무제한' : '기술별 첫 강의 1편',
+      `AI 분석 월 ${p.analyses}회`,
+      p.report && '성장 리포트',
+      p.profiles > 1 && '형제 프로필 1개 추가',
+    ].filter(Boolean);
+    return html`
+      <h1>요금제</h1>
+      <p class="notice">시험 버전입니다. 요금제를 바꿔도 실제 결제는 일어나지 않습니다.</p>
+      <div class="grid">${Object.entries(catalog.plans).map(([id, p]) => html`
+        <div class="card">
+          <h2>${p.name}</h2>
+          <p><strong>월 ${won(p.monthly)}</strong>${catalog.yearly[id] && html`<br><span class="sub">연 ${won(catalog.yearly[id])} (2개월 할인)</span>`}</p>
+          <ul>${features(p).map((f) => html`<li>${f}</li>`)}</ul>
+          ${me.user?.role === 'member' && (me.user.plan === id
+            ? html`<button disabled>이용 중 (${me.user.billing === 'yearly' ? '연간' : '월간'})</button>`
+            : html`<button data-action="plan" data-plan="${id}" data-billing="monthly">${id === 'free' ? '무료로 변경' : '월간 선택'}</button>
+              ${id !== 'free' && html`<button data-action="plan" data-plan="${id}" data-billing="yearly">연간 선택</button>`}`)}
+        </div>`)}
+      </div>
+      <p>코치 직접 리뷰: 건당 ${won(catalog.review.price)} · 클럽 라이선스: 팀당 월 ${won(catalog.club.monthly)} (선수 ${catalog.club.seats}명)</p>`;
+  },
+
+  login() {
+    return html`
+      <div class="grid">
+        <form data-form="login" class="card">
+          <strong>로그인</strong>
+          <label>이메일<input name="email" type="email" required></label>
+          <label>비밀번호<input name="password" type="password" required></label>
+          <button>로그인</button>
+        </form>
+        <form data-form="signup" class="card">
+          <strong>회원가입 (보호자 또는 성인 본인)</strong>
+          <label>이름<input name="name" maxlength="30" required></label>
+          <label>이메일<input name="email" type="email" required></label>
+          <label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" required></label>
+          <label class="check"><input type="checkbox" name="adult" required> 만 19세 이상입니다.</label>
+          <button>가입하기</button>
+        </form>
+      </div>`;
+  },
+
+  async coach() {
+    if (me.user?.role !== 'coach') return views.login();
+    const { reviews } = await api('/coach/reviews');
+    return html`
+      <h1>코치 리뷰 관리</h1>
+      <div class="placeholder">영상 재생은 준비 중입니다. 지금은 연습 메모를 보고 답변합니다.</div>
+      ${reviews.length ? reviews.map((r) => html`<div class="card">
+        <strong>${r.skillName}</strong> <span class="sub">만 ${r.age}세 · ${r.reps}회 · 기한 ${new Date(r.dueAt).toLocaleString('ko-KR')}</span>
+        <p>${r.memo || '(메모 없음)'}</p>
+        ${r.comment ? html`<p>✅ ${r.comment} <span class="sub">정산 ${won(r.payout)}</span></p>`
+          : html`<form data-form="answer" data-id="${r.id}"><textarea name="comment" rows="3" maxlength="1000" required aria-label="코멘트"></textarea><button>코멘트 보내기</button></form>`}
+      </div>`) : html`<p class="sub">대기 중인 리뷰가 없습니다.</p>`}`;
+  },
+
+  async club() {
+    if (me.user?.role !== 'club') return views.login();
+    const { teams } = await api('/club/teams');
+    return html`
+      <h1>클럽 대시보드</h1>
+      <form data-form="team"><label>새 팀 이름<input name="name" maxlength="30" required></label><button>팀 만들기</button></form>
+      ${teams.map((t) => html`<h2>${t.name} <span class="badge">초대 코드 ${t.code}</span></h2>
+        <p class="sub">선수 ${t.players.length}/${catalog.club.seats}</p>
+        <div class="table-wrap"><table><tr><th>선수</th><th>나이</th><th>완료 강의</th><th>연습 기록</th></tr>
+          ${t.players.map((p) => html`<tr><td>${p.name}</td><td>${p.age}</td><td>${p.lessons}</td><td>${p.practices}</td></tr>`)}
+        </table></div>
+        <p>배정한 과제: ${t.assignments.map((a) => a.skillName).join(', ') || '없음'}</p>
+        <form data-form="assign" data-id="${t.id}">
+          <label>과제 기술<select name="skillId">${catalog.skills.map((s) => html`<option value="${s.id}">${catalog.sports.find((x) => x.id === s.sport).name} · ${s.name}</option>`)}</select></label>
+          <button>과제 배정</button>
+        </form>`)}`;
+  },
+};
+
+let renderCount = 0;
+async function route() {
+  const current = ++renderCount;
+  const [, name = '', arg] = location.hash.split('/');
+  const view = Object.hasOwn(views, name) ? views[name] : views.home;
+  try {
+    me = await api('/me');
+    drawNav();
+    const content = await view(arg);
+    if (current === renderCount) $app.innerHTML = render(content);
+  } catch (err) {
+    notify(err.message);
+  }
+}
+
+const go = (hash) => {
+  if (location.hash === hash) route();
+  else location.hash = hash;
+};
+
+const forms = {
+  async login(data) {
+    const { user } = await api('/login', data);
+    go({ coach: '#/coach', club: '#/club' }[user.role] ?? '#/my');
+  },
+  async signup(data) {
+    await api('/signup', { ...data, adult: data.adult === 'on' });
+    go('#/my');
+  },
+  async profile(data) {
+    const { profile } = await api('/profiles', {
+      ...data,
+      guardianConsent: data.guardianConsent === 'on',
+      trainingDataConsent: data.trainingDataConsent === 'on',
+    });
+    localStorage.setItem('profileId', profile.id);
+    route();
+  },
+  async practice(data, form) {
+    await api('/submissions', { profileId: currentProfile().id, skillId: form.dataset.skill, reps: Number(data.reps), memo: data.memo });
+    notify('연습을 기록했습니다.');
+    go('#/my');
+  },
+  async join(data) {
+    await api('/teams/join', { profileId: currentProfile().id, code: data.code, shareConsent: data.shareConsent === 'on' });
+    route();
+  },
+  async answer(data, form) {
+    await api(`/coach/reviews/${form.dataset.id}`, data);
+    route();
+  },
+  async team(data) {
+    await api('/club/teams', data);
+    route();
+  },
+  async assign(data, form) {
+    await api('/club/assignments', { teamId: form.dataset.id, ...data });
+    route();
+  },
+};
+
+const actions = {
+  async install() {
+    await installPrompt.prompt();
+    installPrompt = null;
+    drawNav();
+  },
+  async logout() {
+    await api('/logout', {});
+    localStorage.removeItem('profileId');
+    go('#/');
+  },
+  async complete({ skill, lesson }) {
+    await api('/progress', { profileId: currentProfile().id, skillId: skill, lessonNo: Number(lesson) });
+    route();
+  },
+  async review({ id }) {
+    await api('/reviews', { submissionId: id });
+    route();
+  },
+  async plan({ plan, billing }) {
+    await api('/subscription', { plan, billing });
+    notify('요금제를 변경했습니다. (모의 결제)');
+    route();
+  },
+};
+
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const button = form.querySelector('button');
+  button.disabled = true;
+  try {
+    await forms[form.dataset.form](Object.fromEntries(new FormData(form)), form);
+  } catch (err) {
+    notify(err.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  el.disabled = true;
+  try {
+    await actions[el.dataset.action](el.dataset);
+  } catch (err) {
+    notify(err.message);
+    el.disabled = false;
+  }
+});
+
+document.addEventListener('change', (e) => {
+  if (e.target.id !== 'profile-select') return;
+  localStorage.setItem('profileId', e.target.value);
+  route();
+});
+
+window.addEventListener('hashchange', route);
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  if (me) drawNav();
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+catalog = await api('/catalog');
+route();

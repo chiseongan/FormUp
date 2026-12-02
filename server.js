@@ -1,0 +1,81 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createApi, ApiError } from './lib/api.js';
+import { openStore, seedDemo, removeDemo } from './lib/store.js';
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+
+// 정해 둔 파일만 내보낸다.
+const STATIC = {
+  '/': ['index.html', 'text/html'],
+  '/app.js': ['app.js', 'text/javascript'],
+  '/style.css': ['style.css', 'text/css'],
+  '/sw.js': ['sw.js', 'text/javascript'],
+  '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
+  '/icon-180.png': ['icon-180.png', 'image/png'],
+  '/icon-192.png': ['icon-192.png', 'image/png'],
+  '/icon-512.png': ['icon-512.png', 'image/png'],
+};
+
+async function readBody(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 10_000) throw new ApiError(413, '요청이 너무 큽니다.');
+    chunks.push(chunk);
+  }
+  if (!size) return {};
+  try {
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (body && typeof body === 'object') return body;
+  } catch { /* 아래에서 처리 */ }
+  throw new ApiError(400, '요청 형식이 올바르지 않습니다.');
+}
+
+export function createServer(store) {
+  const api = createApi(store);
+  return http.createServer(async (req, res) => {
+    const send = (status, type, payload, headers = {}) => {
+      const contentType = type.startsWith('image/') ? type : `${type}; charset=utf-8`;
+      res.writeHead(status, { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff', ...headers });
+      res.end(payload);
+    };
+    try {
+      const { pathname } = new URL(req.url, 'http://localhost');
+      if (!pathname.startsWith('/api/')) {
+        const file = Object.hasOwn(STATIC, pathname) && STATIC[pathname];
+        if (!file) return send(404, 'text/plain', 'Not found');
+        return send(200, file[1], fs.readFileSync(path.join(root, 'public', file[0])));
+      }
+      // JSON 요청만 받아 다른 사이트의 폼 전송을 막는다.
+      if (req.method !== 'GET' && !req.headers['content-type']?.startsWith('application/json')) {
+        throw new ApiError(415, 'JSON 요청만 받습니다.');
+      }
+      const token = /(?:^|; )sid=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
+      const result = api(req.method, pathname, await readBody(req), token);
+      const headers = result.token === undefined ? {} : {
+        'Set-Cookie': `sid=${result.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${result.token ? 604800 : 0}`,
+      };
+      send(200, 'application/json', JSON.stringify(result.data), headers);
+    } catch (err) {
+      if (!(err instanceof ApiError)) console.error(err);
+      const known = err instanceof ApiError;
+      send(known ? err.status : 500, 'application/json', JSON.stringify({ error: known ? err.message : '서버 오류가 발생했습니다.' }));
+    }
+  });
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const store = openStore(path.join(root, 'data', 'db.json'));
+  // HOST=0.0.0.0 이면 같은 와이파이의 휴대폰에서 접속할 수 있다.
+  const host = process.env.HOST || '127.0.0.1';
+  const local = host === '127.0.0.1';
+  // 데모 계정은 비밀번호가 공개되어 있으므로 이 컴퓨터 전용일 때만 쓴다.
+  if (local) seedDemo(store);
+  else removeDemo(store);
+  const port = Number(process.env.PORT) || 3000;
+  createServer(store).listen(port, host, () => console.log(`FormUp: http://localhost:${port}`));
+}
