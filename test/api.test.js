@@ -239,4 +239,5 @@ test('원격 DB는 인증서를 확인하는 암호화 접속만 한다', () => 
   assert.equal(sslOptions('postgres://u:p@127.0.0.1:5432/db'), false);
   assert.equal(sslOptions('postgresql://u:p@db.example.com:5432/postgres').rejectUnauthorized, true);
   assert.throws(() => sslOptions('postgresql://u:p@db.example.com/postgres?sslmode=disable'));
+  assert.throws(() => sslOptions('postgresql://u:secret#@bad host'), (e) => !String(e.stack).includes('secret'));
 });
