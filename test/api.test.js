@@ -5,7 +5,6 @@ import { createMemoryStore } from '../lib/store-memory.js';
 import { openEmbedded, sslOptions } from '../lib/store-pg.js';
 import { seedDemo } from '../lib/seed.js';
 import { createStaff } from '../lib/staff.js';
-import { createStaff } from '../lib/staff.js';
 import { SKILLS } from '../lib/catalog.js';
 
 const STORES = {

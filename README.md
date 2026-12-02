@@ -29,15 +29,6 @@ gcloud.cmd run deploy formup --source . --region asia-northeast3
 
 `db/migrations/`를 바꿨다면 배포 전에 `npm.cmd run db:migrate`를 먼저 실행합니다.
 
-## 코치·클럽 계정 만들기
-
-PowerShell에서 실행합니다. 첫 줄은 접속 문자열을 Secret Manager에서 가져옵니다.
-
-```powershell
-$env:DATABASE_URL = gcloud.cmd secrets versions access latest --secret=formup-db-url
-npm.cmd run staff:create
-```
-
 ## 코치·클럽 계정 만들기 (배포 서버)
 
 공개 가입으로는 만들 수 없습니다. DB 접속 권한이 있는 관리자가 실행합니다.
