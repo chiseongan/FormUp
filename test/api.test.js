@@ -276,3 +276,26 @@ for (const [kind, open] of Object.entries(STORES)) {
     await c('/club/teams', undefined, 403);
   });
 }
+
+scenario('가입, 초대 코드, 비밀번호 확인도 시도 횟수를 제한한다', async ({ base, client }) => {
+  const parent = client();
+  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', adult: true });
+  const { profile } = await parent('/profiles', { name: '아이', birthDate: '2016-03-01', guardianConsent: true });
+
+  const join = { profileId: profile.id, code: 'NOPE00', shareConsent: true };
+  for (let i = 0; i < 10; i += 1) await parent('/teams/join', join, 404);
+  await parent('/teams/join', join, 429);
+
+  for (const path of ['/account/delete', `/profiles/${profile.id}/delete`]) await parent(path, { password: 'wrong' }, 400);
+  for (let i = 0; i < 3; i += 1) await parent('/account/delete', { password: 'wrong' }, 400);
+  await parent('/account/delete', { password: 'password1' }, 429);
+  assert.ok((await parent('/me')).user);
+
+  // 위에서 1번 가입했으므로 19번 더 가능하다
+  for (let i = 0; i < 19; i += 1) await client()('/signup', { email: 'p@test.kr', password: 'password1', name: 'n', adult: true }, 409);
+  await client()('/signup', { email: 'new@test.kr', password: 'password1', name: 'n', adult: true }, 429);
+
+  const { headers } = await fetch(`${base}/`);
+  assert.match(headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal(headers.get('x-frame-options'), 'DENY');
+});

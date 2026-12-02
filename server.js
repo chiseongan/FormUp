@@ -21,6 +21,14 @@ const STATIC = {
   '/icon-512.png': ['icon-512.png', 'image/png'],
 };
 
+// 이 사이트의 파일만 실행하고, 다른 사이트가 화면을 틀(iframe)에 넣지 못하게 한다.
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
 async function readBody(req) {
   const chunks = [];
   let size = 0;
@@ -46,7 +54,7 @@ export function createServer(store, { production = false } = {}) {
   return http.createServer(async (req, res) => {
     const send = (status, type, payload, headers = {}) => {
       const contentType = type.startsWith('image/') ? type : `${type}; charset=utf-8`;
-      res.writeHead(status, { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff',
+      res.writeHead(status, { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff', ...SECURITY_HEADERS,
         ...(production && { 'Strict-Transport-Security': 'max-age=31536000' }), ...headers });
       res.end(payload);
     };
