@@ -15,7 +15,17 @@ npm test
 데이터베이스는 PostgreSQL입니다.
 
 - **개발:** 따로 설치할 것 없이 내장 PostgreSQL(PGlite)을 씁니다. 데이터는 사용자 폴더의 `.formup/db`에 저장되며, 폴더를 지우면 초기화됩니다. 서버는 한 번에 하나만 실행하세요.
-- **PostgreSQL 서버:** `DATABASE_URL` 환경 변수를 설정하고 `npm run db:init` 후 `npm start`. 접속 문자열은 저장소에 커밋하지 않습니다. 데모 계정은 만들지 않습니다.
+- **PostgreSQL 서버:** `DATABASE_URL` 환경 변수를 설정하고 `npm run db:migrate` 후 `npm start`. 접속 문자열은 저장소에 커밋하지 않습니다. 데모 계정은 만들지 않습니다.
+
+## 배포 설정
+
+| 항목 | 내용 |
+| --- | --- |
+| `NODE_ENV=production` | Secure 쿠키와 HSTS 를 켜고, 프록시의 `X-Forwarded-For` 로 접속 IP를 판단합니다. HTTPS를 처리하는 프록시(Cloud Run 등) 뒤에서만 쓰세요. |
+| `DATABASE_URL` | production 에서 필수 |
+| DB 구조 변경 | `db/migrations/` 에 다음 번호의 파일을 추가하고 `npm run db:migrate`. 적용한 파일은 고치지 않습니다. |
+
+로그인은 15분 동안 같은 이메일·IP 5회, IP당 30회, 이메일당 50회까지 실패할 수 있습니다.
 
 ## 앱으로 쓰기
 
@@ -69,7 +79,7 @@ npm test
 
 ## 실서비스 전에 필요한 것
 
-운영 DB 연결과 백업, 스키마 변경(마이그레이션) 방법, HTTPS와 Secure 쿠키, 로그인 시도 제한, 데모 계정 제거, 개인정보처리방침 법률 검토와 사업자 정보 기입, 실결제 도입 시 거래 기록 법정 보관.
+운영 DB 연결과 백업, HTTPS 배포, 가입 요청 제한, 데모 계정 제거, 개인정보처리방침 법률 검토와 사업자 정보 기입, 실결제 도입 시 거래 기록 법정 보관.
 
 ## 구조
 
@@ -80,7 +90,7 @@ lib/api.js         API와 업무 규칙
 lib/analysis.js    자세 분석 연결 지점 (미구현)
 lib/store-pg.js    PostgreSQL 저장 (서버)
 lib/store-memory.js 메모리 저장 (공개 데모)
-db/schema.sql      테이블 정의 (설명: docs/database.md)
+db/migrations/     테이블 정의 (설명: docs/database.md)
 public/            화면
 test/              API 테스트
 ```

@@ -1,6 +1,6 @@
 # DB 설계
 
-스키마 원본은 [db/schema.sql](../db/schema.sql)입니다. 서버는 [lib/store-pg.js](../lib/store-pg.js)로 이 DB를 씁니다. 공개 데모는 [lib/store-memory.js](../lib/store-memory.js)를 쓰며, 두 파일의 메서드는 같아야 합니다. 업무 규칙은 [lib/api.js](../lib/api.js) 한 곳에 있습니다.
+스키마는 [db/migrations/](../db/migrations/)의 파일을 번호 순서로 적용한 결과입니다. 변경할 때는 새 파일을 추가합니다. 서버는 [lib/store-pg.js](../lib/store-pg.js)로 이 DB를 씁니다. 공개 데모는 [lib/store-memory.js](../lib/store-memory.js)를 쓰며, 두 파일의 메서드는 같아야 합니다. 업무 규칙은 [lib/api.js](../lib/api.js) 한 곳에 있습니다.
 
 ## 관계
 
@@ -32,6 +32,8 @@ erDiagram
 | `monthly_usage` | 월간 분석 사용 횟수 |
 | `coach_reviews` | 리뷰 요청, 답변, 정산액 |
 | `teams`, `assignments` | 클럽 팀과 과제 |
+| `rate_limits` | 로그인 시도 횟수 (이메일·IP는 해시) |
+| `schema_migrations` | 적용한 마이그레이션 |
 
 ## 설계 결정
 

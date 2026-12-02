@@ -1,4 +1,4 @@
-// DATABASE_URL 이 가리키는 빈 DB에 테이블을 만든다.
+// DATABASE_URL 이 가리키는 DB에 아직 적용하지 않은 마이그레이션을 적용한다.
 import { openPostgres } from '../lib/store-pg.js';
 
 if (!process.env.DATABASE_URL) {
@@ -7,11 +7,8 @@ if (!process.env.DATABASE_URL) {
 }
 const store = await openPostgres(process.env.DATABASE_URL);
 try {
-  if (await store.hasSchema()) console.log('이미 테이블이 있어 아무것도 바꾸지 않았습니다.');
-  else {
-    await store.initSchema();
-    console.log('테이블을 만들었습니다.');
-  }
+  const applied = await store.migrate();
+  console.log(applied.length ? `적용: ${applied.join(', ')}` : '적용할 변경이 없습니다.');
 } finally {
   await store.close();
 }

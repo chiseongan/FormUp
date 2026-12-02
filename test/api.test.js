@@ -10,7 +10,7 @@ const STORES = {
   메모리: async () => createMemoryStore(),
   PostgreSQL: async () => {
     const store = await openEmbedded();
-    await store.initSchema();
+    await store.migrate();
     return store;
   },
 };
@@ -22,9 +22,9 @@ const scenario = (name, run) => {
   }
 };
 
-async function setup(t, store) {
+async function setup(t, store, options) {
   await seedDemo(store);
-  const server = createServer(store).listen(0, '127.0.0.1');
+  const server = createServer(store, options).listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
   t.after(async () => {
     server.close();
@@ -194,4 +194,43 @@ scenario('동시 요청에도 한도를 지키고, 이상한 입력은 서버 �
   await parent('/reviews', { submissionId: { a: 1 } }, 404);
   await parent('/progress', { profileId: "' or 1=1 --", skillId: 'basketball.jump_shot', lessonNo: 1 }, 404);
   await parent('/profiles', { ...child, name: 'a\u0000b' }, 400);
+});
+
+scenario('로그인을 여러 번 틀리면 잠시 막고, 동시에 시도해도 넘지 못한다', async ({ client }) => {
+  const c = client();
+  await c('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', adult: true });
+  // 401 이면 비밀번호를 확인한 시도, 그 외에는 차단된 시도
+  const login = (password) => c('/login', { email: 'p@test.kr', password }, 401).then(() => 401, () => 429);
+  const status = async (password, expected, email = 'p@test.kr') => c('/login', { email, password }, expected);
+
+  // 성공하면 실패 횟수가 초기화된다
+  for (let i = 0; i < 4; i += 1) await status('wrong-password', 401);
+  await status('password1', 200);
+
+  const results = await Promise.all(Array.from({ length: 12 }, () => login('wrong-password')));
+  assert.equal(results.filter((r) => r === 401).length, 5);
+  await status('password1', 429);
+  await status('demo1234', 200, 'club@demo.kr'); // 다른 계정은 영향 없음
+});
+
+test('production 에서는 Secure 쿠키를 쓰고, 프록시가 알려 준 IP로 제한한다', async (t) => {
+  const { base } = await setup(t, createMemoryStore(), { production: true });
+  const login = (ip, password) => fetch(`${base}/api/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `1.1.1.1, ${ip}` },
+    body: JSON.stringify({ email: 'club@demo.kr', password }),
+  });
+  const ok = await login('2.2.2.2', 'demo1234');
+  assert.match(ok.headers.get('set-cookie'), /HttpOnly; SameSite=Strict; Secure;/);
+  assert.ok(ok.headers.get('strict-transport-security'));
+  for (let i = 0; i < 5; i += 1) assert.equal((await login('2.2.2.2', 'wrong')).status, 401);
+  assert.equal((await login('2.2.2.2', 'demo1234')).status, 429);
+  assert.equal((await login('3.3.3.3', 'demo1234')).status, 200);
+});
+
+test('마이그레이션: 처음 만든 DB도 이어서 올리고, 다시 실행하면 바꾸지 않는다', async () => {
+  const store = await openEmbedded();
+  assert.deepEqual(await store.migrate(), ['001_init.sql', '002_rate_limits.sql']);
+  assert.deepEqual(await store.migrate(), []);
+  await store.close();
 });

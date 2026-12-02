@@ -1,7 +1,6 @@
--- 폼업 DB 스키마 (PostgreSQL 15 이상). 설명은 docs/database.md
+-- 첫 스키마 (PostgreSQL 15 이상). 설명은 docs/database.md
+-- 적용한 마이그레이션 파일은 고치지 않고, 다음 번호의 파일을 추가한다.
 -- 종목·기술·체크포인트·요금제는 코드(lib/catalog.js)가 원본이므로 테이블을 두지 않는다.
-begin;
-
 create table users (
   id            uuid primary key default gen_random_uuid(),
   email         text not null unique check (email = lower(email)),
@@ -120,5 +119,3 @@ alter table submissions enable row level security;
 alter table monthly_usage enable row level security;
 alter table coach_reviews enable row level security;
 alter table assignments enable row level security;
-
-commit;

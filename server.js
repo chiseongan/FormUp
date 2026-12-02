@@ -37,12 +37,17 @@ async function readBody(req) {
   throw new ApiError(400, '요청 형식이 올바르지 않습니다.');
 }
 
-export function createServer(store) {
+// production: HTTPS 를 처리하는 프록시(Cloud Run 등) 뒤에서 실행한다.
+// 프록시 없이 직접 노출하면 X-Forwarded-For 를 속일 수 있으므로 켜지 않는다.
+export function createServer(store, { production = false } = {}) {
   const api = createApi(store);
+  const clientIp = (req) => (production && req.headers['x-forwarded-for']?.split(',').at(-1).trim())
+    || req.socket.remoteAddress;
   return http.createServer(async (req, res) => {
     const send = (status, type, payload, headers = {}) => {
       const contentType = type.startsWith('image/') ? type : `${type}; charset=utf-8`;
-      res.writeHead(status, { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff', ...headers });
+      res.writeHead(status, { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff',
+        ...(production && { 'Strict-Transport-Security': 'max-age=31536000' }), ...headers });
       res.end(payload);
     };
     try {
@@ -57,9 +62,9 @@ export function createServer(store) {
         throw new ApiError(415, 'JSON 요청만 받습니다.');
       }
       const token = /(?:^|; )sid=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
-      const result = await api(req.method, pathname, await readBody(req), token);
+      const result = await api(req.method, pathname, await readBody(req), token, clientIp(req));
       const headers = result.token === undefined ? {} : {
-        'Set-Cookie': `sid=${result.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${result.token ? 604800 : 0}`,
+        'Set-Cookie': `sid=${result.token}; HttpOnly; SameSite=Strict;${production ? ' Secure;' : ''} Path=/; Max-Age=${result.token ? 604800 : 0}`,
       };
       send(200, 'application/json', JSON.stringify(result.data), headers);
     } catch (err) {
@@ -74,24 +79,27 @@ export function createServer(store) {
 async function openStore() {
   if (process.env.DATABASE_URL) {
     const store = await openPostgres(process.env.DATABASE_URL);
-    if (!await store.hasSchema()) throw new Error('테이블이 없습니다. 먼저 npm run db:init 을 실행하세요.');
+    if ((await store.pending()).length) throw new Error('DB 구조가 최신이 아닙니다. 먼저 npm run db:migrate 를 실행하세요.');
     return store;
   }
   // 동기화 폴더(OneDrive 등)에서 DB 파일이 깨지지 않도록 사용자 폴더에 둔다.
   const store = await openEmbedded(process.env.FORMUP_DB_DIR || path.join(os.homedir(), '.formup', 'db'));
-  if (!await store.hasSchema()) await store.initSchema();
+  await store.migrate();
   return store;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const production = process.env.NODE_ENV === 'production';
+  // 배포 환경의 디스크는 사라질 수 있으므로 내장 DB를 쓰지 않는다.
+  if (production && !process.env.DATABASE_URL) throw new Error('production 에서는 DATABASE_URL 이 필요합니다.');
   const store = await openStore();
   // HOST=0.0.0.0 이면 같은 와이파이의 휴대폰에서 접속할 수 있다.
-  const host = process.env.HOST || '127.0.0.1';
+  const host = process.env.HOST || (production ? '0.0.0.0' : '127.0.0.1');
   // 데모 계정은 비밀번호가 공개되어 있으므로 이 컴퓨터의 개발용 DB에서만 쓴다.
   if (host === '127.0.0.1' && !process.env.DATABASE_URL) await seedDemo(store);
   else await removeDemo(store);
   const port = Number(process.env.PORT) || 3000;
-  createServer(store).listen(port, host, () => console.log(`FormUp: http://localhost:${port}`));
+  createServer(store, { production }).listen(port, host, () => console.log(`FormUp: http://localhost:${port}`));
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, async () => { await store.close(); process.exit(0); });
   }
