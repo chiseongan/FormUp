@@ -4,14 +4,18 @@
 
 ## 실행
 
-Node 20 이상이 필요합니다. 설치할 패키지는 없습니다.
+Node 20 이상이 필요합니다.
 
 ```
+npm install
 npm start    # http://localhost:3000
 npm test
 ```
 
-데이터는 `data/db.json`에 저장됩니다. 파일을 지우면 초기화됩니다.
+데이터베이스는 PostgreSQL입니다.
+
+- **개발:** 따로 설치할 것 없이 내장 PostgreSQL(PGlite)을 씁니다. 데이터는 사용자 폴더의 `.formup/db`에 저장되며, 폴더를 지우면 초기화됩니다. 서버는 한 번에 하나만 실행하세요.
+- **PostgreSQL 서버:** `DATABASE_URL` 환경 변수를 설정하고 `npm run db:init` 후 `npm start`. 접속 문자열은 저장소에 커밋하지 않습니다. 데모 계정은 만들지 않습니다.
 
 ## 앱으로 쓰기
 
@@ -65,7 +69,7 @@ npm test
 
 ## 실서비스 전에 필요한 것
 
-DB 교체, HTTPS와 Secure 쿠키, 로그인 시도 제한, 데모 계정 제거, 개인정보처리방침 법률 검토와 사업자 정보 기입, 실결제 도입 시 거래 기록 법정 보관.
+운영 DB 연결과 백업, 스키마 변경(마이그레이션) 방법, HTTPS와 Secure 쿠키, 로그인 시도 제한, 데모 계정 제거, 개인정보처리방침 법률 검토와 사업자 정보 기입, 실결제 도입 시 거래 기록 법정 보관.
 
 ## 구조
 
@@ -74,7 +78,9 @@ server.js          HTTP 서버
 lib/catalog.js     종목·기술·체크포인트·요금제
 lib/api.js         API와 업무 규칙
 lib/analysis.js    자세 분석 연결 지점 (미구현)
-lib/store.js       JSON 파일 저장
+lib/store-pg.js    PostgreSQL 저장 (서버)
+lib/store-memory.js 메모리 저장 (공개 데모)
+db/schema.sql      테이블 정의 (설명: docs/database.md)
 public/            화면
 test/              API 테스트
 ```

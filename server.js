@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApi, ApiError } from './lib/api.js';
-import { openStore, seedDemo, removeDemo } from './lib/store.js';
+import os from 'node:os';
+import { openPostgres, openEmbedded } from './lib/store-pg.js';
+import { seedDemo, removeDemo } from './lib/seed.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -55,7 +57,7 @@ export function createServer(store) {
         throw new ApiError(415, 'JSON 요청만 받습니다.');
       }
       const token = /(?:^|; )sid=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
-      const result = api(req.method, pathname, await readBody(req), token);
+      const result = await api(req.method, pathname, await readBody(req), token);
       const headers = result.token === undefined ? {} : {
         'Set-Cookie': `sid=${result.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${result.token ? 604800 : 0}`,
       };
@@ -68,14 +70,29 @@ export function createServer(store) {
   });
 }
 
+// DATABASE_URL 이 있으면 PostgreSQL 서버, 없으면 내장 PostgreSQL을 쓴다.
+async function openStore() {
+  if (process.env.DATABASE_URL) {
+    const store = await openPostgres(process.env.DATABASE_URL);
+    if (!await store.hasSchema()) throw new Error('테이블이 없습니다. 먼저 npm run db:init 을 실행하세요.');
+    return store;
+  }
+  // 동기화 폴더(OneDrive 등)에서 DB 파일이 깨지지 않도록 사용자 폴더에 둔다.
+  const store = await openEmbedded(process.env.FORMUP_DB_DIR || path.join(os.homedir(), '.formup', 'db'));
+  if (!await store.hasSchema()) await store.initSchema();
+  return store;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const store = openStore(path.join(root, 'data', 'db.json'));
+  const store = await openStore();
   // HOST=0.0.0.0 이면 같은 와이파이의 휴대폰에서 접속할 수 있다.
   const host = process.env.HOST || '127.0.0.1';
-  const local = host === '127.0.0.1';
-  // 데모 계정은 비밀번호가 공개되어 있으므로 이 컴퓨터 전용일 때만 쓴다.
-  if (local) seedDemo(store);
-  else removeDemo(store);
+  // 데모 계정은 비밀번호가 공개되어 있으므로 이 컴퓨터의 개발용 DB에서만 쓴다.
+  if (host === '127.0.0.1' && !process.env.DATABASE_URL) await seedDemo(store);
+  else await removeDemo(store);
   const port = Number(process.env.PORT) || 3000;
   createServer(store).listen(port, host, () => console.log(`FormUp: http://localhost:${port}`));
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.once(signal, async () => { await store.close(); process.exit(0); });
+  }
 }

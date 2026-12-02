@@ -4,10 +4,19 @@
   "private": true,
   "type": "module",
   "description": "AI 스포츠 기본기 학습 플랫폼 MVP (영상·자세 분석 미구현)",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "build:pages": "node scripts/build-pages.js"
+    "build:pages": "node scripts/build-pages.js",
+    "db:init": "node scripts/db-init.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1"
   }
 }

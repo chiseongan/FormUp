@@ -1,15 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from '../server.js';
-import { openStore, seedDemo } from '../lib/store.js';
+import { createMemoryStore } from '../lib/store-memory.js';
+import { openEmbedded } from '../lib/store-pg.js';
+import { seedDemo } from '../lib/seed.js';
 import { SKILLS } from '../lib/catalog.js';
 
-async function setup(t) {
-  const store = openStore(null);
-  seedDemo(store);
+const STORES = {
+  메모리: async () => createMemoryStore(),
+  PostgreSQL: async () => {
+    const store = await openEmbedded();
+    await store.initSchema();
+    return store;
+  },
+};
+
+// 시나리오를 저장소마다 한 번씩 실행한다.
+const scenario = (name, run) => {
+  for (const [kind, open] of Object.entries(STORES)) {
+    test(`[${kind}] ${name}`, async (t) => run(await setup(t, await open())));
+  }
+};
+
+async function setup(t, store) {
+  await seedDemo(store);
   const server = createServer(store).listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
-  t.after(() => server.close());
+  t.after(async () => {
+    server.close();
+    await store.close();
+  });
   const base = `http://127.0.0.1:${server.address().port}`;
 
   const client = () => {
@@ -35,8 +55,7 @@ test('계획서의 MVP 범위: 15개 기술, AI 분석 9개', () => {
   assert.equal(SKILLS.filter((s) => s.ai).length, 9);
 });
 
-test('가입 → 동의 → 학습 → 기록 → 코치 리뷰 → 클럽', async (t) => {
-  const { base, client } = await setup(t);
+scenario('가입 → 동의 → 학습 → 기록 → 코치 리뷰 → 클럽', async ({ base, client }) => {
   const parent = client();
 
   await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '학부모', adult: true, role: 'coach' });
@@ -84,7 +103,7 @@ test('가입 → 동의 → 학습 → 기록 → 코치 리뷰 → 클럽', asy
   await other(`/profiles/${profile.id}/dashboard`, undefined, 404);
 
   assert.equal((await fetch(`${base}/`)).status, 200);
-  assert.equal((await fetch(`${base}/lib/store.js`)).status, 404);
+  assert.equal((await fetch(`${base}/lib/api.js`)).status, 404);
 
   // 설치형 웹앱에 필요한 파일
   const manifest = await (await fetch(`${base}/manifest.webmanifest`)).json();
@@ -93,8 +112,7 @@ test('가입 → 동의 → 학습 → 기록 → 코치 리뷰 → 클럽', asy
   }
 });
 
-test('계정 삭제는 본인 데이터만 모두 지운다', async (t) => {
-  const { client } = await setup(t);
+scenario('계정 삭제는 본인 데이터만 모두 지운다', async ({ client }) => {
   const join = async (email) => {
     const c = client();
     await c('/signup', { email, password: 'password1', name: '보호자', adult: true });
@@ -124,8 +142,7 @@ test('계정 삭제는 본인 데이터만 모두 지운다', async (t) => {
   assert.equal((await gone('/me')).profiles.length, 0);
 });
 
-test('동의 철회, 클럽 탈퇴, 프로필 삭제', async (t) => {
-  const { client } = await setup(t);
+scenario('동의 철회, 클럽 탈퇴, 프로필 삭제', async ({ client }) => {
   const club = client();
   await club('/login', { email: 'club@demo.kr', password: 'demo1234' });
   const { team } = await club('/club/teams', { name: '테스트 FC' });
@@ -156,4 +173,25 @@ test('동의 철회, 클럽 탈퇴, 프로필 삭제', async (t) => {
   const after = await parent('/me');
   assert.equal(after.profiles.length, 0);
   assert.equal(after.usage.used, 1); // 지웠다 다시 만들어도 한도는 유지
+});
+
+scenario('동시 요청에도 한도를 지키고, 이상한 입력은 서버 오류를 내지 않는다', async ({ client }) => {
+  const parent = client();
+  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', adult: true });
+  const child = { name: '아이', birthDate: '2016-03-01', guardianConsent: true };
+  const attempt = (path, body) => parent(path, body).then(() => 'ok', () => 'rejected');
+
+  const profiles = await Promise.all([1, 2, 3].map(() => attempt('/profiles', child)));
+  assert.equal(profiles.filter((r) => r === 'ok').length, 1);
+  const [profile] = (await parent('/me')).profiles;
+
+  const target = { profileId: profile.id, skillId: 'basketball.jump_shot', reps: 5 };
+  const subs = await Promise.all([1, 2, 3, 4, 5].map(() => attempt('/submissions', target)));
+  assert.equal(subs.filter((r) => r === 'ok').length, 2);
+  assert.equal((await parent(`/profiles/${profile.id}/dashboard`)).submissions.length, 2);
+
+  await parent('/profiles/not-a-uuid/dashboard', undefined, 404);
+  await parent('/reviews', { submissionId: { a: 1 } }, 404);
+  await parent('/progress', { profileId: "' or 1=1 --", skillId: 'basketball.jump_shot', lessonNo: 1 }, 404);
+  await parent('/profiles', { ...child, name: 'a\u0000b' }, 400);
 });

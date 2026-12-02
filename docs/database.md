@@ -1,6 +1,6 @@
 # DB 설계
 
-스키마 원본은 [db/schema.sql](../db/schema.sql)입니다. **아직 서버 코드는 이 DB를 쓰지 않고** `data/db.json`을 씁니다.
+스키마 원본은 [db/schema.sql](../db/schema.sql)입니다. 서버는 [lib/store-pg.js](../lib/store-pg.js)로 이 DB를 씁니다. 공개 데모는 [lib/store-memory.js](../lib/store-memory.js)를 쓰며, 두 파일의 메서드는 같아야 합니다. 업무 규칙은 [lib/api.js](../lib/api.js) 한 곳에 있습니다.
 
 ## 관계
 
