@@ -4,6 +4,8 @@ import { createServer } from '../server.js';
 import { createMemoryStore } from '../lib/store-memory.js';
 import { openEmbedded, sslOptions } from '../lib/store-pg.js';
 import { seedDemo } from '../lib/seed.js';
+import { createStaff } from '../lib/staff.js';
+import { createStaff } from '../lib/staff.js';
 import { SKILLS } from '../lib/catalog.js';
 
 const STORES = {
@@ -241,3 +243,37 @@ test('원격 DB는 인증서를 확인하는 암호화 접속만 한다', () => 
   assert.throws(() => sslOptions('postgresql://u:p@db.example.com/postgres?sslmode=disable'));
   assert.throws(() => sslOptions('postgresql://u:secret#@bad host'), (e) => !String(e.stack).includes('secret'));
 });
+
+test('관리자가 만든 코치·클럽 계정으로 로그인할 수 있다', async (t) => {
+  const store = createMemoryStore();
+  const { client } = await setup(t, store);
+  const staff = { email: 'Coach@Team.kr', name: '김코치', role: 'coach', sport: 'soccer', password: 'long-password' };
+  await createStaff(store, staff);
+  const c = client();
+  assert.equal((await c('/login', { email: 'coach@team.kr', password: staff.password })).user.sport, 'soccer');
+  await c('/coach/reviews');
+  await assert.rejects(createStaff(store, staff), /이미 가입/);
+  for (const wrong of [{ role: 'member' }, { sport: 'tennis' }, { password: 'short' }, { email: 'x@demo.kr' }]) {
+    await assert.rejects(createStaff(store, { ...staff, email: 'new@team.kr', ...wrong }));
+  }
+});
+
+for (const [kind, open] of Object.entries(STORES)) {
+  test(`[${kind}] 관리자가 만든 코치·클럽 계정으로 로그인한다`, async (t) => {
+    const store = await open();
+    const { client } = await setup(t, store);
+    const staff = { email: 'Coach@Club.kr', name: '김코치', password: 'staff-password-1' };
+    await assert.rejects(createStaff(store, { ...staff, role: 'member' }));
+    await assert.rejects(createStaff(store, { ...staff, role: 'coach', sport: 'golf' }));
+    await assert.rejects(createStaff(store, { ...staff, role: 'club', password: 'short' }));
+    await assert.rejects(createStaff(store, { ...staff, role: 'club', email: 'x@demo.kr' }));
+    await createStaff(store, { ...staff, role: 'coach', sport: 'soccer' });
+    await assert.rejects(createStaff(store, { ...staff, role: 'club' })); // 기존 계정은 바꾸지 않는다
+
+    const c = client();
+    const { user } = await c('/login', { email: 'coach@club.kr', password: staff.password });
+    assert.deepEqual([user.role, user.sport], ['coach', 'soccer']);
+    await c('/coach/reviews');
+    await c('/club/teams', undefined, 403);
+  });
+}

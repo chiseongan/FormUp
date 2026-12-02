@@ -11,7 +11,9 @@
     "start": "node server.js",
     "test": "node --test",
     "build:pages": "node scripts/build-pages.js",
-    "db:migrate": "node scripts/db-migrate.js"
+    "db:migrate": "node scripts/db-migrate.js",
+    "staff:create": "node scripts/create-staff.js",
+    "staff:create": "node scripts/create-staff.js"
   },
   "dependencies": {
     "pg": "^8.23.1"
