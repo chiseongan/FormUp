@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApi, ApiError } from './lib/api.js';
+import { VIDEO } from './lib/catalog.js';
+import { createVideoService } from './lib/videos.js';
+import { folderStorage, gcsStorage } from './lib/video-storage.js';
 import os from 'node:os';
 import { openPostgres, openEmbedded } from './lib/store-pg.js';
 import { seedDemo, removeDemo } from './lib/seed.js';
@@ -29,6 +32,29 @@ const SECURITY_HEADERS = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
 
+const MAX_PARALLEL_UPLOADS = 3; // 영상은 메모리에 담아 옮기므로 동시 업로드를 제한한다.
+const CHUNK = 4 * 1024 * 1024;
+
+async function readVideo(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > VIDEO.maxBytes) throw new ApiError(413, '영상이 너무 큽니다.');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+// "bytes=시작-끝" 요청을 해석한다. 휴대폰의 영상 재생에 필요하다.
+function byteRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header ?? '');
+  if (!match || (!match[1] && !match[2])) return null;
+  const start = match[1] ? Number(match[1]) : Math.max(size - Number(match[2]), 0);
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  return start <= end && start < size ? { start, end } : { invalid: true };
+}
+
 async function readBody(req) {
   const chunks = [];
   let size = 0;
@@ -47,11 +73,18 @@ async function readBody(req) {
 
 // production: HTTPS 를 처리하는 프록시(Cloud Run 등) 뒤에서 실행한다.
 // 프록시 없이 직접 노출하면 X-Forwarded-For 를 속일 수 있으므로 켜지 않는다.
-export function createServer(store, { production = false } = {}) {
-  const api = createApi(store);
+export function createServer(store, { production = false, storage = null } = {}) {
+  const videos = storage && createVideoService(store, storage);
+  const api = createApi(store, { video: storage && { maxBytes: VIDEO.maxBytes, days: VIDEO.days, types: VIDEO.types } });
+  let uploading = 0;
+  // 만료되거나 삭제한 영상 정리: 시작할 때, 한 시간마다, 삭제 요청 뒤
+  const purge = () => videos?.purge().catch((err) => console.error('영상 정리 실패:', err.message));
+  purge();
+  const timer = setInterval(purge, 3600e3);
+  timer.unref();
   const clientIp = (req) => (production && req.headers['x-forwarded-for']?.split(',').at(-1).trim())
     || req.socket.remoteAddress;
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     const send = (status, type, payload, headers = {}) => {
       const contentType = type.startsWith('image/') ? type : `${type}; charset=utf-8`;
       res.writeHead(status, { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff', ...SECURITY_HEADERS,
@@ -65,15 +98,63 @@ export function createServer(store, { production = false } = {}) {
         if (!file) return send(404, 'text/plain', 'Not found');
         return send(200, file[1], fs.readFileSync(path.join(root, 'public', file[0])));
       }
+      const videoPath = /^\/api\/submissions\/([\w-]+)\/video$/.exec(pathname);
+      const token = /(?:^|; )sid=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
+      if (videoPath) {
+        if (!videos) throw new ApiError(503, '영상 업로드는 준비 중입니다.');
+        const id = videoPath[1];
+        if (req.method === 'GET') {
+          const video = await videos.find(token, id);
+          const range = byteRange(req.headers.range, video.size);
+          if (range?.invalid) return send(416, 'text/plain', '', { 'Content-Range': `bytes */${video.size}` });
+          const start = range?.start ?? 0;
+          // 범위 요청은 나눠서 돌려준다.
+          const end = range ? Math.min(range.end, start + CHUNK - 1) : video.size - 1;
+          const bytes = await videos.read(video, start, end);
+          res.writeHead(range ? 206 : 200, {
+            ...SECURITY_HEADERS,
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Type': video.contentType,
+            'Content-Length': bytes.length,
+            'Accept-Ranges': 'bytes',
+            'Cache-Control': 'private, no-store',
+            ...(range && { 'Content-Range': `bytes ${start}-${start + bytes.length - 1}/${video.size}` }),
+          });
+          return res.end(bytes);
+        }
+        if (req.method !== 'POST') throw new ApiError(404, '없는 경로입니다.');
+        // video/* 형식은 다른 사이트에서 몰래 보낼 수 없다(브라우저가 사전 확인을 요구).
+        const contentType = String(req.headers['content-type']);
+        await videos.checkUpload(token, id, {
+          contentType,
+          size: Number(req.headers['content-length'] ?? 0),
+          consent: req.headers['x-video-consent'] === 'yes',
+        });
+        if (uploading >= MAX_PARALLEL_UPLOADS) throw new ApiError(503, '업로드가 몰려 있습니다. 잠시 뒤 다시 시도해 주세요.');
+        uploading += 1;
+        try {
+          const video = await videos.save(token, id, await readVideo(req), contentType);
+          return send(200, 'application/json', JSON.stringify({ video }));
+        } finally {
+          uploading -= 1;
+        }
+      }
       // JSON 요청만 받아 다른 사이트의 폼 전송을 막는다.
       if (req.method !== 'GET' && !req.headers['content-type']?.startsWith('application/json')) {
         throw new ApiError(415, 'JSON 요청만 받습니다.');
       }
-      const token = /(?:^|; )sid=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
+      const removal = req.method === 'POST' && /^\/api\/submissions\/([\w-]+)\/video\/delete$/.exec(pathname);
+      if (removal) {
+        if (!videos) throw new ApiError(503, '영상 업로드는 준비 중입니다.');
+        await videos.remove(token, removal[1]);
+        return send(200, 'application/json', '{"ok":true}');
+      }
       const result = await api(req.method, pathname, await readBody(req), token, clientIp(req));
       const headers = result.token === undefined ? {} : {
         'Set-Cookie': `sid=${result.token}; HttpOnly; SameSite=Strict;${production ? ' Secure;' : ''} Path=/; Max-Age=${result.token ? 604800 : 0}`,
       };
+      // 계정이나 프로필을 지웠으면 영상 파일도 바로 지운다.
+      if (req.method === 'POST' && pathname.endsWith('/delete')) await purge();
       send(200, 'application/json', JSON.stringify(result.data), headers);
     } catch (err) {
       if (!(err instanceof ApiError)) console.error(err);
@@ -81,6 +162,8 @@ export function createServer(store, { production = false } = {}) {
       send(known ? err.status : 500, 'application/json', JSON.stringify({ error: known ? err.message : '서버 오류가 발생했습니다.' }));
     }
   });
+  server.on('close', () => clearInterval(timer));
+  return server;
 }
 
 // DATABASE_URL 이 있으면 PostgreSQL 서버, 없으면 내장 PostgreSQL을 쓴다.
@@ -107,7 +190,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (host === '127.0.0.1' && !process.env.DATABASE_URL) await seedDemo(store);
   else await removeDemo(store);
   const port = Number(process.env.PORT) || 3000;
-  createServer(store, { production }).listen(port, host, () => console.log(`FormUp: http://localhost:${port}`));
+  // VIDEO_BUCKET 이 있으면 Cloud Storage, 개발 환경이면 내 컴퓨터의 폴더. 둘 다 아니면 업로드를 끈다.
+  const storage = process.env.VIDEO_BUCKET ? gcsStorage(process.env.VIDEO_BUCKET)
+    : process.env.DATABASE_URL ? null
+      : folderStorage(process.env.FORMUP_VIDEO_DIR || path.join(os.homedir(), '.formup', 'videos'));
+  createServer(store, { production, storage }).listen(port, host, () => console.log(`FormUp: http://localhost:${port}`));
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, async () => { await store.close(); process.exit(0); });
   }

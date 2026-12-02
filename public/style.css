@@ -47,3 +47,4 @@ ul.card { padding-left: 34px; }
 button.danger:not(:disabled) { background: #c0362c; }
 footer { text-align: center; padding: 16px; font-size: 13px; }
 @media (max-width: 640px) { main { padding-bottom: 16px; } footer { padding-bottom: calc(90px + env(safe-area-inset-bottom)); } }
+video { display: block; width: 100%; max-height: 420px; background: #000; border-radius: 8px; margin: 8px 0; }

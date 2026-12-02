@@ -6,6 +6,7 @@ import { openEmbedded, sslOptions } from '../lib/store-pg.js';
 import { seedDemo } from '../lib/seed.js';
 import { createStaff } from '../lib/staff.js';
 import { SKILLS } from '../lib/catalog.js';
+import { memoryStorage, gcsStorage } from '../lib/video-storage.js';
 
 const STORES = {
   메모리: async () => createMemoryStore(),
@@ -231,7 +232,7 @@ test('production 에서는 Secure 쿠키를 쓰고, 프록시가 알려 준 IP�
 
 test('마이그레이션: 처음 만든 DB도 이어서 올리고, 다시 실행하면 바꾸지 않는다', async () => {
   const store = await openEmbedded();
-  assert.deepEqual(await store.migrate(), ['001_init.sql', '002_rate_limits.sql']);
+  assert.deepEqual(await store.migrate(), ['001_init.sql', '002_rate_limits.sql', '003_videos.sql']);
   assert.deepEqual(await store.migrate(), []);
   await store.close();
 });
@@ -298,4 +299,99 @@ scenario('가입, 초대 코드, 비밀번호 확인도 시도 횟수를 제한�
   const { headers } = await fetch(`${base}/`);
   assert.match(headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.equal(headers.get('x-frame-options'), 'DENY');
+});
+
+const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(100, 7)]);
+
+for (const [kind, open] of Object.entries(STORES)) {
+  test(`[${kind}] 리뷰 영상: 업로드 조건, 접근 권한, 삭제`, async (t) => {
+    const store = await open();
+    const storage = memoryStorage();
+    const { base } = await setup(t, store, { storage });
+
+    const user = async (email, password = 'password1') => {
+      let cookie = '';
+      const raw = async (path, { body, headers = {}, method = body ? 'POST' : 'GET' } = {}) => {
+        const res = await fetch(`${base}/api${path}`, { method, headers: { cookie, ...headers }, body });
+        cookie = res.headers.get('set-cookie')?.split(';')[0] ?? cookie;
+        return res;
+      };
+      const json = async (path, body) => (await raw(path, { body: body && JSON.stringify(body), headers: { 'Content-Type': 'application/json' } })).json();
+      if (email) {
+        if (email.endsWith('@demo.kr')) await json('/login', { email, password: 'demo1234' });
+        else await json('/signup', { email, password, name: 'n', adult: true });
+      }
+      const upload = async (id, { bytes = MP4, type = 'video/mp4', consent = 'yes' } = {}) =>
+        (await raw(`/submissions/${id}/video`, { body: bytes, headers: { 'Content-Type': type, 'X-Video-Consent': consent } })).status;
+      return { raw, json, upload };
+    };
+
+    const parent = await user('p@test.kr');
+    const { profile } = await parent.json('/profiles', { name: '아이', birthDate: '2016-03-01', guardianConsent: true });
+    const target = { profileId: profile.id, skillId: 'basketball.jump_shot', reps: 5 };
+    const { submission } = await parent.json('/submissions', target);
+    const video = `/submissions/${submission.id}/video`;
+
+    assert.equal(await parent.upload(submission.id), 400); // 리뷰 신청 전
+    await parent.json('/reviews', { submissionId: submission.id });
+    assert.equal(await (await user()).upload(submission.id), 401);
+    assert.equal(await (await user('o@test.kr')).upload(submission.id), 404);
+    assert.equal(await parent.upload(submission.id, { consent: 'no' }), 400);
+    assert.equal(await parent.upload(submission.id, { type: 'text/html' }), 415);
+    assert.equal(await parent.upload(submission.id, { bytes: Buffer.from('<script>alert(1)</script>') }), 415);
+    assert.equal(storage.files.size, 0);
+    assert.equal(await parent.upload(submission.id), 200);
+    assert.equal(await parent.upload(submission.id), 409);
+    assert.equal(storage.files.size, 1);
+
+    const full = await parent.raw(video);
+    assert.equal(full.status, 200);
+    assert.deepEqual(Buffer.from(await full.arrayBuffer()), MP4);
+    const part = await parent.raw(video, { headers: { Range: 'bytes=4-11' } });
+    assert.equal(part.status, 206);
+    assert.equal(part.headers.get('content-range'), `bytes 4-11/${MP4.length}`);
+    assert.equal(await part.text(), 'ftypisom');
+    assert.equal((await parent.raw(video, { headers: { Range: 'bytes=9999-' } })).status, 416);
+
+    const status = async (who) => (await who.raw(video)).status;
+    assert.equal(await status(await user('coach.basketball@demo.kr')), 200);
+    assert.equal(await status(await user('coach.soccer@demo.kr')), 404);
+    assert.equal(await status(await user('club@demo.kr')), 404);
+    assert.equal(await status(await user('x@test.kr')), 404);
+    assert.equal(await status(await user()), 401);
+
+    // 직접 삭제
+    assert.deepEqual(await parent.json(`${video}/delete`, {}), { ok: true });
+    assert.equal(storage.files.size, 0);
+    assert.equal(await status(parent), 404);
+
+    // 프로필을 지우면 파일도 지워진다
+    assert.equal(await parent.upload(submission.id), 200);
+    await parent.json(`/profiles/${profile.id}/delete`, { password: 'password1' });
+    assert.equal(storage.files.size, 0);
+  });
+
+  test(`[${kind}] 만료된 영상은 정리 대상이다`, async () => {
+    const store = await open();
+    await store.tx((repo) => repo.createVideo({ submissionId: null, storageKey: 'old', contentType: 'video/mp4', size: 1, expiresAt: '2000-01-01T00:00:00.000Z' }));
+    assert.equal((await store.tx((repo) => repo.videosToPurge())).length, 1);
+    await store.close();
+  });
+}
+
+test('Cloud Storage 요청: 토큰을 받아 올리고, 읽고, 지운다', async () => {
+  const calls = [];
+  const storage = gcsStorage('my-bucket', async (url, options = {}) => {
+    calls.push([options.method ?? 'GET', url, options.headers]);
+    if (url.includes('metadata')) return Response.json({ access_token: 'T', expires_in: 3600 });
+    return new Response('abc', { status: options.method === 'DELETE' ? 404 : 200 });
+  });
+  await storage.put('k1', Buffer.from('abc'), 'video/mp4');
+  assert.equal(String(await storage.get('k1', 0, 2)), 'abc');
+  await storage.delete('k1'); // 이미 없어도 성공
+  assert.equal(calls.filter(([, url]) => url.includes('metadata')).length, 1);
+  assert.match(calls[1][1], /upload\/storage\/v1\/b\/my-bucket\/o\?uploadType=media&name=k1$/);
+  assert.equal(calls[1][2].Authorization, 'Bearer T');
+  assert.equal(calls[2][2].Range, 'bytes=0-2');
+  assert.equal(calls[3][0], 'DELETE');
 });

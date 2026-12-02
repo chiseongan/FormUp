@@ -18,6 +18,25 @@ const html = (strings, ...values) => new Html(strings.reduce((out, s, i) => out 
 
 const won = (n) => `${n.toLocaleString('ko-KR')}원`;
 const skillById = (id) => catalog.skills.find((s) => s.id === id);
+const day = (iso) => new Date(iso).toLocaleDateString('ko-KR');
+const videoPlayer = (submissionId) => html`<video controls playsinline preload="metadata" src="/api/submissions/${submissionId}/video"></video>`;
+
+// 영상은 코치 리뷰를 신청한 기록에만 올린다.
+function videoBlock(s) {
+  if (!s.review) return '';
+  if (s.video) {
+    return html`${videoPlayer(s.id)}
+      <p class="sub">${day(s.video.expiresAt)}에 자동 삭제됩니다. <button data-action="deleteVideo" data-id="${s.id}">영상 삭제</button></p>`;
+  }
+  if (!catalog.video) return html`<p class="sub">영상 업로드는 이 환경에서 지원하지 않습니다.</p>`;
+  const mb = catalog.video.maxBytes / 1024 / 1024;
+  return html`<form data-form="video" data-id="${s.id}">
+    <label>코치에게 보여 줄 영상 (MP4·MOV·WEBM, ${mb}MB까지)<input name="video" type="file" accept="${catalog.video.types.join(',')}" required></label>
+    <p class="sub">영상 파일에 촬영 위치가 담길 수 있습니다. 휴대폰 카메라의 위치 태그를 끄고 촬영해 주세요.</p>
+    <label class="check"><input type="checkbox" name="consent" required> 이 영상을 서버에 올려 담당 코치에게 보여 주고 ${catalog.video.days}일간 보관하는 데 동의합니다. (만 14세 미만은 법정대리인이 동의)</label>
+    <button>영상 올리기</button>
+  </form>`;
+}
 
 let timer;
 function notify(text) {
@@ -181,6 +200,7 @@ const views = {
         <p>${!s.review ? html`<button data-action="review" data-id="${s.id}">코치 리뷰 신청 (${won(catalog.review.price)}, 모의 결제)</button>`
           : s.review.comment ? html`<strong>${s.review.coachName}</strong>: ${s.review.comment}`
           : html`<span class="badge">코치 리뷰 대기 중 (${catalog.review.hours}시간 안)</span>`}</p>
+        ${videoBlock(s)}
       </div>`) : html`<p class="sub">연습 기록이 없습니다.</p>`}
 
       ${me.profiles.length < limit && html`<h2>프로필 추가</h2>${profileForm}`}`;
@@ -256,18 +276,19 @@ const views = {
         <tr><td>가입·로그인 등을 시도한 이메일과 접속 IP(알아볼 수 없게 변환해 최대 1시간 보관)</td><td>비밀번호 추측과 계정 대량 생성 방지</td></tr>
         <tr><td>강의 진도, 연습 횟수와 메모, 코치 코멘트, 요금제, 클럽 소속</td><td>서비스 제공</td></tr>
       </table></div>
-      <p>현재 영상, 자세 데이터, 결제 정보는 수집하지 않습니다.</p>
+      <p>영상은 코치 리뷰를 신청하고 따로 동의해 올린 것만 서버(Google Cloud 서울 리전)에 저장합니다. 영상 파일에는 촬영 위치 같은 부가 정보가 포함될 수 있습니다. 자세 데이터와 결제 정보는 수집하지 않습니다.</p>
 
       <h2>2. 만 14세 미만 아동</h2>
       <p>법정대리인이 가입해 동의해야 프로필을 만들 수 있습니다.</p>
 
       <h2>3. 다른 사람에게 보이는 정보</h2>
       <ul>
-        <li>코치 리뷰를 신청하면 담당 종목 코치에게 나이, 기술, 반복 횟수, 메모가 보입니다.</li>
+        <li>코치 리뷰를 신청하면 담당 종목 코치에게 나이, 기술, 반복 횟수, 메모와 올린 영상이 보입니다. 클럽 코치에게는 영상이 보이지 않습니다.</li>
         <li>동의하고 클럽에 참여하면 클럽 코치에게 학습자 이름, 나이, 완료 강의 수, 연습 기록 수가 보입니다.</li>
       </ul>
 
       <h2>4. 보관 기간과 삭제</h2>
+      <p>영상은 올린 날부터 90일이 지나면 삭제합니다. 내 학습 화면에서 언제든 먼저 삭제할 수 있습니다.</p>
       <p>삭제할 때까지 보관합니다. <a href="#/account">계정 관리</a>에서 프로필이나 계정을 삭제하면 해당 정보가 바로 지워집니다. 프로필만 삭제한 경우, 요금제 한도 확인을 위한 월간 사용 횟수는 계정에 남습니다.</p>
 
       <h2>동의 철회와 클럽 탈퇴</h2>
@@ -311,10 +332,10 @@ const views = {
     const { reviews } = await api('/coach/reviews');
     return html`
       <h1>코치 리뷰 관리</h1>
-      <div class="placeholder">영상 재생은 준비 중입니다. 지금은 연습 메모를 보고 답변합니다.</div>
       ${reviews.length ? reviews.map((r) => html`<div class="card">
         <strong>${r.skillName}</strong> <span class="sub">만 ${r.age}세 · ${r.reps}회 · 기한 ${new Date(r.dueAt).toLocaleString('ko-KR')}</span>
         <p>${r.memo || '(메모 없음)'}</p>
+        ${r.hasVideo ? videoPlayer(r.submissionId) : html`<p class="sub">올린 영상이 없습니다.</p>`}
         ${r.comment ? html`<p>✅ ${r.comment} <span class="sub">정산 ${won(r.payout)}</span></p>`
           : html`<form data-form="answer" data-id="${r.id}"><textarea name="comment" rows="3" maxlength="1000" required aria-label="코멘트"></textarea><button>코멘트 보내기</button></form>`}
       </div>`) : html`<p class="sub">대기 중인 리뷰가 없습니다.</p>`}`;
@@ -397,6 +418,19 @@ const forms = {
     await api('/teams/join', { profileId: currentProfile().id, code: data.code, shareConsent: data.shareConsent === 'on' });
     route();
   },
+  async video(data, form) {
+    const file = data.video;
+    if (file.size > catalog.video.maxBytes) throw new Error(`영상은 ${catalog.video.maxBytes / 1024 / 1024}MB까지 올릴 수 있습니다.`);
+    notify('영상을 올리는 중입니다…');
+    const res = await fetch(`/api/submissions/${form.dataset.id}/video`, {
+      method: 'POST',
+      headers: { 'Content-Type': file.type, 'X-Video-Consent': data.consent === 'on' ? 'yes' : 'no' },
+      body: file,
+    });
+    if (!res.ok) throw new Error((await res.json()).error);
+    notify('영상을 올렸습니다.');
+    route();
+  },
   async answer(data, form) {
     await api(`/coach/reviews/${form.dataset.id}`, data);
     route();
@@ -412,6 +446,13 @@ const forms = {
 };
 
 const actions = {
+  async deleteVideo({ id }) {
+    if (confirm('영상을 삭제할까요?')) {
+      await api(`/submissions/${id}/video/delete`, {});
+      notify('영상을 삭제했습니다.');
+    }
+    route();
+  },
   async consent({ id, value }) {
     await api(`/profiles/${id}/consent`, { trainingDataConsent: value === 'true' });
     notify(value === 'true' ? '동의했습니다.' : '동의를 철회했습니다.');

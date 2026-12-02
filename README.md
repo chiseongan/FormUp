@@ -40,6 +40,25 @@ npm.cmd run staff:create
 
 끝나면 터미널을 닫아 접속 문자열을 지웁니다. 비밀번호 재설정과 계정 삭제 명령은 아직 없습니다.
 
+## 영상 저장
+
+영상은 코치 리뷰를 신청한 연습에만 올리며, 올린 사람과 담당 종목 코치만 서버를 거쳐 볼 수 있습니다.
+
+- 개발: 사용자 폴더의 `.formup/videos`
+- 배포: `VIDEO_BUCKET` 환경 변수의 Cloud Storage 비공개 버킷. 없으면 업로드가 꺼집니다.
+- 버킷 설정: 공개 접근 차단, 90일 후 삭제하는 수명 주기 규칙(앱의 삭제가 실패할 때의 안전장치), 소프트 삭제 끄기(켜 두면 삭제한 영상이 남음)
+
+### 버킷 만들기 (처음 한 번)
+
+```powershell
+gcloud.cmd storage buckets create gs://formup-videos-982138836276 --location=asia-northeast3 --uniform-bucket-level-access --public-access-prevention --soft-delete-duration=0
+gcloud.cmd storage buckets update gs://formup-videos-982138836276 --lifecycle-file=cloud/video-lifecycle.json
+gcloud.cmd storage buckets add-iam-policy-binding gs://formup-videos-982138836276 --member="serviceAccount:982138836276-compute@developer.gserviceaccount.com" --role="roles/storage.objectAdmin"
+gcloud.cmd run deploy formup --source . --region asia-northeast3 --update-env-vars=VIDEO_BUCKET=formup-videos-982138836276 --memory=1Gi
+```
+
+배포 전에 `npm.cmd run db:migrate`를 실행합니다.
+
 ## 배포 설정
 
 | 항목 | 내용 |
@@ -87,6 +106,7 @@ npm.cmd run staff:create
 - 연습 기록, 진도, 주간 리포트(프로)
 - 코치 리뷰 신청·답변·정산액 계산
 - 클럽 팀 생성, 초대 코드, 과제 배정, 선수 진도 확인
+- 코치 리뷰용 영상 업로드·재생·삭제 (30MB까지, 90일 보관)
 - 회원 계정 삭제 (관련 데이터 포함), 개인정보처리방침 초안 화면 (`#/privacy`)
 - 선택 동의 철회·재동의, 클럽 탈퇴, 프로필 삭제(법정대리인 동의 철회)
 
@@ -95,11 +115,11 @@ npm.cmd run staff:create
 | 항목 | 현재 상태 |
 | --- | --- |
 | 강의 영상, 숏폼 | 자리 표시 |
-| 영상 업로드, 자세 분석 | `lib/analysis.js`가 점수 없이 `not_implemented` 반환 |
+| 자세 분석 | `lib/analysis.js`가 점수 없이 `not_implemented` 반환 |
 | 성장 그래프, 이전 영상 비교 | 자리 표시 |
 | LLM 피드백 문장 | 없음 |
 | 실제 결제 (구독, 리뷰, 클럽 라이선스) | 모의 처리. 클럽 라이선스는 과금 단계 자체가 없음 |
-| 영상 암호화·90일 삭제 | 저장하는 영상이 없음 |
+| 영상의 위치 정보 제거, 얼굴 흐림, 압축 | 올린 파일을 그대로 저장 |
 | 법정대리인 본인 인증 | 체크박스만 있음 |
 | 콘텐츠 코치 2명 승인, 준비운동 의무 시청 | 없음 |
 | 앱스토어·플레이스토어 앱 | 설치형 웹앱(PWA)만 있음. 스토어 출시는 Capacitor 등으로 감싸는 작업 필요 |
