@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from '../server.js';
 import { createMemoryStore } from '../lib/store-memory.js';
-import { openEmbedded } from '../lib/store-pg.js';
+import { openEmbedded, sslOptions } from '../lib/store-pg.js';
 import { seedDemo } from '../lib/seed.js';
 import { SKILLS } from '../lib/catalog.js';
 
@@ -233,4 +233,10 @@ test('마이그레이션: 처음 만든 DB도 이어서 올리고, 다시 실행
   assert.deepEqual(await store.migrate(), ['001_init.sql', '002_rate_limits.sql']);
   assert.deepEqual(await store.migrate(), []);
   await store.close();
+});
+
+test('원격 DB는 인증서를 확인하는 암호화 접속만 한다', () => {
+  assert.equal(sslOptions('postgres://u:p@127.0.0.1:5432/db'), false);
+  assert.equal(sslOptions('postgresql://u:p@db.example.com:5432/postgres').rejectUnauthorized, true);
+  assert.throws(() => sslOptions('postgresql://u:p@db.example.com/postgres?sslmode=disable'));
 });
