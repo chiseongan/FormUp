@@ -92,3 +92,34 @@ test('가입 → 동의 → 학습 → 기록 → 코치 리뷰 → 클럽', asy
     assert.equal((await fetch(new URL(file, `${base}/`))).status, 200, file);
   }
 });
+
+test('계정 삭제는 본인 데이터만 모두 지운다', async (t) => {
+  const { client } = await setup(t);
+  const join = async (email) => {
+    const c = client();
+    await c('/signup', { email, password: 'password1', name: '보호자', adult: true });
+    const { profile } = await c('/profiles', { name: '아이', birthDate: '2016-03-01', guardianConsent: true });
+    const target = { profileId: profile.id, skillId: 'basketball.jump_shot' };
+    await c('/progress', { ...target, lessonNo: 1 });
+    const { submission } = await c('/submissions', { ...target, reps: 5 });
+    await c('/reviews', { submissionId: submission.id });
+    return c;
+  };
+  const gone = await join('gone@test.kr');
+  const stay = await join('stay@test.kr');
+
+  await gone('/account/delete', { password: 'wrong-password' }, 400);
+  await gone('/account/delete', { password: 'password1' });
+  assert.equal((await gone('/me')).user, null);
+  await gone('/login', { email: 'gone@test.kr', password: 'password1' }, 401);
+  assert.equal((await stay('/me')).profiles.length, 1);
+
+  const coach = client();
+  await coach('/login', { email: 'coach.basketball@demo.kr', password: 'demo1234' });
+  assert.equal((await coach('/coach/reviews')).reviews.length, 1);
+  await coach('/account/delete', { password: 'demo1234' }, 403);
+
+  // 같은 이메일로 다시 가입하면 빈 계정이다
+  await gone('/signup', { email: 'gone@test.kr', password: 'password1', name: '보호자', adult: true });
+  assert.equal((await gone('/me')).profiles.length, 0);
+});

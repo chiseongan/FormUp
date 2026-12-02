@@ -63,6 +63,7 @@ function drawNav() {
     ${profile && html`<select id="profile-select" aria-label="학습자 선택">
       ${me.profiles.map((p) => html`<option value="${p.id}" ${p.id === profile.id ? 'selected' : ''}>${p.name}</option>`)}
     </select>`}
+    ${user?.role === 'member' && html`<a href="#/account">계정 관리</a>`}
     ${user && html`<button class="link" data-action="logout">${user.name} · 로그아웃</button>`}
   `);
 }
@@ -138,6 +139,7 @@ const views = {
         <label>생년월일<input name="birthDate" type="date" required></label>
         <label class="check"><input type="checkbox" name="guardianConsent"> (만 14세 미만 필수) 법정대리인으로서 개인정보 수집·이용에 동의합니다.</label>
         <label class="check"><input type="checkbox" name="trainingDataConsent"> (선택) 분석 정확도 개선을 위한 학습 데이터 활용에 동의합니다.</label>
+        <p class="sub"><a href="#/privacy">개인정보처리방침</a></p>
         <button>프로필 만들기</button>
       </form>`;
     if (!profile) return html`<h1>내 학습</h1>${profileForm}`;
@@ -208,6 +210,56 @@ const views = {
       <p>코치 직접 리뷰: 건당 ${won(catalog.review.price)} · 클럽 라이선스: 팀당 월 ${won(catalog.club.monthly)} (선수 ${catalog.club.seats}명)</p>`;
   },
 
+  account() {
+    if (me.user?.role !== 'member') return views.login();
+    return html`
+      <h1>계정 관리</h1>
+      <div class="card">${me.user.name}<br><span class="sub">${me.user.email} · ${catalog.plans[me.user.plan].name} 요금제</span></div>
+      <p><a href="#/privacy">개인정보처리방침</a></p>
+      <h2>계정 삭제</h2>
+      <p class="notice">계정, 학습자 프로필, 진도, 연습 기록, 코치 리뷰, 클럽 소속 정보가 바로 삭제되며 되돌릴 수 없습니다.</p>
+      <form data-form="deleteAccount">
+        <label>비밀번호 확인<input name="password" type="password" autocomplete="current-password" required></label>
+        <label class="check"><input type="checkbox" required> 삭제하면 복구할 수 없다는 것을 확인했습니다.</label>
+        <button class="danger">계정 삭제</button>
+      </form>`;
+  },
+
+  privacy() {
+    return html`
+      <h1>개인정보처리방침</h1>
+      <p class="notice">시험 버전의 초안입니다. 법률 검토를 받지 않았으며, 정식 출시 전에 확정해야 합니다.</p>
+      ${globalThis.formupApi && html`<p class="notice">지금 보는 데모는 입력한 내용을 서버로 보내지 않고 이 브라우저에만 저장합니다. 브라우저의 사이트 데이터를 지우면 모두 삭제됩니다. 웹페이지를 제공하는 GitHub는 접속 기록을 수집할 수 있습니다.</p>`}
+
+      <h2>1. 수집하는 항목과 목적</h2>
+      <div class="table-wrap"><table>
+        <tr><th>항목</th><th>목적</th></tr>
+        <tr><td>보호자 또는 성인 본인의 이름, 이메일, 비밀번호(암호화 저장)</td><td>가입과 로그인</td></tr>
+        <tr><td>학습자 이름, 생년월일</td><td>학습자 구분, 연령별 기준 적용</td></tr>
+        <tr><td>법정대리인 동의 시각, 학습 데이터 활용 동의 여부</td><td>동의 이력 관리</td></tr>
+        <tr><td>강의 진도, 연습 횟수와 메모, 코치 코멘트, 요금제, 클럽 소속</td><td>서비스 제공</td></tr>
+      </table></div>
+      <p>현재 영상, 자세 데이터, 결제 정보는 수집하지 않습니다.</p>
+
+      <h2>2. 만 14세 미만 아동</h2>
+      <p>법정대리인이 가입해 동의해야 프로필을 만들 수 있습니다.</p>
+
+      <h2>3. 다른 사람에게 보이는 정보</h2>
+      <ul>
+        <li>코치 리뷰를 신청하면 담당 종목 코치에게 나이, 기술, 반복 횟수, 메모가 보입니다.</li>
+        <li>동의하고 클럽에 참여하면 클럽 코치에게 학습자 이름, 나이, 완료 강의 수, 연습 기록 수가 보입니다.</li>
+      </ul>
+
+      <h2>4. 보관 기간과 삭제</h2>
+      <p>계정을 삭제할 때까지 보관합니다. <a href="#/account">계정 관리</a>에서 삭제하면 위 정보가 바로 지워집니다.</p>
+
+      <h2>5. 쿠키와 브라우저 저장소</h2>
+      <p>로그인 유지와 선택한 학습자를 기억하는 데에만 씁니다. 광고·분석용 추적 도구는 쓰지 않습니다.</p>
+
+      <h2>6. 운영자와 문의처</h2>
+      <p>사업자명: (미정)<br>개인정보 보호책임자: (미정)<br>연락처: (미정)<br>시행일: (미정)</p>`;
+  },
+
   login() {
     return html`
       <div class="grid">
@@ -223,6 +275,7 @@ const views = {
           <label>이메일<input name="email" type="email" required></label>
           <label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" required></label>
           <label class="check"><input type="checkbox" name="adult" required> 만 19세 이상입니다.</label>
+          <p class="sub"><a href="#/privacy">개인정보처리방침</a>을 확인해 주세요.</p>
           <button>가입하기</button>
         </form>
       </div>`;
@@ -289,6 +342,12 @@ const forms = {
   async signup(data) {
     await api('/signup', { ...data, adult: data.adult === 'on' });
     go('#/my');
+  },
+  async deleteAccount(data) {
+    await api('/account/delete', { password: data.password });
+    localStorage.removeItem('profileId');
+    notify('계정을 삭제했습니다.');
+    go('#/');
   },
   async profile(data) {
     const { profile } = await api('/profiles', {

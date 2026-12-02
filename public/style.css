@@ -44,3 +44,6 @@ progress { width: 100%; }
 }
 ul.card { padding-left: 34px; }
 .demo-banner { margin: 0; padding: 8px 16px; background: #fff6e5; font-size: 13px; text-align: center; }
+button.danger:not(:disabled) { background: #c0362c; }
+footer { text-align: center; padding: 16px; font-size: 13px; }
+@media (max-width: 640px) { main { padding-bottom: 16px; } footer { padding-bottom: calc(90px + env(safe-area-inset-bottom)); } }
