@@ -1,0 +1,12 @@
+.git
+.gitignore
+node_modules
+data
+dist
+.env
+.env.*
+.claude
+*.log
+*.md
+test
+pages
