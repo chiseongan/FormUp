@@ -17,6 +17,18 @@ npm test
 - **개발:** 따로 설치할 것 없이 내장 PostgreSQL(PGlite)을 씁니다. 데이터는 사용자 폴더의 `.formup/db`에 저장되며, 폴더를 지우면 초기화됩니다. 서버는 한 번에 하나만 실행하세요.
 - **PostgreSQL 서버:** `DATABASE_URL` 환경 변수를 설정하고 `npm run db:migrate` 후 `npm start`. 접속 문자열은 저장소에 커밋하지 않습니다. 원격 DB는 인증서를 확인하는 SSL로만 접속합니다. Supabase는 Database 설정의 SSL Configuration에서 인증서를 받아 `db/ca.crt`로 저장하세요. 데모 계정은 만들지 않습니다.
 
+## 배포된 서버
+
+https://formup-982138836276.asia-northeast3.run.app (Cloud Run 서울, DB는 Supabase) — **시험용입니다. 실제 개인정보를 넣지 마세요.**
+
+GitHub에 push해도 서버에는 반영되지 않습니다. 다시 배포하려면:
+
+```powershell
+gcloud.cmd run deploy formup --source . --region asia-northeast3
+```
+
+`db/migrations/`를 바꿨다면 배포 전에 `npm.cmd run db:migrate`를 먼저 실행합니다.
+
 ## 배포 설정
 
 | 항목 | 내용 |
