@@ -123,3 +123,37 @@ test('계정 삭제는 본인 데이터만 모두 지운다', async (t) => {
   await gone('/signup', { email: 'gone@test.kr', password: 'password1', name: '보호자', adult: true });
   assert.equal((await gone('/me')).profiles.length, 0);
 });
+
+test('동의 철회, 클럽 탈퇴, 프로필 삭제', async (t) => {
+  const { client } = await setup(t);
+  const club = client();
+  await club('/login', { email: 'club@demo.kr', password: 'demo1234' });
+  const { team } = await club('/club/teams', { name: '테스트 FC' });
+
+  const parent = client();
+  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', adult: true });
+  const child = { name: '아이', birthDate: '2016-03-01', guardianConsent: true, trainingDataConsent: true };
+  const { profile } = await parent('/profiles', child);
+  const base = `/profiles/${profile.id}`;
+  const target = { profileId: profile.id, skillId: 'basketball.jump_shot' };
+  await parent('/teams/join', { profileId: profile.id, code: team.code, shareConsent: true });
+  await parent('/submissions', { ...target, reps: 5 });
+
+  const other = client();
+  await other('/signup', { email: 'o@test.kr', password: 'password1', name: '타인', adult: true });
+  await other(`${base}/consent`, { trainingDataConsent: false }, 404);
+  await other(`${base}/leave-team`, {}, 404);
+  await other(`${base}/delete`, { password: 'password1' }, 404);
+
+  assert.equal((await parent(`${base}/consent`, { trainingDataConsent: false })).profile.trainingDataConsent, false);
+
+  await parent(`${base}/leave-team`, {});
+  await parent(`${base}/leave-team`, {}, 400);
+  assert.equal((await club('/club/teams')).teams[0].players.length, 0);
+
+  await parent(`${base}/delete`, { password: 'wrong-password' }, 400);
+  await parent(`${base}/delete`, { password: 'password1' });
+  const after = await parent('/me');
+  assert.equal(after.profiles.length, 0);
+  assert.equal(after.usage.used, 1); // 지웠다 다시 만들어도 한도는 유지
+});

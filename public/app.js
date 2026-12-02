@@ -216,6 +216,22 @@ const views = {
       <h1>계정 관리</h1>
       <div class="card">${me.user.name}<br><span class="sub">${me.user.email} · ${catalog.plans[me.user.plan].name} 요금제</span></div>
       <p><a href="#/privacy">개인정보처리방침</a></p>
+      <h2>학습자 프로필과 동의</h2>
+      ${me.profiles.length ? me.profiles.map((p) => html`<div class="card">
+        <strong>${p.name}</strong> <span class="sub">만 ${p.age}세</span>
+        <p>학습 데이터 활용 (선택): <strong>${p.trainingDataConsent ? '동의함' : '동의 안 함'}</strong>
+          <button data-action="consent" data-id="${p.id}" data-value="${!p.trainingDataConsent}">${p.trainingDataConsent ? '동의 철회' : '동의하기'}</button></p>
+        <p>클럽: ${p.team ? html`<strong>${p.team}</strong> <button data-action="leaveTeam" data-id="${p.id}" data-team="${p.team}">클럽 탈퇴</button>` : '소속 없음'}</p>
+        <details>
+          <summary>${p.guardianConsentAt ? '법정대리인 동의 철회 및 프로필 삭제' : '프로필 삭제'}</summary>
+          <p class="notice">이 프로필의 진도, 연습 기록, 코치 리뷰, 클럽 소속이 바로 삭제되며 되돌릴 수 없습니다.</p>
+          <form data-form="deleteProfile" data-id="${p.id}">
+            <label>비밀번호 확인<input name="password" type="password" autocomplete="current-password" required></label>
+            <button class="danger">프로필 삭제</button>
+          </form>
+        </details>
+      </div>`) : html`<p class="sub">만든 프로필이 없습니다.</p>`}
+
       <h2>계정 삭제</h2>
       <p class="notice">계정, 학습자 프로필, 진도, 연습 기록, 코치 리뷰, 클럽 소속 정보가 바로 삭제되며 되돌릴 수 없습니다.</p>
       <form data-form="deleteAccount">
@@ -251,7 +267,15 @@ const views = {
       </ul>
 
       <h2>4. 보관 기간과 삭제</h2>
-      <p>계정을 삭제할 때까지 보관합니다. <a href="#/account">계정 관리</a>에서 삭제하면 위 정보가 바로 지워집니다.</p>
+      <p>삭제할 때까지 보관합니다. <a href="#/account">계정 관리</a>에서 프로필이나 계정을 삭제하면 해당 정보가 바로 지워집니다. 프로필만 삭제한 경우, 요금제 한도 확인을 위한 월간 사용 횟수는 계정에 남습니다.</p>
+
+      <h2>동의 철회와 클럽 탈퇴</h2>
+      <p><a href="#/account">계정 관리</a>에서 언제든 할 수 있습니다.</p>
+      <ul>
+        <li>학습 데이터 활용 동의(선택)는 철회해도 서비스를 그대로 이용할 수 있습니다.</li>
+        <li>클럽을 탈퇴하면 클럽 코치에게 하던 정보 공유가 바로 중단됩니다.</li>
+        <li>만 14세 미만의 법정대리인 동의를 철회하면 해당 프로필이 삭제됩니다.</li>
+      </ul>
 
       <h2>5. 쿠키와 브라우저 저장소</h2>
       <p>로그인 유지와 선택한 학습자를 기억하는 데에만 씁니다. 광고·분석용 추적 도구는 쓰지 않습니다.</p>
@@ -349,6 +373,11 @@ const forms = {
     notify('계정을 삭제했습니다.');
     go('#/');
   },
+  async deleteProfile(data, form) {
+    await api(`/profiles/${form.dataset.id}/delete`, { password: data.password });
+    notify('프로필을 삭제했습니다.');
+    route();
+  },
   async profile(data) {
     const { profile } = await api('/profiles', {
       ...data,
@@ -382,6 +411,19 @@ const forms = {
 };
 
 const actions = {
+  async consent({ id, value }) {
+    await api(`/profiles/${id}/consent`, { trainingDataConsent: value === 'true' });
+    notify(value === 'true' ? '동의했습니다.' : '동의를 철회했습니다.');
+    route();
+  },
+  async leaveTeam({ id, team }) {
+    // 취소하면 버튼을 다시 쓸 수 있게 화면을 새로 그린다.
+    if (confirm(`${team}에서 탈퇴할까요? 다시 참여하려면 초대 코드가 필요합니다.`)) {
+      await api(`/profiles/${id}/leave-team`, {});
+      notify('클럽에서 탈퇴했습니다.');
+    }
+    route();
+  },
   async install() {
     await installPrompt.prompt();
     installPrompt = null;
