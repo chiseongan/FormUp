@@ -125,10 +125,9 @@ export function recordsView({ catalog, profile, dash, sport = 'all', period = 'a
       </div>
     </div>
 
-    <dl class="stats">
+    <dl class="stats three">
       <div class="card"><dt>연습 횟수</dt><dd>${shown.length}번</dd></div>
       <div class="card"><dt>반복한 동작</dt><dd>${shown.reduce((n, s) => n + s.reps, 0)}번</dd></div>
-      <div class="card"><dt>평균 점수</dt><dd class="soon">준비 중</dd></div>
       <div class="card"><dt>이어 하는 중</dt><dd>${streakOf(new Set(dash.submissions.map((s) => s.day)))}일</dd></div>
     </dl>
 
@@ -136,7 +135,7 @@ export function recordsView({ catalog, profile, dash, sport = 'all', period = 'a
       <section class="card"><h2>주별 연습 횟수</h2>${weeklyBars(bySport)}
         <p class="sub">점수 변화 그래프는 AI 채점이 시작되면 여기에 보여 드려요.</p></section>
       <section class="card"><h2>이번 주</h2>${goalCard(profile, dash)}
-        ${comment && html`<div class="next"><strong>${comment.review.coachName} · 코멘트 도착</strong>
+        ${comment && html`<div class="next"><strong>${comment.review.coachName}의 코멘트</strong>
           <p>${comment.review.comment}</p><a href="#/report/${comment.id}">리포트에서 보기</a></div>`}</section>
     </div>
 
@@ -156,9 +155,9 @@ export function recordsView({ catalog, profile, dash, sport = 'all', period = 'a
       ${learning.length ? html`<div class="grid">${learning.map((p) => {
         const item = skill(p.skillId);
         const next = item.lessons.find((l) => !p.done.includes(l.no));
-        return html`<div class="course">${poseArt(item.sport)}<strong>${item.name}</strong>
+        return html`<div class="course">${poseArt(item.id)}<strong>${item.name}</strong>
           ${meter(sportName(item.sport), p.done.length, item.lessons.length, `${p.done.length}/${item.lessons.length}편`)}
-          <p class="sub">${next ? `다음: ${next.no}편 · ${next.title}` : '모두 봤어요'}</p>
+          <p class="sub">${next ? `다음: ${next.no}편 ${next.title}` : '모두 봤어요'}</p>
           <a class="button secondary" href="#/skill/${item.id}">${next ? '이어 보기' : '다시 보기'}</a></div>`;
       })}</div>` : html`<p class="sub">아직 본 강의가 없어요. <a href="#/lessons">강의 고르기</a></p>`}</section>
 
@@ -202,7 +201,7 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
       ${profile && html`<section class="card" id="my-profile">
         <div class="identity"><span class="avatar" aria-hidden="true">${[...profile.name][0]}</span>
           <div><h2>${profile.name} <span class="badge">${plan.name}</span></h2>
-            <p class="sub">만 ${profile.age}세${sports.size > 0 && ` · ${catalog.sports.filter((s) => sports.has(s.id)).map((s) => s.name).join(', ')}`}${profile.team && ` · ${profile.team}`}</p></div></div>
+            <p class="sub">만 ${profile.age}세${sports.size > 0 && `, ${catalog.sports.filter((s) => sports.has(s.id)).map((s) => s.name).join(', ')}`}${profile.team && `, ${profile.team}`}</p></div></div>
         <dl class="stats">
           <div><dt>누적 연습</dt><dd>${dash.submissions.length}번</dd></div>
           <div><dt>연습한 날</dt><dd>${days.size}일</dd></div>
@@ -213,15 +212,15 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
 
       <section class="card"><h2>학습자 프로필</h2>
         <div class="grid">${me.profiles.map((p) => html`<button class="learner" data-action="switchProfile" data-id="${p.id}" aria-pressed="${String(p.id === profile?.id)}">
-          <span class="avatar small" aria-hidden="true">${[...p.name][0]}</span><span><strong>${p.name}</strong><br><span class="sub">만 ${p.age}세${p.id === profile?.id && ' · 사용 중'}</span></span></button>`)}</div>
+          <span class="avatar small" aria-hidden="true">${[...p.name][0]}</span><span><strong>${p.name}</strong><br><span class="sub">만 ${p.age}세${p.id === profile?.id && ', 사용 중'}</span></span></button>`)}</div>
         ${canAdd ? html`<details ${!profile && html`open`}><summary>프로필 추가</summary>${profileForm}</details>`
           : html`<p class="sub">${plan.name} 요금제의 프로필 ${plan.profiles}개를 모두 쓰고 있어요.</p>`}
       </section>
 
       <div class="dash even">
         <section class="card" id="my-plan"><h2>요금제와 이용량</h2>
-          <div class="plan-now"><span>현재 요금제</span><strong>${plan.name}${me.user.plan !== 'free' && ` · ${me.user.billing === 'yearly' ? '연간' : '월간'}`}</strong></div>
-          ${meter('이번 달 AI 채점', usage.used, usage.limit, `준비 중 · 월 ${usage.limit}번 예정`)}
+          <div class="plan-now"><span>현재 요금제</span><strong>${plan.name}${me.user.plan !== 'free' && ` (${me.user.billing === 'yearly' ? '연간' : '월간'})`}</strong></div>
+          ${meter('이번 달 AI 채점', usage.used, usage.limit, `월 ${usage.limit}번 예정`)}
           <p class="sub">코치 직접 리뷰는 건당 ${won(catalog.review.price)}이에요. 지금은 모의 결제입니다.</p>
           <a class="button secondary" href="#/pricing">요금제 변경</a></section>
         ${profile && html`<section class="card" id="my-goal"><h2>학습 목표</h2>${goalCard(profile, dash)}
@@ -285,7 +284,7 @@ export function homeSummary({ catalog, profile, dash }) {
     <section class="card"><h2>이번 주 목표</h2>${goalCard(profile, dash)}</section>
     <section class="card"><h2>최근 기록</h2>
       ${recent.length ? recent.map((s) => html`<a class="row recent" href="#/report/${s.id}">
-        <span><strong>${s.skillName}</strong><br><span class="sub">${s.day} · ${s.reps}번</span></span>
+        <span><strong>${s.skillName}</strong><br><span class="sub">${s.day}, ${s.reps}번</span></span>
         ${s.review && html`<span class="chip ${s.review.comment && 'good'}">${reviewState(s)}</span>`}</a>`)
         : html`<p class="sub">첫 연습을 남기면 여기에 쌓여요.</p>`}</section>
     <section class="card"><div class="row"><h2>배지 ${earned.length}개</h2><a href="#/account">전체 보기</a></div>

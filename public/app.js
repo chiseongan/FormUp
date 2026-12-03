@@ -1,4 +1,4 @@
-import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome } from './ui.js';
+import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome, PLAN_COPY, planFeatures } from './ui.js';
 import { recordsView, myView, homeSummary, setGoal } from './records.js';
 
 const $app = document.getElementById('app');
@@ -85,7 +85,7 @@ function drawNav() {
       ${me.profiles.map((p) => html`<option value="${p.id}" ${p.id === profile.id ? 'selected' : ''}>${p.name}</option>`)}
     </select>`}
     ${!user && html`<a class="button" href="#/signup">무료로 시작</a>`}
-    ${user && html`<button class="link ${user.role === 'member' && 'member-logout'}" data-action="logout">${user.name} · 로그아웃</button>`}
+    ${user && html`<button class="link ${user.role === 'member' && 'member-logout'}" data-action="logout">로그아웃</button>`}
   `);
 }
 
@@ -132,7 +132,7 @@ const views = {
     return html`
       <p><a href="#/my">‹ 기록 목록</a></p>
       <h1>분석 리포트</h1>
-      <p class="sub">${s.skillName} · ${s.day} · ${s.reps}회</p>
+      <p class="sub">${s.skillName}, ${s.day}, ${s.reps}회</p>
       <div class="split">
         <div>
           ${videoBlock(s)}
@@ -176,7 +176,7 @@ const views = {
       ${skill.notice && html`<p class="notice">${skill.notice}</p>`}
       <div class="lesson-layout">
         <section aria-label="강의 재생">
-          <div class="player">${poseArt(skill.sport)}<span>강의 영상 준비 중</span></div>
+          <div class="player">${poseArt(skill.id)}<span>강의 영상 준비 중</span></div>
           <h2>${current.no}편. ${current.title}</h2>
           <div class="chips">${points(current.no).map((c) => html`<span class="chip">${c.label}</span>`)}</div>
           ${profile && (done.includes(current.no) ? html`<p><span class="chip good">다 봤어요</span></p>`
@@ -189,17 +189,17 @@ const views = {
             <button role="tab" aria-selected="false" data-action="tab" data-tab="records">내 기록</button>
           </div>
           <ol class="playlist" data-panel="lessons">${skill.lessons.map((l) => {
-            const body = html`${poseArt(skill.sport)}<span class="info"><strong>${l.no}. ${l.title}</strong>
-              <span class="sub">${points(l.no).map((c) => c.label).join(' · ')}</span>
+            const body = html`<span class="no" aria-hidden="true">${l.no}</span><span class="info"><strong>${l.title}</strong>
+              <span class="sub">${points(l.no).map((c) => c.label).join(', ')}</span>
               ${done.includes(l.no) && html`<span class="chip good">다 봤어요</span>`}${!canWatch(l) && html`<span class="chip">잠김</span>`}</span>`;
             return html`<li>${canWatch(l)
               ? html`<a href="#/skill/${id}/${l.no}" ${l.no === current.no && html`aria-current="true"`}>${body}</a>`
               : html`<button data-action="upsell">${body}</button>`}</li>`;
           })}</ol>
           <ul class="card" data-panel="points" hidden>${skill.checkpoints.map((c) => html`<li>${c.label}
-            <span class="sub">${c.range ? `유소년 ${c.range.youth.join('~')}° · 성인 ${c.range.adult.join('~')}°` : '기준 범위: 코치 승인 전'} · 강의 ${c.lessonNo}편</span></li>`)}</ul>
+            <span class="sub">${c.range ? `유소년 ${c.range.youth.join('~')}°, 성인 ${c.range.adult.join('~')}°` : '기준 범위: 코치 승인 전'} (강의 ${c.lessonNo}편)</span></li>`)}</ul>
           <div data-panel="records" hidden>${records.length ? records.map((s) => html`<a class="card link-card" href="#/report/${s.id}">
-            <strong>${s.day}</strong><span class="sub">${s.reps}회 · 리포트 보기</span></a>`) : html`<p class="sub">이 기술의 연습 기록이 없어요.</p>`}</div>
+            <strong>${s.day}</strong><span class="sub">${s.reps}회, 리포트 보기</span></a>`) : html`<p class="sub">이 기술의 연습 기록이 없어요.</p>`}</div>
         </section>
       </div>
       ${skill.ai ? html`<div class="sticky-cta"><a class="button" href="#/shoot/${id}">${icon('camera')} 이 기술 연습하러 가기</a></div>`
@@ -207,7 +207,7 @@ const views = {
       <dialog class="sheet" id="upsell" aria-label="요금제 안내">
         <h2>이 강의는 베이직부터 볼 수 있어요</h2>
         ${member ? html`<p class="sub">시험 버전이라 실제 결제는 일어나지 않아요.</p>
-            ${['basic', 'pro'].map((p) => html`<button class="wide" data-action="plan" data-plan="${p}" data-billing="monthly">${catalog.plans[p].name} · 월 ${won(catalog.plans[p].monthly)}</button>`)}`
+            ${['basic', 'pro'].map((p) => html`<button class="wide" data-action="plan" data-plan="${p}" data-billing="monthly">${catalog.plans[p].name} 월 ${won(catalog.plans[p].monthly)}</button>`)}`
           : html`<p><a class="button wide" href="#/login">로그인하고 시작하기</a></p>`}
         <button class="secondary wide" data-action="closeSheet">닫기</button>
       </dialog>`;
@@ -244,27 +244,22 @@ const views = {
   },
 
   pricing() {
-    const features = (p) => [
-      p.allLessons ? '전 종목 강의 무제한' : '기술별 첫 강의 1편',
-      `AI 분석 월 ${p.analyses}회 (준비 중)`,
-      p.report && '성장 리포트',
-      p.profiles > 1 && '형제 프로필 1개 추가',
-    ].filter(Boolean);
     return html`
       <h1>요금제</h1>
-      <p class="notice">시험 버전입니다. 요금제를 바꿔도 실제 결제는 일어나지 않습니다.</p>
+      <p class="notice">시험 버전입니다. 요금제를 바꿔도 실제 결제는 일어나지 않고, AI 분석은 아직 준비 중입니다.</p>
       <div class="grid three">${Object.entries(catalog.plans).map(([id, p]) => html`
-        <div class="card plan ${id === 'pro' && 'featured'}">
-          <h2>${p.name} ${id === 'pro' && html`<span class="badge">추천</span>`}</h2>
+        <div class="card plan">
+          <h2>${p.name}</h2>
+          <p class="sub">${PLAN_COPY[id].for}</p>
           <p><strong>월 ${won(p.monthly)}</strong>${catalog.yearly[id] && html`<br><span class="sub">연 ${won(catalog.yearly[id])} (2개월 할인)</span>`}</p>
-          <ul>${features(p).map((f) => html`<li>${f}</li>`)}</ul>
+          <ul>${planFeatures(id, p).map((f) => html`<li>${f}</li>`)}</ul>
           ${me.user?.role === 'member' && (me.user.plan === id
             ? html`<button disabled>이용 중 (${me.user.billing === 'yearly' ? '연간' : '월간'})</button>`
-            : html`<button data-action="plan" data-plan="${id}" data-billing="monthly">${id === 'free' ? '무료로 변경' : '월간 선택'}</button>
-              ${id !== 'free' && html`<button data-action="plan" data-plan="${id}" data-billing="yearly">연간 선택</button>`}`)}
+            : html`<button data-action="plan" data-plan="${id}" data-billing="monthly">${id === 'free' ? '무료로 바꾸기' : `${p.name} 월간으로`}</button>
+              ${id !== 'free' && html`<button data-action="plan" data-plan="${id}" data-billing="yearly">${p.name} 연간으로</button>`}`)}
         </div>`)}
       </div>
-      <p>코치 직접 리뷰: 건당 ${won(catalog.review.price)} · 클럽 라이선스: 팀당 월 ${won(catalog.club.monthly)} (선수 ${catalog.club.seats}명)</p>`;
+      <p>코치 직접 리뷰: 건당 ${won(catalog.review.price)}<br>클럽 라이선스: 팀당 월 ${won(catalog.club.monthly)} (선수 ${catalog.club.seats}명)</p>`;
   },
 
   async account() {
@@ -386,7 +381,7 @@ const views = {
     return html`
       <h1>코치 리뷰 관리</h1>
       ${reviews.length ? reviews.map((r) => html`<div class="card">
-        <strong>${r.skillName}</strong> <span class="sub">만 ${r.age}세 · ${r.reps}회 · 기한 ${new Date(r.dueAt).toLocaleString('ko-KR')}</span>
+        <strong>${r.skillName}</strong> <span class="sub">만 ${r.age}세, ${r.reps}회, 기한 ${new Date(r.dueAt).toLocaleString('ko-KR')}</span>
         <p>${r.memo || '(메모 없음)'}</p>
         ${r.hasVideo ? videoPlayer(r.submissionId) : html`<p class="sub">올린 영상이 없습니다.</p>`}
         ${r.comment ? html`<p><span class="chip good">답변 완료</span> ${r.comment} <span class="sub">정산 ${won(r.payout)}</span></p>`
@@ -601,10 +596,6 @@ const actions = {
     await api(`/submissions/${id}/delete`, {});
     notify('기록을 삭제했습니다.');
     go('#/my');
-  },
-  sample() {
-    document.getElementById('sample').scrollIntoView({ behavior: 'smooth' });
-    document.querySelector('[data-action=sample]').disabled = false;
   },
   async deleteVideo({ id }) {
     if (confirm('영상을 삭제할까요?')) {
