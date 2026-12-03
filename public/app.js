@@ -95,7 +95,7 @@ const profileForm = () => html`
         <label>생년월일<input name="birthDate" type="date" required></label>
         <label class="check"><input type="checkbox" name="guardianConsent"> (만 14세 미만 필수) 법정대리인으로서 개인정보 수집·이용에 동의합니다.</label>
         <label class="check"><input type="checkbox" name="trainingDataConsent"> (선택) 분석 정확도 개선을 위한 학습 데이터 활용에 동의합니다.</label>
-        <p class="sub"><a href="#/privacy">개인정보처리방침</a></p>
+        <p class="sub"><a href="#/privacy" target="_blank">개인정보처리방침 (새 창)</a></p>
         <button>프로필 만들기</button>
       </form>`;
 
@@ -302,12 +302,24 @@ const views = {
   },
 
   privacy() {
-    return html`
+    // 앱 메뉴 없이 문서만 읽는 화면
+    return html`<div class="doc-bar"><a href="#/">‹ 폼업으로 돌아가기</a><span>폼업</span></div>
+      <article class="document">
       <h1>개인정보처리방침</h1>
       <p class="notice">폼업은 시험 운영 중입니다. 정식 출시 전에 이 방침의 내용이 바뀔 수 있습니다.</p>
       ${globalThis.formupApi && html`<p class="notice">지금 보는 데모는 입력한 내용을 서버로 보내지 않고 이 브라우저에만 저장합니다. 브라우저의 사이트 데이터를 지우면 모두 삭제됩니다. 웹페이지를 제공하는 GitHub는 접속 기록을 수집할 수 있습니다.</p>`}
 
-      <h2>1. 수집하는 항목과 목적</h2>
+      <nav class="toc" aria-label="목차"><ol>
+          <li><button class="link" data-action="jump" data-target="p1">수집하는 항목과 목적</button></li>
+          <li><button class="link" data-action="jump" data-target="p2">만 14세 미만 아동</button></li>
+          <li><button class="link" data-action="jump" data-target="p3">다른 사람에게 보이는 정보</button></li>
+          <li><button class="link" data-action="jump" data-target="p4">보관 기간과 삭제</button></li>
+          <li><button class="link" data-action="jump" data-target="p5">동의 철회와 클럽 탈퇴</button></li>
+          <li><button class="link" data-action="jump" data-target="p6">쿠키와 브라우저 저장소</button></li>
+          <li><button class="link" data-action="jump" data-target="p7">운영자와 문의처</button></li>
+      </ol></nav>
+
+      <h2 id="p1">1. 수집하는 항목과 목적</h2>
       <div class="table-wrap"><table>
         <tr><th>항목</th><th>목적</th></tr>
         <tr><td>보호자 또는 성인 본인의 이름, 이메일, 비밀번호(암호화 저장)</td><td>가입과 로그인</td></tr>
@@ -320,16 +332,16 @@ const views = {
 
       ${catalog.mail && html`<p>이메일 인증과 비밀번호 재설정 메일을 보내기 위해 이메일 주소를 메일 발송 업체(국외 사업자)에 전달합니다.</p>`}
 
-      <h2>2. 만 14세 미만 아동</h2>
+      <h2 id="p2">2. 만 14세 미만 아동</h2>
       <p>법정대리인이 가입해 동의해야 프로필을 만들 수 있습니다.</p>
 
-      <h2>3. 다른 사람에게 보이는 정보</h2>
+      <h2 id="p3">3. 다른 사람에게 보이는 정보</h2>
       <ul>
         <li>코치 리뷰를 신청하면 담당 종목 코치에게 나이, 기술, 반복 횟수, 메모와 올린 영상이 보입니다. 클럽 코치에게는 영상이 보이지 않습니다.</li>
         <li>동의하고 클럽에 참여하면 클럽 코치에게 학습자 이름, 나이, 완료 강의 수, 연습 기록 수가 보입니다.</li>
       </ul>
 
-      <h2>4. 보관 기간과 삭제</h2>
+      <h2 id="p4">4. 보관 기간과 삭제</h2>
       <ul>
         <li>영상: 올린 날부터 90일이 지나면 삭제합니다. 그 전에도 해당 연습 기록 화면에서 직접 삭제할 수 있습니다.</li>
         <li>연습 기록: 직접 삭제할 때까지 보관합니다. 해당 연습 기록 화면에서 삭제할 수 있으며, 딸린 코치 리뷰와 영상도 함께 지워집니다.</li>
@@ -337,7 +349,7 @@ const views = {
         <li>프로필만 삭제한 경우, 요금제 한도 확인을 위한 월간 사용 횟수는 계정에 남습니다.</li>
       </ul>
 
-      <h2>동의 철회와 클럽 탈퇴</h2>
+      <h2 id="p5">5. 동의 철회와 클럽 탈퇴</h2>
       <p><a href="#/account">계정 관리</a>에서 언제든 할 수 있습니다.</p>
       <ul>
         <li>학습 데이터 활용 동의(선택)는 철회해도 서비스를 그대로 이용할 수 있습니다.</li>
@@ -345,12 +357,13 @@ const views = {
         <li>만 14세 미만의 법정대리인 동의를 철회하면 해당 프로필이 삭제됩니다.</li>
       </ul>
 
-      <h2>5. 쿠키와 브라우저 저장소</h2>
+      <h2 id="p6">6. 쿠키와 브라우저 저장소</h2>
       <p>로그인 유지, 선택한 학습자와 주간 연습 목표를 기억하는 데에만 씁니다. 광고·분석용 추적 도구는 쓰지 않습니다.</p>
 
-      <h2>6. 운영자와 문의처</h2>
+      <h2 id="p7">7. 운영자와 문의처</h2>
       <p>개인정보 문의: <a href="mailto:formup.support@gmail.com">formup.support@gmail.com</a></p>
-      <p>시험 운영 중입니다. 정보 삭제와 동의 철회는 <a href="#/account">계정 관리</a>에서 직접 할 수 있습니다.</p>`;
+      <p>시험 운영 중입니다. 정보 삭제와 동의 철회는 <a href="#/account">계정 관리</a>에서 직접 할 수 있습니다.</p>
+      </article>`;
   },
 
   login() {
@@ -376,7 +389,7 @@ const views = {
         <label>이메일<input name="email" type="email" autocomplete="username" required></label>
         <label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
         <label class="check"><input type="checkbox" name="adult" required> 만 19세 이상입니다.</label>
-        <label class="check"><input type="checkbox" required> <span>(필수) 이름과 이메일 수집·이용에 동의합니다. <a href="#/privacy">개인정보처리방침</a></span></label>
+        <label class="check"><input type="checkbox" required> <span>(필수) 이름과 이메일 수집·이용에 동의합니다. <a href="#/privacy" target="_blank">개인정보처리방침 (새 창)</a></span></label>
         <button>가입하기</button>
       </form>
       <p>이미 계정이 있으신가요? <a href="#/login">로그인</a></p>
@@ -449,6 +462,7 @@ async function route() {
   const current = ++renderCount;
   const [, name = '', ...args] = location.hash.split('/');
   const view = Object.hasOwn(views, name) ? views[name] : views.home;
+  document.body.classList.toggle('reading', name === 'privacy');
   // 다른 화면으로 옮길 때 오래 걸리면 틀을 보여 준다. 빨리 끝나면 깜빡이지 않게 그대로 둔다.
   const moving = shown !== location.hash && !(name === 'my' && shown.startsWith('#/my'));
   const waiting = moving && setTimeout(() => {
