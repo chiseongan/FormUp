@@ -498,3 +498,15 @@ html:has(.landing) footer { scroll-snap-align: end; padding-top: 12px; }
   html:has(.landing) main { padding-bottom: 0; }
   html:has(.landing) footer { gap: 0 12px; padding: 10px 8px calc(64px + env(safe-area-inset-bottom)); font-size: 12px; }
 }
+
+/* 휴대폰: 남는 높이를 카드와 간격에 나눠 화면을 채운다. */
+@media (max-width: 720px) {
+  .slide.pricing { min-height: calc(100svh - 96px - env(safe-area-inset-bottom)); justify-content: flex-start; padding: 12px 0 0; }
+  .slide.pricing h2 { margin: 0 0 10px; }
+  .price-cards { flex: 1 0 auto; gap: 8px; align-content: stretch; }
+  .price-cards .card { display: flex; flex-direction: column; justify-content: center; padding: 10px 16px; }
+
+  .slide.pricing .compare { margin-top: 12px; }
+  .slide.pricing > p { margin-top: 10px; padding-top: 10px; }
+  .slide.pricing .actions { margin-top: 8px; }
+}
