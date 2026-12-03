@@ -443,7 +443,9 @@ body:has(.landing) { overflow-x: clip; }
   .worries { grid-template-columns: minmax(0, 1fr); }
 }
 @supports (animation-timeline: view()) {
-  .slide.center > * { animation: rise linear both; animation-timeline: view(); animation-range: entry 10% cover 30%; }
+  .slide.center > * { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(32px); } }
 @media (prefers-reduced-motion: reduce) { .band > div, .slide.center > * { animation: none; } }
+.slide .grid { width: 100%; max-width: 900px; margin-bottom: 16px; text-align: left; }
+.slide .plan h3 { margin-top: 0; }

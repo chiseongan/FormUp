@@ -96,7 +96,7 @@ export const planFeatures = (p) => html`
   <p class="when">출시 예정</p>
   <ul class="sub"><li>${p.allLessons ? '강의 영상 6편' : '첫 강의 영상'}</li><li>AI 분석 월 ${p.analyses}회</li></ul>`;
 
-// 로그인 전 첫 화면: 서비스 이름 → 기술 띠 → 고민 → 사용법 세 장 → 시작하기
+// 로그인 전 첫 화면: 서비스 이름 → 기술 띠 → 고민 → 사용법 세 장 → 종목 → 요금제와 가입
 export const landing = (catalog) => {
   const byId = (id) => catalog.skills.find((s) => s.id === id);
   const worries = ['baseball.overhand_throw', 'soccer.inside_pass', 'basketball.jump_shot'].map(byId);
@@ -108,9 +108,9 @@ export const landing = (catalog) => {
   ];
   return html`<div class="landing">
   <section class="slide intro">
-    <p class="eyebrow">축구 · 야구 · 농구 기본기 연습</p>
+    <p class="eyebrow">스포츠 기본기 배우기</p>
     <h1>폼업</h1>
-    <p class="lead">축구, 야구, 농구 기본기를 동작 하나씩 익혀요.<br>만 14세 이상이면 누구나 똑같이 사용해요.</p>
+    <p class="lead">배워 보고 싶은 스포츠, 기본기부터 동작 하나씩 익혀요.<br>지금은 축구, 야구, 농구를 배울 수 있어요.</p>
     <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a class="button secondary" href="#/lessons">강의 둘러보기</a></div>
     <p class="sub">시험 버전이에요. 강의 영상과 AI 분석은 아직 준비 중이에요.</p>
     <p class="sub">아래로 넘기며 살펴보세요 ↓</p>
@@ -131,9 +131,24 @@ export const landing = (catalog) => {
   </section>`)}
 
   <section class="slide center">
-    <h2>배울 수 있는 기술 ${catalog.skills.length}가지</h2>
+    <h2>어떤 스포츠를 배워 보고 싶나요?</h2>
+    <p>지금은 ${catalog.sports.length}개 종목, 기술 ${catalog.skills.length}가지예요. 종목은 하나씩 늘려 갈게요.</p>
     <div class="chips">${catalog.sports.map((s) => html`<a class="chip" href="#/lessons">${s.name}</a>`)}</div>
-    <a class="button" href="#/signup">무료로 시작하기</a>
+  </section>
+
+  <section class="slide center">
+    <h2>요금제</h2>
+    <div class="grid three">${Object.entries(catalog.plans).map(([id, p]) => html`
+      <div class="card plan">
+        <h3>${p.name}</h3>
+        <p class="price">월 ${won(p.monthly)}</p>
+        <p>${PLAN_COPY[id].for}</p>
+        ${planFeatures(p)}
+        <a class="button secondary" href="#/pricing">${PLAN_COPY[id].more}</a>
+      </div>`)}
+    </div>
+    <p class="lead">가입은 무료예요. 만 14세 이상이면 누구나 시작할 수 있어요.</p>
+    <div class="actions"><a class="button" href="#/signup">회원가입</a><a class="button secondary" href="#/login">로그인</a></div>
   </section>
 </div>`;
 };

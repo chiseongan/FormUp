@@ -1,7 +1,7 @@
 {
   "name": "폼업",
   "short_name": "폼업",
-  "description": "축구, 야구, 농구 기본기 학습",
+  "description": "배워 보고 싶은 스포츠의 기본기 배우기",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
