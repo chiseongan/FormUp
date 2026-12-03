@@ -68,7 +68,7 @@ async function readVideo(req) {
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > VIDEO.maxBytes) throw new ApiError(413, '영상이 너무 큽니다.');
+    if (size > VIDEO.maxBytes) throw new ApiError(413, '영상이 너무 커요.');
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
@@ -88,7 +88,7 @@ async function readBody(req) {
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 10_000) throw new ApiError(413, '요청이 너무 큽니다.');
+    if (size > 10_000) throw new ApiError(413, '요청이 너무 커요.');
     chunks.push(chunk);
   }
   if (!size) return {};
@@ -96,7 +96,7 @@ async function readBody(req) {
     const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     if (body && typeof body === 'object') return body;
   } catch { /* 아래에서 처리 */ }
-  throw new ApiError(400, '요청 형식이 올바르지 않습니다.');
+  throw new ApiError(400, '요청 형식이 올바르지 않아요.');
 }
 
 // production: HTTPS 를 처리하는 프록시(Cloud Run 등) 뒤에서 실행한다.
@@ -145,7 +145,7 @@ export function createServer(store, { production = false, storage = null, conver
       const videoPath = /^\/api\/submissions\/([\w-]+)\/video$/.exec(pathname);
       const token = /(?:^|; )sid=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
       if (videoPath) {
-        if (!videos) throw new ApiError(503, '영상 업로드는 준비 중입니다.');
+        if (!videos) throw new ApiError(503, '영상 업로드는 준비 중이에요.');
         const id = videoPath[1];
         if (req.method === 'GET') {
           const video = await videos.find(token, id);
@@ -166,7 +166,7 @@ export function createServer(store, { production = false, storage = null, conver
           });
           return res.end(bytes);
         }
-        if (req.method !== 'POST') throw new ApiError(404, '없는 경로입니다.');
+        if (req.method !== 'POST') throw new ApiError(404, '없는 경로예요.');
         // video/* 형식은 다른 사이트에서 몰래 보낼 수 없다(브라우저가 사전 확인을 요구).
         const contentType = String(req.headers['content-type']);
         await videos.checkUpload(token, id, {
@@ -174,7 +174,7 @@ export function createServer(store, { production = false, storage = null, conver
           size: Number(req.headers['content-length'] ?? 0),
           consent: req.headers['x-video-consent'] === 'yes',
         });
-        if (uploading >= MAX_PARALLEL_UPLOADS) throw new ApiError(503, '업로드가 몰려 있습니다. 잠시 뒤 다시 시도해 주세요.');
+        if (uploading >= MAX_PARALLEL_UPLOADS) throw new ApiError(503, '업로드가 몰려 있어요. 잠시 뒤 다시 시도해 주세요.');
         uploading += 1;
         try {
           const video = await videos.save(token, id, await readVideo(req), contentType);
@@ -185,11 +185,11 @@ export function createServer(store, { production = false, storage = null, conver
       }
       // JSON 요청만 받아 다른 사이트의 폼 전송을 막는다.
       if (req.method !== 'GET' && !req.headers['content-type']?.startsWith('application/json')) {
-        throw new ApiError(415, 'JSON 요청만 받습니다.');
+        throw new ApiError(415, 'JSON 요청만 받아요.');
       }
       const removal = req.method === 'POST' && /^\/api\/submissions\/([\w-]+)\/video\/delete$/.exec(pathname);
       if (removal) {
-        if (!videos) throw new ApiError(503, '영상 업로드는 준비 중입니다.');
+        if (!videos) throw new ApiError(503, '영상 업로드는 준비 중이에요.');
         await videos.remove(token, removal[1]);
         return send(200, 'application/json', '{"ok":true}');
       }
@@ -203,7 +203,7 @@ export function createServer(store, { production = false, storage = null, conver
     } catch (err) {
       if (!(err instanceof ApiError)) console.error(err);
       const known = err instanceof ApiError;
-      send(known ? err.status : 500, 'application/json', JSON.stringify({ error: known ? err.message : '서버 오류가 발생했습니다.' }));
+      send(known ? err.status : 500, 'application/json', JSON.stringify({ error: known ? err.message : '서버 오류가 발생했어요.' }));
     }
   });
   server.on('close', () => clearInterval(timer));

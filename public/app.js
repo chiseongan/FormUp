@@ -1,5 +1,5 @@
 import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome, PLAN_COPY, planFeatures } from './ui.js';
-import { recordsView, myView, homeSummary, setGoal } from './records.js';
+import { recordsView, myView, homeSummary, weekMeter, setGoal } from './records.js';
 
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
@@ -19,15 +19,15 @@ function videoBlock(s) {
   if (!s.review) return '';
   if (s.video) {
     return html`${videoPlayer(s.id)}
-      <p class="sub">${day(s.video.expiresAt)}에 자동 삭제됩니다. <button data-action="deleteVideo" data-id="${s.id}">영상 삭제</button></p>`;
+      <p class="sub">${day(s.video.expiresAt)}에 자동 삭제돼요. <button data-action="deleteVideo" data-id="${s.id}">영상 삭제</button></p>`;
   }
-  if (!catalog.video) return html`<p class="sub">영상 업로드는 이 환경에서 지원하지 않습니다.</p>`;
+  if (!catalog.video) return html`<p class="sub">영상 업로드는 이 환경에서 지원하지 않아요.</p>`;
   const mb = catalog.video.maxBytes / 1024 / 1024;
   return html`<form data-form="video" data-id="${s.id}">
     <label>코치에게 보여 줄 영상 (MP4·MOV·WEBM, ${mb}MB까지)<input name="video" type="file" accept="${catalog.video.types.join(',')}" required></label>
     <p class="sub">${catalog.video.converted
-      ? `서버에서 앞 ${catalog.video.maxSeconds}초만 압축해 저장하며, 소리와 촬영 위치 정보는 지웁니다.`
-      : '이 환경에서는 원본 그대로 저장합니다. 촬영 위치가 담길 수 있습니다.'}</p>
+      ? `서버에서 앞 ${catalog.video.maxSeconds}초만 압축해 저장하며, 소리와 촬영 위치 정보는 지워요.`
+      : '이 환경에서는 원본 그대로 저장해요. 촬영 위치가 담길 수 있어요.'}</p>
     <label class="check"><input type="checkbox" name="consent" required> 이 영상을 서버에 올려 담당 코치에게 보여 주고 ${catalog.video.days}일간 보관하는 데 동의합니다. (만 14세 미만은 법정대리인이 동의)</label>
     <button>영상 올리기</button>
   </form>`;
@@ -136,38 +136,41 @@ const views = {
     const profile = currentProfile();
     const dash = profile && await api(`/profiles/${profile.id}/dashboard`);
     const s = dash?.submissions.find((x) => x.id === id);
-    if (!s) return html`<p>연습 기록을 찾을 수 없습니다. <a href="#/my">기록 목록</a></p>`;
-    // 점수가 없으므로 목표를 정하지 않고, 지금 카탈로그의 체크포인트와 강의를 보여 준다.
+    if (!s) return html`<p>연습 기록을 찾을 수 없어요. <a href="#/my">기록 목록</a></p>`;
+    // 점수는 만들지 않는다. 내가 남긴 내용과 이번 주 진행, 다음에 볼 강의를 보여 준다.
     const skill = skillById(s.skillId);
     return html`
       <p><a href="#/my">‹ 기록 목록</a></p>
-      <h1>분석 리포트</h1>
-      <p class="sub">${s.skillName}, ${s.day}, ${s.reps}회</p>
+      <h1>연습 기록</h1>
+      <p class="sub">${s.skillName}, ${s.day}</p>
       <div class="split">
         <div>
+          <section class="card">
+            <dl class="mine">
+              <div><dt>연습한 횟수</dt><dd>${s.reps}회</dd></div>
+              <div><dt>어려웠던 점</dt><dd class="text">${s.memo || '적지 않았어요'}</dd></div>
+            </dl>
+            ${weekMeter(profile, dash)}
+          </section>
           ${videoBlock(s)}
-          <div class="card hero-card">
-            <div class="row start"><div class="ring empty">–</div><div><strong>점수 분석 준비 중</strong><p class="sub">AI 채점이 도입되기 전에는 점수가 나오지 않습니다.</p></div></div>
-            ${s.memo && html`<p>메모: ${s.memo}</p>`}
-          </div>
           ${s.review?.comment ? html`<p class="card"><strong>${s.review.coachName}</strong>: ${s.review.comment}</p>`
             : s.review && html`<p><span class="badge">코치 리뷰 대기 중 (${catalog.review.hours}시간 안)</span></p>`}
         </div>
         <div>
-          <section class="card"><h2>이 기술의 체크포인트</h2>
+          <section class="card"><h2>다음 연습 때 확인해 보세요</h2>
             ${skill.checkpoints.map((c) => html`<a class="row recent" href="#/skill/${skill.id}/${c.lessonNo}"><strong>${c.label}</strong><span>강의 ${c.lessonNo}편 보기</span></a>`)}</section>
           <div class="actions">
             <a class="button" href="#/shoot/${s.skillId}">다시 연습하러 가기</a>
             ${!s.review && html`<button class="secondary" data-action="review" data-id="${s.id}" data-sport="${catalog.sports.find((x) => x.id === skill.sport).name}">코치 리뷰 신청 ${won(catalog.review.price)}</button>`}
           </div>
-          <details><summary>더보기</summary><button class="link" data-action="deleteRecord" data-id="${s.id}">이 기록 삭제</button></details>
+          <p><button class="link" data-action="deleteRecord" data-id="${s.id}">이 기록 삭제</button></p>
         </div>
       </div>`;
   },
 
   async skill(id, lesson) {
     const skill = skillById(id);
-    if (!skill) return html`<p>기술을 찾을 수 없습니다.</p>`;
+    if (!skill) return html`<p>기술을 찾을 수 없어요.</p>`;
     const member = me.user?.role === 'member';
     const profile = member ? currentProfile() : null;
     const dash = profile && await api(`/profiles/${profile.id}/dashboard`);
@@ -211,7 +214,7 @@ const views = {
           <ul class="card" data-panel="points" hidden>${skill.checkpoints.map((c) => html`<li>${c.label}
             <span class="sub">강의 ${c.lessonNo}편에서 배워요</span></li>`)}</ul>
           <div data-panel="records" hidden>${records.length ? records.map((s) => html`<a class="card link-card" href="#/report/${s.id}">
-            <strong>${s.day}</strong><span class="sub">${s.reps}회, 리포트 보기</span></a>`) : !skill.ai ? html`<p class="sub">이 기술은 아직 연습 기록을 남길 수 없어요.</p>`
+            <strong>${s.day}</strong><span class="sub">${s.reps}회, 기록 보기</span></a>`) : !skill.ai ? html`<p class="sub">이 기술은 아직 연습 기록을 남길 수 없어요.</p>`
             : html`<p>아직 기록이 없어요. 연습한 뒤 횟수를 남기면 여기에 쌓여요.</p>
               <a class="button secondary" href="#/${member ? `shoot/${id}` : 'login'}">${member ? '첫 기록 남기기' : '로그인하고 기록하기'}</a>`}</div>
         </section>
@@ -229,7 +232,7 @@ const views = {
 
   async shoot(id) {
     const skill = skillById(id);
-    if (!skill?.ai) return html`<p>연습 기록을 남길 수 없는 기술입니다. <a href="#/lessons">강의 목록</a></p>`;
+    if (!skill?.ai) return html`<p>연습 기록을 남길 수 없는 기술이에요. <a href="#/lessons">강의 목록</a></p>`;
     const profile = me.user?.role === 'member' ? currentProfile() : null;
     return html`
       <p><a href="#/skill/${id}">‹ ${skill.name} 강의</a></p>
@@ -237,12 +240,11 @@ const views = {
       <div class="split">
       <div>${shootGuide(skill.camera)}</div>
       <div>
-      <p class="notice">앱에서 바로 찍기와 AI 분석은 준비 중이에요. 지금은 연습한 횟수를 남겨요.</p>
+      <p>연습을 마치면 횟수와 어려웠던 점을 남겨요.</p>
       ${profile ? html`<form data-form="practice" data-skill="${id}" class="card">
           <label>몇 번 연습했나요?<input name="reps" type="number" min="1" max="100" value="5" required></label>
-          <label>어려웠던 점<textarea name="memo" maxlength="500" rows="3"></textarea></label>
+          <label>어려웠던 점<textarea name="memo" maxlength="500" rows="3" placeholder="예: 디딤발이 공에서 자꾸 멀어졌어요"></textarea></label>
           <button>다 했어요</button>
-          <p class="sub">하루 20건까지 남길 수 있어요.</p>
         </form>`
         : html`<p><a class="button wide" href="#/${me.user ? 'my' : 'login'}">${me.user ? '학습자 프로필 만들기' : '로그인하고 기록하기'}</a></p>`}
       </div>
@@ -276,16 +278,16 @@ const views = {
       <h2>따로 신청하는 서비스</h2>
       <div class="grid">
         <section class="card"><h3>코치 직접 리뷰</h3><p class="price">건당 ${won(catalog.review.price)}</p>
-          <p>연습 영상을 올리면 해당 종목 코치가 ${catalog.review.hours}시간 안에 의견을 남깁니다. 연습 기록 리포트에서 신청합니다.</p></section>
+          <p>연습 영상을 올리면 해당 종목 코치가 ${catalog.review.hours}시간 안에 의견을 남겨요. 연습 기록 화면에서 신청해요.</p></section>
         <section class="card"><h3>클럽 라이선스</h3><p class="price">팀당 월 ${won(catalog.club.monthly)}</p>
-          <p>선수 ${catalog.club.seats}명까지. 클럽 코치가 과제를 내고 선수별 완료 강의와 연습 횟수를 확인합니다.</p></section>
+          <p>선수 ${catalog.club.seats}명까지. 클럽 코치가 과제를 내고 선수별 완료 강의와 연습 횟수를 확인해요.</p></section>
       </div>`;
   },
 
   async account() {
     if (!me.user) return views.login();
     const passwordForm = html`
-      <p class="sub">바꾸면 다른 기기에서는 로그아웃됩니다.</p>
+      <p class="sub">바꾸면 다른 기기에서는 로그아웃돼요.</p>
       <form data-form="password">
         <label>현재 비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
         <label>새 비밀번호 (8자 이상)<input name="newPassword" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></label>
@@ -362,7 +364,7 @@ const views = {
     return html`<div class="auth-layout">${authIntro()}<div class="auth">
       <form data-form="signup" class="card">
         <h1>회원가입</h1>
-        <p class="sub">보호자 또는 성인 본인이 가입합니다.</p>
+        <p class="sub">보호자 또는 성인 본인이 가입해요.</p>
         <label>이름<input name="name" maxlength="30" autocomplete="name" required></label>
         <label>이메일<input name="email" type="email" autocomplete="username" required></label>
         <label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
@@ -375,9 +377,9 @@ const views = {
   },
 
   forgot() {
-    if (!catalog.mail) return html`<p>이 환경에서는 비밀번호를 재설정할 수 없습니다.</p>`;
+    if (!catalog.mail) return html`<p>이 환경에서는 비밀번호를 재설정할 수 없어요.</p>`;
     return html`<div class="column"><h1>비밀번호 재설정</h1>
-      <p class="sub">가입한 이메일을 입력하면 재설정 링크를 보냅니다.</p>
+      <p class="sub">가입한 이메일을 입력하면 재설정 링크를 보내요.</p>
       <form data-form="forgot"><label>이메일<input name="email" type="email" required></label><button>재설정 메일 받기</button></form></div>`;
   },
 
@@ -403,10 +405,10 @@ const views = {
       ${reviews.length ? reviews.map((r) => html`<div class="card">
         <strong>${r.skillName}</strong> <span class="sub">만 ${r.age}세, ${r.reps}회, 기한 ${new Date(r.dueAt).toLocaleString('ko-KR')}</span>
         <p>${r.memo || '(메모 없음)'}</p>
-        ${r.hasVideo ? videoPlayer(r.submissionId) : html`<p class="sub">올린 영상이 없습니다.</p>`}
+        ${r.hasVideo ? videoPlayer(r.submissionId) : html`<p class="sub">올린 영상이 없어요.</p>`}
         ${r.comment ? html`<p><span class="chip good">답변 완료</span> ${r.comment} <span class="sub">정산 ${won(r.payout)}</span></p>`
           : html`<form data-form="answer" data-id="${r.id}"><textarea name="comment" rows="3" maxlength="1000" required aria-label="코멘트"></textarea><button>코멘트 보내기</button></form>`}
-      </div>`) : html`<p class="sub">대기 중인 리뷰가 없습니다.</p>`}`;
+      </div>`) : html`<p class="sub">대기 중인 리뷰가 없어요.</p>`}`;
   },
 
   async club() {
@@ -432,7 +434,7 @@ const views = {
 
 // 첫 접속용 틀(index.html)을 화면을 옮길 때에도 쓴다.
 const skeleton = $app.innerHTML;
-const failed = '<p>화면을 불러오지 못했습니다. <button class="secondary" data-action="retry">다시 시도</button></p>';
+const failed = '<p>화면을 불러오지 못했어요. <button class="secondary" data-action="retry">다시 시도</button></p>';
 
 let renderCount = 0;
 let shown = '';
@@ -459,7 +461,7 @@ async function route() {
     // 인증하지 않은 회원에게는 안내를 함께 보여 준다.
     const unverified = catalog.mail && me.user?.role === 'member' && !me.user.emailVerified
       && ['', 'my', 'report', 'account'].includes(name);
-    $app.innerHTML = render([unverified && html`<div class="notice">이메일 인증 전에는 코치 리뷰 신청과 클럽 참여를 할 수 없습니다. 받은 메일함을 확인해 주세요.
+    $app.innerHTML = render([unverified && html`<div class="notice">이메일 인증 전에는 코치 리뷰 신청과 클럽 참여를 할 수 없어요. 받은 메일함을 확인해 주세요.
       <button class="secondary" data-action="sendVerification">인증 메일 다시 받기</button></div>`, content]);
     // 다른 화면으로 옮기면 맨 위(또는 다시 볼 강의)부터 보여 준다.
     const filtering = name === 'my' && shown.startsWith('#/my');
@@ -496,27 +498,27 @@ const forms = {
   async password(data, form) {
     await api('/account/password', data);
     form.reset();
-    notify('비밀번호를 바꿨습니다.');
+    notify('비밀번호를 바꿨어요.');
   },
   async forgot(data, form) {
     await api('/password/forgot', data);
     form.reset();
-    notify('가입한 주소라면 재설정 메일을 보냈습니다. 메일함을 확인해 주세요.');
+    notify('가입한 주소라면 재설정 메일을 보냈어요. 메일함을 확인해 주세요.');
   },
   async reset(data, form) {
     await api('/password/reset', { ...data, token: form.dataset.token });
-    notify('비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요.');
+    notify('비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.');
     go('#/login');
   },
   async deleteAccount(data) {
     await api('/account/delete', { password: data.password });
     localStorage.removeItem('profileId');
-    notify('계정을 삭제했습니다.');
+    notify('계정을 삭제했어요.');
     go('#/');
   },
   async deleteProfile(data, form) {
     await api(`/profiles/${form.dataset.id}/delete`, { password: data.password });
-    notify('프로필을 삭제했습니다.');
+    notify('프로필을 삭제했어요.');
     route();
   },
   async profile(data) {
@@ -530,7 +532,7 @@ const forms = {
   },
   async practice(data, form) {
     const { submission } = await api('/submissions', { profileId: currentProfile().id, skillId: form.dataset.skill, reps: Number(data.reps), memo: data.memo });
-    notify('연습을 기록했습니다.');
+    notify('연습을 기록했어요.');
     go(`#/report/${submission.id}`);
   },
   async join(data) {
@@ -539,15 +541,15 @@ const forms = {
   },
   async video(data, form) {
     const file = data.video;
-    if (file.size > catalog.video.maxBytes) throw new Error(`영상은 ${catalog.video.maxBytes / 1024 / 1024}MB까지 올릴 수 있습니다.`);
-    notify('영상을 올리고 변환하는 중입니다. 1분 정도 걸릴 수 있습니다.');
+    if (file.size > catalog.video.maxBytes) throw new Error(`영상은 ${catalog.video.maxBytes / 1024 / 1024}MB까지 올릴 수 있어요.`);
+    notify('영상을 올리고 변환하는 중이에요. 1분 정도 걸릴 수 있어요.');
     const res = await fetch(`/api/submissions/${form.dataset.id}/video`, {
       method: 'POST',
       headers: { 'Content-Type': file.type, 'X-Video-Consent': data.consent === 'on' ? 'yes' : 'no' },
       body: file,
     });
     if (!res.ok) throw new Error((await res.json()).error);
-    notify('영상을 올렸습니다.');
+    notify('영상을 올렸어요.');
     route();
   },
   async answer(data, form) {
@@ -604,36 +606,36 @@ const actions = {
   },
   async verifyEmail({ token }) {
     await api('/email/verify', { token });
-    notify('이메일을 인증했습니다.');
+    notify('이메일을 인증했어요.');
     go('#/');
   },
   async sendVerification() {
     await api('/email/send-verification', {});
-    notify('인증 메일을 보냈습니다.');
+    notify('인증 메일을 보냈어요.');
   },
   async deleteRecord({ id }) {
-    if (!confirm('이 연습 기록을 삭제할까요? 신청한 코치 리뷰와 올린 영상도 함께 지워지며 되돌릴 수 없습니다.')) return route();
+    if (!confirm('이 연습 기록을 삭제할까요? 신청한 코치 리뷰와 올린 영상도 함께 지워지며 되돌릴 수 없어요.')) return route();
     await api(`/submissions/${id}/delete`, {});
-    notify('기록을 삭제했습니다.');
+    notify('기록을 삭제했어요.');
     go('#/my');
   },
   async deleteVideo({ id }) {
     if (confirm('영상을 삭제할까요?')) {
       await api(`/submissions/${id}/video/delete`, {});
-      notify('영상을 삭제했습니다.');
+      notify('영상을 삭제했어요.');
     }
     route();
   },
   async consent({ id, value }) {
     await api(`/profiles/${id}/consent`, { trainingDataConsent: value === 'true' });
-    notify(value === 'true' ? '동의했습니다.' : '동의를 철회했습니다.');
+    notify(value === 'true' ? '동의했어요.' : '동의를 철회했어요.');
     route();
   },
   async leaveTeam({ id, team }) {
     // 취소하면 버튼을 다시 쓸 수 있게 화면을 새로 그린다.
-    if (confirm(`${team}에서 탈퇴할까요? 다시 참여하려면 초대 코드가 필요합니다.`)) {
+    if (confirm(`${team}에서 탈퇴할까요? 다시 참여하려면 초대 코드가 필요해요.`)) {
       await api(`/profiles/${id}/leave-team`, {});
-      notify('클럽에서 탈퇴했습니다.');
+      notify('클럽에서 탈퇴했어요.');
     }
     route();
   },

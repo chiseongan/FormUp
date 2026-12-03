@@ -34,7 +34,7 @@ export const icon = (name) => new Html(`<svg class="icon" viewBox="0 0 24 24" fi
 const cone = (x) => `M${x - 9} 160l9-22 9 22z`;
 const hoop = 'M286 20v70M286 52h-30M232 52h24M236 52l5 18h12l3-18';
 const POSES = {
-  'soccer.inside_pass': { head: [112, 42], body: 'M112 54v48M112 66l-24 18M112 66l22 20M112 102l-12 30-2 28M112 102l30 26 8 22', balls: [[168, 150, 10]], path: 'M184 150h100' },
+  'soccer.inside_pass': { head: [106, 42], body: 'M108 54l10 46M110 66l-32 10M110 66l28 14M118 100l-14 30-2 30M118 100l30 20 14 28', balls: [[176, 150, 10]], path: 'M192 150h96' },
   'soccer.instep_kick': { head: [96, 46], body: 'M100 58l14 42M102 66l-34 6M102 66l32-12M114 100l-16 30-6 30M114 100l40 12 30-16', balls: [[212, 82, 10]], path: 'M226 72q30-22 62-24' },
   'soccer.inside_trap': { head: [118, 44], body: 'M118 56l4 46M118 68l-30 12M118 68l30 12M122 102l-10 28-6 30M122 102l30 10 6 30', balls: [[182, 134, 10]], path: 'M290 84q-50-10-98 44' },
   'soccer.outside_dribble': { head: [100, 40], body: 'M102 52l10 46M104 64l-22 24M104 64l30 14M112 98l-24 26-14 30M112 98l30 18-4 42', balls: [[170, 150, 10]], path: 'M186 150q20-30 40 0t40 0', prop: cone(222) + cone(280) },
@@ -67,7 +67,7 @@ export const shootGuide = (camera) => html`<ol class="setup">
   <li class="card">${step('<circle cx="60" cy="14" r="8"/><path d="M60 24v26l-6 24M60 50l12 22M60 32l16 12"/>')}<strong>3. ${camera.view}으로 서기</strong><span>몸의 옆이 보이게 서요</span></li>
 </ol>
 <figure class="frame">
-  ${new Html('<svg viewBox="0 0 320 180" role="img" aria-label="화면 안에 머리부터 발끝까지 들어오게 서는 예"><rect width="320" height="180" fill="#15261D"/><path d="M24 44V24h30M266 24h30v20M296 136v20h-30M54 156H24v-20" fill="none" stroke="#fff" stroke-width="3"/><g fill="none" stroke="#8FC6A2" stroke-width="3" stroke-dasharray="6 6" stroke-linejoin="round"><circle cx="160" cy="40" r="14"/><path d="M142 60h36l12 42-12 4-7-24 3 76h-16l-3-50-3 50h-16l3-76-7 24-12-4z"/></g></svg>')}
+  ${new Html('<svg viewBox="0 0 320 180" role="img" aria-label="화면 안에 머리부터 발끝까지 들어오게 옆으로 선 예"><rect width="320" height="180" fill="#173A29"/><path d="M24 44V24h30M266 24h30v20M296 136v20h-30M54 156H24v-20" fill="none" stroke="#fff" stroke-width="3"/><g fill="none" stroke="#8FC6A2" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="158" cy="38" r="13" fill="#8FC6A2" stroke="none"/><path d="M168 34l9 6-9 4z" fill="#8FC6A2" stroke="none"/><path d="M156 58l-2 44M156 66l10 24 20 10M154 102l16 28-2 26h16M154 102l-10 30-12 24h16"/></g></svg>')}
   <figcaption>이렇게 머리부터 발끝까지 보이면 좋아요</figcaption>
 </figure>`;
 
@@ -106,9 +106,9 @@ export const landing = (catalog) => html`
   <section class="hero">
     <div>
       <h1>축구, 야구, 농구<br>기본기를 동작 하나씩</h1>
-      <p>기술마다 확인할 동작을 정해 두고, 그 동작을 설명하는 강의로 이어 드립니다.</p>
+      <p>기술마다 확인할 동작을 정해 두고, 그 동작을 설명하는 강의로 이어 드려요.</p>
       <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a href="#/login">로그인</a></div>
-      <p class="sub">시험 버전입니다. 강의 영상과 AI 점수는 아직 준비 중입니다.</p>
+      <p class="sub">시험 버전이에요. 강의 영상과 AI 점수는 아직 준비 중이에요.</p>
     </div>
     <div>${example(catalog)}</div>
   </section>
@@ -118,17 +118,17 @@ export const landing = (catalog) => html`
 
   <h2>연습하는 순서</h2>
   <ol class="flow">
-    <li><strong>강의에서 동작 보기</strong><span>기술마다 짧은 강의로 나눠 배웁니다.</span></li>
-    <li><strong>촬영 안내대로 서서 연습하기</strong><span>휴대폰 위치와 서는 방향을 알려 드립니다.</span></li>
-    <li><strong>횟수와 어려웠던 점 남기기</strong><span>기록이 쌓이면 주별 연습량을 볼 수 있습니다.</span></li>
-    <li><strong>필요한 강의 다시 보기</strong><span>원하면 코치에게 영상을 보여 주고 의견을 받습니다.</span></li>
+    <li><strong>강의에서 동작 보기</strong><span>기술마다 짧은 강의로 나눠 배워요.</span></li>
+    <li><strong>촬영 안내대로 서서 연습하기</strong><span>휴대폰 위치와 서는 방향을 알려 드려요.</span></li>
+    <li><strong>횟수와 어려웠던 점 남기기</strong><span>기록이 쌓이면 주별 연습량을 볼 수 있어요.</span></li>
+    <li><strong>필요한 강의 다시 보기</strong><span>원하면 코치에게 영상을 보여 주고 의견을 받아요.</span></li>
   </ol>
 
-  <h2>아이의 영상과 정보는 이렇게 다룹니다</h2>
+  <h2>아이의 영상과 정보는 이렇게 다뤄요</h2>
   <dl class="rules">
-    <div><dt>만 14세 미만</dt><dd>법정대리인이 동의해야 프로필을 만들 수 있습니다.</dd></div>
-    <div><dt>영상</dt><dd>코치 리뷰에 동의하고 올린 것만 저장합니다. 소리와 촬영 위치는 지우고 ${catalog.video?.days ?? 90}일 뒤 삭제합니다.</dd></div>
-    <div><dt>삭제</dt><dd>동의 철회, 프로필 삭제, 계정 삭제를 직접 할 수 있습니다.</dd></div>
+    <div><dt>만 14세 미만</dt><dd>법정대리인이 동의해야 프로필을 만들 수 있어요.</dd></div>
+    <div><dt>영상</dt><dd>코치 리뷰에 동의하고 올린 것만 저장해요. 소리와 촬영 위치는 지우고 ${catalog.video?.days ?? 90}일 뒤 삭제해요.</dd></div>
+    <div><dt>삭제</dt><dd>동의 철회, 프로필 삭제, 계정 삭제를 직접 할 수 있어요.</dd></div>
   </dl>
 
   <h2>요금제</h2>
@@ -178,6 +178,18 @@ export function memberHome({ catalog, profile, dash, summary }) {
   } else if (recent) todo = { skill: byId(recent.skillId), label: '다시 연습하기', href: `#/shoot/${recent.skillId}`, action: '연습하러 가기' };
   else todo = { skill: catalog.skills[0], label: '첫 강의', href: `#/skill/${catalog.skills[0].id}`, action: '보러 가기' };
 
+  // 첫 연습 전에는 할 일 하나만 보여 준다.
+  const started = dash.submissions.length > 0;
+  const first = todo.skill.ai ? todo.skill : catalog.skills[0];
+  if (!started) return html`<div class="column"><h1>${profile.name}, 첫 연습을 해 볼까요?</h1>
+    <div class="card today">
+      ${poseArt(first.id)}
+      <h2>${first.name}</h2>
+      <a class="button wide" href="#/shoot/${first.id}">첫 연습 하기</a>
+      <p><a href="#/skill/${first.id}">강의 먼저 보기</a></p>
+    </div></div>`;
+  const since = dash.submissions.map((s) => s.day).sort()[0];
+
   return html`<h1>${profile.name}, 오늘의 연습이에요</h1>
   <div class="home-layout">
     <div>
@@ -189,10 +201,10 @@ export function memberHome({ catalog, profile, dash, summary }) {
       <a class="button wide" href="${todo.href}">${todo.action}</a>
     </div>
     <div class="card greet">
-      <h2>${streak ? `${streak}일째 이어 가는 중이에요` : '오늘부터 시작해 볼까요?'}</h2>
-      <p>일주일에 이틀은 쉬어도 이어져요.</p>
+      <h2>${streak ? `${streak}일째 이어 가는 중이에요` : '최근 7일'}</h2>
+      <p>연속 연습 기록은 일주일에 이틀까지 쉬어도 끊기지 않아요.</p>
       <ol class="week" aria-label="최근 7일 연습">${[6, 5, 4, 3, 2, 1, 0].map((ago) => html`
-        <li class="${days.has(kstDay(ago)) && 'on'}"><span>${'일월화수목금토'[new Date(kstDay(ago)).getUTCDay()]}</span><small>${days.has(kstDay(ago)) ? '연습' : ago ? '휴식' : '오늘'}</small></li>`)}</ol>
+        <li class="${days.has(kstDay(ago)) && 'on'}"><span>${'일월화수목금토'[new Date(kstDay(ago)).getUTCDay()]}</span><small>${days.has(kstDay(ago)) ? '연습' : !ago ? '오늘' : kstDay(ago) > since ? '휴식' : '-'}</small></li>`)}</ol>
     </div>
     <div class="quick">${catalog.sports.map((sport) => html`
       <a class="${sport.id}" href="#/lessons">${icon(sport.id)}<span>${sport.name}</span></a>`)}</div>
