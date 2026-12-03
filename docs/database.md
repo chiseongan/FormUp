@@ -26,7 +26,7 @@ erDiagram
 | `users` | 회원, 코치, 클럽 계정과 요금제, 이메일 인증 시각 |
 | `email_tokens` | 이메일 인증·비밀번호 재설정 링크 (토큰은 해시, 한 번만 사용) |
 | `sessions` | 로그인 세션 (토큰의 해시만 저장) |
-| `profiles` | 회원의 연습 프로필. 소속 팀과 현재 동의 상태 (`guardian_consent_at`은 성인 전용으로 바뀌기 전 기록에만 값이 있음) |
+| `profiles` | 회원의 연습 프로필. 소속 팀과 현재 동의 상태 (`guardian_consent_at`은 14세 이상 전용으로 바뀌기 전 기록에만 값이 있음) |
 | `consent_events` | 동의·철회 이력 |
 | `lesson_progress` | 완료한 강의 |
 | `submissions` | 연습 기록과 분석 결과 |

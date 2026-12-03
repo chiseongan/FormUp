@@ -131,7 +131,7 @@ export const landing = (catalog) => html`
 
   <h2>영상과 정보는 이렇게 다뤄요</h2>
   <dl class="rules">
-    <div><dt>이용 대상</dt><dd>만 19세 이상 본인이 가입해 사용해요.</dd></div>
+    <div><dt>이용 대상</dt><dd>만 14세 이상이면 누구나 똑같이 사용해요.</dd></div>
     <div><dt>영상</dt><dd>코치 리뷰에 동의하고 올린 것만 저장해요. 소리와 촬영 위치는 지우고 ${catalog.video?.days ?? 90}일 뒤 삭제해요.</dd></div>
     <div><dt>삭제</dt><dd>동의 철회, 기록 삭제, 계정 삭제를 직접 할 수 있어요.</dd></div>
   </dl>

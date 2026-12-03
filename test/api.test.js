@@ -94,12 +94,13 @@ test('기술마다 강의 제목 6개가 따로 있다', () => {
   assert.equal(new Set(SKILLS.flatMap((s) => s.lessons.map((l) => l.title))).size, SKILLS.length * 6);
 });
 
-test('성인만 가입하고, 생년월일을 받으면 본인 프로필이 생긴다', async (t) => {
+test('만 14세 이상만 가입하고, 생년월일을 받으면 본인 프로필이 생긴다', async (t) => {
   const { client } = await setup(t, createMemoryStore());
   const me = client();
-  const form = { email: 'a@test.kr', password: 'password1', name: '본인', adult: true };
+  const form = { email: 'a@test.kr', password: 'password1', name: '본인', ageConfirmed: true };
   await me('/signup', { ...form, birthDate: '2016-03-01' }, 400);
-  await me('/signup', { ...form, birthDate: '1990-03-01' });
+  const born = (years) => `${new Date().getFullYear() - years}-01-01`;
+  await me('/signup', { ...form, birthDate: born(15) });
   assert.deepEqual((await me('/me')).profiles.map((p) => p.name), ['본인']);
 });
 
@@ -111,7 +112,7 @@ test('계획서의 MVP 범위: 15개 기술, AI 분석 9개', () => {
 scenario('가입 → 동의 → 학습 → 기록 → 코치 리뷰 → 클럽', async ({ base, client }) => {
   const parent = client();
 
-  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '학부모', adult: true, role: 'coach' });
+  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '학부모', ageConfirmed: true, role: 'coach' });
   assert.equal((await parent('/me')).user.role, 'member');
   await parent('/coach/reviews', undefined, 403);
 
@@ -156,7 +157,7 @@ scenario('가입 → 동의 → 학습 → 기록 → 코치 리뷰 → 클럽',
 
   // 다른 계정은 남의 프로필을 볼 수 없다
   const other = client();
-  await other('/signup', { email: 'o@test.kr', password: 'password1', name: '타인', adult: true });
+  await other('/signup', { email: 'o@test.kr', password: 'password1', name: '타인', ageConfirmed: true });
   await other(`/profiles/${profile.id}/dashboard`, undefined, 404);
 
   assert.equal((await fetch(`${base}/`)).status, 200);
@@ -173,7 +174,7 @@ scenario('비밀번호를 바꾸면 다른 기기는 로그아웃되고 새 비�
   const phone = client();
   const laptop = client();
   const login = { email: 'p@test.kr', password: 'password1' };
-  await phone('/signup', { ...login, name: '보호자', adult: true });
+  await phone('/signup', { ...login, name: '보호자', ageConfirmed: true });
   await laptop('/login', login);
   await client()('/account/password', { password: 'password1', newPassword: 'password2' }, 401);
   await phone('/account/password', { password: 'wrong-password', newPassword: 'password2' }, 400);
@@ -202,7 +203,7 @@ for (const [kind, open] of Object.entries(STORES)) {
     const { client } = await setup(t, await open(), { mail });
     const parent = client();
     const login = { email: 'p@test.kr', password: 'password1' };
-    await parent('/signup', { ...login, name: '보호자', adult: true });
+    await parent('/signup', { ...login, name: '보호자', ageConfirmed: true });
     assert.equal(sent.length, 1);
     assert.equal(sent[0].to, login.email);
     const first = token('verify');
@@ -250,12 +251,12 @@ scenario('메일 설정이 없으면 재설정을 끄고, 인증 없이도 쓸 �
 
 scenario('연습 기록 삭제는 본인 것만, 코치 리뷰도 함께 사라진다', async ({ client }) => {
   const parent = client();
-  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', adult: true });
+  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', ageConfirmed: true });
   const { profile } = await parent('/profiles', { name: '아이', birthDate: '1990-03-01' });
   const { submission } = await parent('/submissions', { profileId: profile.id, skillId: 'basketball.jump_shot', reps: 5 });
   await parent('/reviews', { submissionId: submission.id });
   const other = client();
-  await other('/signup', { email: 'o@test.kr', password: 'password1', name: '타인', adult: true });
+  await other('/signup', { email: 'o@test.kr', password: 'password1', name: '타인', ageConfirmed: true });
   await other(`/submissions/${submission.id}/delete`, {}, 404);
   await parent(`/submissions/${submission.id}/delete`, {});
   await parent(`/submissions/${submission.id}/delete`, {}, 404);
@@ -286,7 +287,7 @@ test('메일 발송 설정: 업체별 요청 형식, 설정이 모자라면 시�
 scenario('계정 삭제는 본인 데이터만 모두 지운다', async ({ client }) => {
   const join = async (email) => {
     const c = client();
-    await c('/signup', { email, password: 'password1', name: '보호자', adult: true });
+    await c('/signup', { email, password: 'password1', name: '보호자', ageConfirmed: true });
     const { profile } = await c('/profiles', { name: '아이', birthDate: '1990-03-01' });
     const target = { profileId: profile.id, skillId: 'basketball.jump_shot' };
     await c('/progress', { ...target, lessonNo: 1 });
@@ -309,7 +310,7 @@ scenario('계정 삭제는 본인 데이터만 모두 지운다', async ({ clien
   await coach('/account/delete', { password: 'demo1234' }, 403);
 
   // 같은 이메일로 다시 가입하면 빈 계정이다
-  await gone('/signup', { email: 'gone@test.kr', password: 'password1', name: '보호자', adult: true });
+  await gone('/signup', { email: 'gone@test.kr', password: 'password1', name: '보호자', ageConfirmed: true });
   assert.equal((await gone('/me')).profiles.length, 0);
 });
 
@@ -319,7 +320,7 @@ scenario('동의 철회, 클럽 탈퇴, 프로필 삭제', async ({ client }) =>
   const { team } = await club('/club/teams', { name: '테스트 FC' });
 
   const parent = client();
-  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', adult: true });
+  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', ageConfirmed: true });
   const child = { name: '아이', birthDate: '1990-03-01', trainingDataConsent: true };
   const { profile } = await parent('/profiles', child);
   const base = `/profiles/${profile.id}`;
@@ -328,7 +329,7 @@ scenario('동의 철회, 클럽 탈퇴, 프로필 삭제', async ({ client }) =>
   await parent('/submissions', { ...target, reps: 5 });
 
   const other = client();
-  await other('/signup', { email: 'o@test.kr', password: 'password1', name: '타인', adult: true });
+  await other('/signup', { email: 'o@test.kr', password: 'password1', name: '타인', ageConfirmed: true });
   await other(`${base}/consent`, { trainingDataConsent: false }, 404);
   await other(`${base}/leave-team`, {}, 404);
   await other(`${base}/delete`, { password: 'password1' }, 404);
@@ -348,7 +349,7 @@ scenario('동의 철회, 클럽 탈퇴, 프로필 삭제', async ({ client }) =>
 
 scenario('동시 요청에도 한도를 지키고, 이상한 입력은 서버 오류를 내지 않는다', async ({ client }) => {
   const parent = client();
-  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', adult: true });
+  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', ageConfirmed: true });
   const child = { name: '아이', birthDate: '1990-03-01' };
   const attempt = (path, body) => parent(path, body).then(() => 'ok', () => 'rejected');
 
@@ -369,7 +370,7 @@ scenario('동시 요청에도 한도를 지키고, 이상한 입력은 서버 �
 
 scenario('로그인을 여러 번 틀리면 잠시 막고, 동시에 시도해도 넘지 못한다', async ({ client }) => {
   const c = client();
-  await c('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', adult: true });
+  await c('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', ageConfirmed: true });
   // 401 이면 비밀번호를 확인한 시도, 그 외에는 차단된 시도
   const login = (password) => c('/login', { email: 'p@test.kr', password }, 401).then(() => 401, () => 429);
   const status = async (password, expected, email = 'p@test.kr') => c('/login', { email, password }, expected);
@@ -449,7 +450,7 @@ for (const [kind, open] of Object.entries(STORES)) {
 
 scenario('가입, 초대 코드, 비밀번호 확인도 시도 횟수를 제한한다', async ({ base, client }) => {
   const parent = client();
-  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', adult: true });
+  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', ageConfirmed: true });
   const { profile } = await parent('/profiles', { name: '아이', birthDate: '1990-03-01' });
 
   const join = { profileId: profile.id, code: 'NOPE00', shareConsent: true };
@@ -462,8 +463,8 @@ scenario('가입, 초대 코드, 비밀번호 확인도 시도 횟수를 제한�
   assert.ok((await parent('/me')).user);
 
   // 위에서 1번 가입했으므로 19번 더 가능하다
-  for (let i = 0; i < 19; i += 1) await client()('/signup', { email: 'p@test.kr', password: 'password1', name: 'n', adult: true }, 409);
-  await client()('/signup', { email: 'new@test.kr', password: 'password1', name: 'n', adult: true }, 429);
+  for (let i = 0; i < 19; i += 1) await client()('/signup', { email: 'p@test.kr', password: 'password1', name: 'n', ageConfirmed: true }, 409);
+  await client()('/signup', { email: 'new@test.kr', password: 'password1', name: 'n', ageConfirmed: true }, 429);
 
   const { headers } = await fetch(`${base}/`);
   assert.match(headers.get('content-security-policy'), /frame-ancestors 'none'/);
@@ -488,7 +489,7 @@ for (const [kind, open] of Object.entries(STORES)) {
       const json = async (path, body) => (await raw(path, { body: body && JSON.stringify(body), headers: { 'Content-Type': 'application/json' } })).json();
       if (email) {
         if (email.endsWith('@demo.kr')) await json('/login', { email, password: 'demo1234' });
-        else await json('/signup', { email, password, name: 'n', adult: true });
+        else await json('/signup', { email, password, name: 'n', ageConfirmed: true });
       }
       const upload = async (id, { bytes = MP4, type = 'video/mp4', consent = 'yes' } = {}) =>
         (await raw(`/submissions/${id}/video`, { body: bytes, headers: { 'Content-Type': type, 'X-Video-Consent': consent } })).status;
@@ -569,7 +570,7 @@ test('변환에 실패하면 원본을 저장하지 않는다', async (t) => {
   const storage = memoryStorage();
   const { base, client } = await setup(t, createMemoryStore(), { storage, convert: async () => { throw new Error('broken'); } });
   const parent = client();
-  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', adult: true });
+  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', ageConfirmed: true });
   const { profile } = await parent('/profiles', { name: '아이', birthDate: '1990-03-01' });
   const { submission } = await parent('/submissions', { profileId: profile.id, skillId: 'basketball.jump_shot', reps: 1 });
   await parent('/reviews', { submissionId: submission.id });

@@ -119,12 +119,12 @@ gcloud.cmd run deploy formup --source . --region asia-northeast3 --update-env-va
 | 종목별 코치 | coach.soccer@demo.kr, coach.baseball@demo.kr, coach.basketball@demo.kr |
 | 클럽 코치 | club@demo.kr |
 
-일반 회원(만 19세 이상 본인)은 화면에서 직접 가입합니다.
+일반 회원(만 14세 이상 본인)은 화면에서 직접 가입합니다.
 
 ## 구현한 것
 
 - 3종목 15개 기술, 기술별 강의 6편 목록과 체크포인트
-- 가입·로그인, 만 19세 이상 본인 가입 (가입하면 본인 프로필 생성)
+- 가입·로그인, 만 14세 이상 본인 가입 (가입하면 본인 프로필 생성)
 - 요금제별 제한 (강의 잠금), 연간 결제 표시
 - 계정 관리에서 비밀번호 변경 (다른 기기는 로그아웃)
 - 영상 업로드는 계정당 하루 5번, 서비스 전체 하루 100번까지

@@ -322,7 +322,7 @@ const views = {
       <div class="table-wrap"><table>
         <tr><th>항목</th><th>목적</th></tr>
         <tr><td>이름, 이메일, 비밀번호(암호화 저장)</td><td>가입과 로그인</td></tr>
-        <tr><td>생년월일</td><td>이용 대상(만 19세 이상) 확인</td></tr>
+        <tr><td>생년월일</td><td>이용 대상(만 14세 이상) 확인</td></tr>
         <tr><td>학습 데이터 활용 동의 여부</td><td>동의 이력 관리</td></tr>
         <tr><td>가입·로그인 등을 시도한 이메일과 접속 IP(알아볼 수 없게 변환해 최대 1시간 보관)</td><td>비밀번호 추측과 계정 대량 생성 방지</td></tr>
         <tr><td>강의 진도, 연습 횟수와 메모, 코치 코멘트, 요금제, 클럽 소속</td><td>서비스 제공</td></tr>
@@ -332,7 +332,7 @@ const views = {
       ${catalog.mail && html`<p>이메일 인증과 비밀번호 재설정 메일을 보내기 위해 이메일 주소를 메일 발송 업체(국외 사업자)에 전달합니다.</p>`}
 
       <h2 id="p2">2. 이용 대상</h2>
-      <p>폼업은 만 19세 이상 성인을 위한 서비스입니다. 만 19세 미만은 가입할 수 없습니다.</p>
+      <p>폼업은 만 14세 이상이 이용하는 서비스입니다. 만 14세 미만은 가입할 수 없습니다.</p>
 
       <h2 id="p3">3. 다른 사람에게 보이는 정보</h2>
       <ul>
@@ -382,7 +382,7 @@ const views = {
     return html`<div class="auth-layout">${authIntro()}<div class="auth">
       <form data-form="signup" class="card">
         <h1>회원가입</h1>
-        <p class="sub">만 19세 이상 본인이 가입해요.</p>
+        <p class="sub">만 14세 이상이면 본인이 직접 가입해요.</p>
         <label>이름<input name="name" maxlength="20" autocomplete="name" required></label>
         <label>생년월일<input name="birthDate" type="date" autocomplete="bday" required></label>
         <label>이메일<input name="email" type="email" autocomplete="username" required></label>
@@ -511,7 +511,7 @@ const forms = {
     go({ coach: '#/coach', club: '#/club' }[user.role] ?? '#/');
   },
   async signup(data) {
-    await api('/signup', { ...data, adult: true });
+    await api('/signup', { ...data, ageConfirmed: true });
     go('#/');
   },
   async password(data, form) {
