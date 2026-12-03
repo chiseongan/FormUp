@@ -1,5 +1,5 @@
 import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome } from './ui.js';
-import { recordsView, myView, setGoal } from './records.js';
+import { recordsView, myView, homeSummary, setGoal } from './records.js';
 
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
@@ -103,7 +103,7 @@ const views = {
     const profile = currentProfile();
     if (!profile) return html`<div class="column"><h1>학습자 프로필부터 만들어요</h1><a class="button wide" href="#/my">프로필 만들기</a></div>`;
     const dash = await api(`/profiles/${profile.id}/dashboard`);
-    return memberHome({ catalog, profile, dash });
+    return memberHome({ catalog, profile, dash, summary: homeSummary({ catalog, profile, dash }) });
   },
 
   lessons() {

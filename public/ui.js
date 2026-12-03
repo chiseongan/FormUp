@@ -152,7 +152,7 @@ export function streakOf(days, today = kstDay) {
   return count;
 }
 
-export function memberHome({ catalog, profile, dash }) {
+export function memberHome({ catalog, profile, dash, summary }) {
   const days = new Set(dash.submissions.map((s) => s.day));
   const streak = streakOf(days);
   const byId = (id) => catalog.skills.find((s) => s.id === id);
@@ -170,8 +170,9 @@ export function memberHome({ catalog, profile, dash }) {
   } else if (recent) todo = { skill: byId(recent.skillId), label: '다시 연습하기', href: `#/shoot/${recent.skillId}`, action: '연습하러 가기' };
   else todo = { skill: catalog.skills[0], label: '첫 강의', href: `#/skill/${catalog.skills[0].id}`, action: '보러 가기' };
 
-  return html`<div class="column">
-    <h1>${profile.name}, 오늘의 연습이에요</h1>
+  return html`<h1>${profile.name}, 오늘의 연습이에요</h1>
+  <div class="home-layout">
+    <div>
     <div class="card today">
       ${poseArt(todo.skill.sport)}
       <span class="label">${todo.label}</span>
@@ -187,8 +188,7 @@ export function memberHome({ catalog, profile, dash }) {
     </div>
     <div class="quick">${catalog.sports.map((sport) => html`
       <a class="${sport.id}" href="#/lessons">${icon(sport.id)}<span>${sport.name}</span></a>`)}</div>
-    ${recent && html`<a class="card link-card" href="#/report/${recent.id}">
-      <span class="sub">최근 연습</span><strong>${recent.skillName} · ${recent.reps}회</strong>
-      <span class="sub">${recent.day} · 점수 분석 준비 중</span></a>`}
+    </div>
+    <div>${summary}</div>
   </div>`;
 }

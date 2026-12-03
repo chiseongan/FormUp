@@ -267,3 +267,26 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
     </div>
   </div>`;
 }
+
+// 홈 오른쪽에 보여 주는 기록 요약
+export function homeSummary({ catalog, profile, dash }) {
+  const recent = dash.submissions.slice(0, 3);
+  const week = dash.submissions.filter((s) => s.day >= kstDay(6));
+  const earned = badgesOf(catalog, profile, dash).filter((b) => b.earned);
+  return html`
+    <section class="card"><div class="row"><h2>최근 7일</h2><a href="#/my">전체 기록</a></div>
+      <dl class="stats three">
+        <div><dt>연습</dt><dd>${week.length}번</dd></div>
+        <div><dt>반복</dt><dd>${week.reduce((n, s) => n + s.reps, 0)}번</dd></div>
+        <div><dt>누적</dt><dd>${dash.submissions.length}번</dd></div>
+      </dl>
+      <p class="sub">주별 연습 횟수 (최근 8주)</p>${weeklyBars(dash.submissions)}</section>
+    <section class="card"><h2>이번 주 목표</h2>${goalCard(profile, dash)}</section>
+    <section class="card"><h2>최근 기록</h2>
+      ${recent.length ? recent.map((s) => html`<a class="row recent" href="#/report/${s.id}">
+        <span><strong>${s.skillName}</strong><br><span class="sub">${s.day} · ${s.reps}번</span></span>
+        <span class="chip ${s.review?.comment && 'good'}">${reviewState(s)}</span></a>`)
+        : html`<p class="sub">첫 연습을 남기면 여기에 쌓여요.</p>`}</section>
+    <section class="card"><div class="row"><h2>배지 ${earned.length}개</h2><a href="#/account">전체 보기</a></div>
+      ${earned.length ? badgeGrid(earned.slice(-4)) : html`<p class="sub">첫 연습을 하면 첫 배지를 받아요.</p>`}</section>`;
+}
