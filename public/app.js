@@ -8,6 +8,7 @@ const $message = document.getElementById('message');
 
 let catalog;
 let me;
+let meAt = 0; // me 를 받은 시각. 0이면 다음 화면에서 다시 받는다.
 
 const skillById = (id) => catalog.skills.find((s) => s.id === id);
 const day = (iso) => new Date(iso).toLocaleDateString('ko-KR');
@@ -40,11 +41,13 @@ function notify(text) {
 }
 
 async function api(path, body) {
+  if (body !== undefined) meAt = 0; // 바꾸는 요청 뒤에는 내 정보를 다시 받는다.
   if (globalThis.formupApi) return globalThis.formupApi(path, body); // 서버 없는 데모
   const res = await fetch(`/api${path}`, body === undefined ? {} : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   const data = await res.json();
+  if (res.status === 401) meAt = 0;
   if (!res.ok) throw new Error(data.error);
   return data;
 }
@@ -82,7 +85,7 @@ function drawNav() {
       ${me.profiles.map((p) => html`<option value="${p.id}" ${p.id === profile.id ? 'selected' : ''}>${p.name}</option>`)}
     </select>`}
     ${!user && html`<a class="button" href="#/signup">무료로 시작</a>`}
-    ${user && html`<button class="link" data-action="logout">${user.name} · 로그아웃</button>`}
+    ${user && html`<button class="link ${user.role === 'member' && 'member-logout'}" data-action="logout">${user.name} · 로그아웃</button>`}
   `);
 }
 
@@ -124,32 +127,32 @@ const views = {
     const dash = profile && await api(`/profiles/${profile.id}/dashboard`);
     const s = dash?.submissions.find((x) => x.id === id);
     if (!s) return html`<p>연습 기록을 찾을 수 없습니다. <a href="#/my">기록 목록</a></p>`;
-    // 점수가 없으므로 첫 체크포인트를 다음에 확인할 것으로 안내한다.
-    const next = s.analysis.checkpoints[0];
-    return html`<div class="column">
+    // 점수가 없으므로 목표를 정하지 않고, 지금 카탈로그의 체크포인트와 강의를 보여 준다.
+    const skill = skillById(s.skillId);
+    return html`
       <p><a href="#/my">‹ 기록 목록</a></p>
       <h1>분석 리포트</h1>
       <p class="sub">${s.skillName} · ${s.day} · ${s.reps}회</p>
-      ${videoBlock(s)}
-      <div class="card hero-card">
-        <div class="row start"><div class="ring empty">–</div><div><strong>점수 분석 준비 중</strong><p class="sub">AI 채점이 도입되기 전에는 점수가 나오지 않습니다.</p></div></div>
-        ${s.memo && html`<p>메모: ${s.memo}</p>`}
-      </div>
-      ${next && html`<div class="next"><strong>이번 주 목표 · ${next.label}</strong>
-        <p>강의를 다시 보고, 이 한 가지만 신경 쓰며 연습해 보세요.</p>
-        <a href="#/skill/${s.skillId}/${next.lessonNo}">강의 ${next.lessonNo}편 다시 보기</a></div>`}
-      <details class="card"><summary>다른 체크포인트 보기</summary>
-        <div class="tiles">${s.analysis.checkpoints.slice(1).map((c) => html`
-          <a class="card link-card" href="#/skill/${s.skillId}/${c.lessonNo}"><strong>${c.label}</strong><span class="sub">${c.score ?? '분석 준비 중'}</span><span>강의 ${c.lessonNo}편</span></a>`)}</div>
-      </details>
-      <div class="actions">
-        <button class="link" data-action="deleteRecord" data-id="${s.id}">이 기록 삭제</button>
-        ${!s.review ? html`<button class="secondary" data-action="review" data-id="${s.id}" data-sport="${catalog.sports.find((x) => x.id === skillById(s.skillId).sport).name}">코치 리뷰 ${won(catalog.review.price)} (모의 결제)</button>`
-          : s.review.comment ? html`<p class="card"><strong>${s.review.coachName}</strong>: ${s.review.comment}</p>`
-          : html`<span class="badge">코치 리뷰 대기 중 (${catalog.review.hours}시간 안)</span>`}
-        <a class="button" href="#/shoot/${s.skillId}">다시 연습하러 가기</a>
-      </div>
-    </div>`;
+      <div class="split">
+        <div>
+          ${videoBlock(s)}
+          <div class="card hero-card">
+            <div class="row start"><div class="ring empty">–</div><div><strong>점수 분석 준비 중</strong><p class="sub">AI 채점이 도입되기 전에는 점수가 나오지 않습니다.</p></div></div>
+            ${s.memo && html`<p>메모: ${s.memo}</p>`}
+          </div>
+          ${s.review?.comment ? html`<p class="card"><strong>${s.review.coachName}</strong>: ${s.review.comment}</p>`
+            : s.review && html`<p><span class="badge">코치 리뷰 대기 중 (${catalog.review.hours}시간 안)</span></p>`}
+        </div>
+        <div>
+          <section class="card"><h2>이 기술의 체크포인트</h2>
+            ${skill.checkpoints.map((c) => html`<a class="row recent" href="#/skill/${skill.id}/${c.lessonNo}"><strong>${c.label}</strong><span>강의 ${c.lessonNo}편 보기</span></a>`)}</section>
+          <div class="actions">
+            <a class="button" href="#/shoot/${s.skillId}">다시 연습하러 가기</a>
+            ${!s.review && html`<button class="secondary" data-action="review" data-id="${s.id}" data-sport="${catalog.sports.find((x) => x.id === skill.sport).name}">코치 리뷰 ${won(catalog.review.price)} (모의 결제)</button>`}
+          </div>
+          <details><summary>더보기</summary><button class="link" data-action="deleteRecord" data-id="${s.id}">이 기록 삭제</button></details>
+        </div>
+      </div>`;
   },
 
   async skill(id, lesson) {
@@ -214,10 +217,12 @@ const views = {
     const skill = skillById(id);
     if (!skill?.ai) return html`<p>연습 기록을 남길 수 없는 기술입니다. <a href="#/lessons">강의 목록</a></p>`;
     const profile = me.user?.role === 'member' ? currentProfile() : null;
-    return html`<div class="column">
+    return html`
       <p><a href="#/skill/${id}">‹ ${skill.name} 강의</a></p>
       <h1>이렇게 찍을 준비를 해요</h1>
-      ${shootGuide(skill.camera)}
+      <div class="split">
+      <div>${shootGuide(skill.camera)}</div>
+      <div>
       <p class="notice">앱에서 바로 찍기와 AI 분석은 준비 중이에요. 지금은 연습한 횟수를 남겨요.</p>
       ${profile ? html`<form data-form="practice" data-skill="${id}" class="card">
           <label>몇 번 연습했나요?<input name="reps" type="number" min="1" max="100" value="5" required></label>
@@ -226,7 +231,8 @@ const views = {
           <p class="sub">하루 20건까지 남길 수 있어요.</p>
         </form>`
         : html`<p><a class="button wide" href="#/${me.user ? 'my' : 'login'}">${me.user ? '학습자 프로필 만들기' : '로그인하고 기록하기'}</a></p>`}
-    </div>`;
+      </div>
+      </div>`;
   },
 
   async my(sport, period) {
@@ -416,7 +422,11 @@ async function route() {
   const [, name = '', ...args] = location.hash.split('/');
   const view = Object.hasOwn(views, name) ? views[name] : views.home;
   try {
-    me = await api('/me');
+    // 다른 기기에서 바뀐 내용도 보이도록 1분이 지나면 다시 받는다.
+    if (Date.now() - meAt > 60_000) {
+      me = await api('/me');
+      meAt = Date.now();
+    }
     drawNav();
     const content = await view(...args);
     if (current !== renderCount) return;

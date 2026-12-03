@@ -95,7 +95,7 @@ function weeklyBars(submissions) {
   })}</svg>`;
 }
 
-const reviewState = (s) => (s.review?.comment ? '코치 코멘트 도착' : s.review ? '코치 리뷰 대기' : '기록 저장');
+const reviewState = (s) => (s.review.comment ? '코치 코멘트 도착' : '코치 리뷰 대기');
 
 export function recordsView({ catalog, profile, dash, sport = 'all', period = 'all' }) {
   const skill = (id) => catalog.skills.find((s) => s.id === id);
@@ -107,10 +107,11 @@ export function recordsView({ catalog, profile, dash, sport = 'all', period = 'a
   const badges = badgesOf(catalog, profile, dash);
   const learning = dash.progress.filter((p) => p.done.length && (sport === 'all' || p.skillId.startsWith(`${sport}.`)));
   const table = (rows) => html`<div class="table-wrap"><table class="log">
-    <tr><th>연습</th><th>날짜</th><th>반복</th><th>점수</th><th>상태</th></tr>
+    <tr><th>연습</th><th>날짜</th><th>반복</th><th>메모</th></tr>
     ${rows.map((s) => html`<tr data-review="${String(Boolean(s.review))}">
-      <td><a href="#/report/${s.id}">${s.skillName}</a> <span class="sub">${sportName(s.skillId.split('.')[0])}</span></td>
-      <td>${s.day}</td><td>${s.reps}번</td><td class="sub">준비 중</td><td>${reviewState(s)}</td></tr>`)}
+      <td><a href="#/report/${s.id}">${s.skillName}</a> <span class="sub">${sportName(s.skillId.split('.')[0])}</span>
+        ${s.review && html`<span class="chip ${s.review.comment && 'good'}">${reviewState(s)}</span>`}</td>
+      <td>${s.day}</td><td>${s.reps}번</td><td class="memo">${s.memo || '-'}</td></tr>`)}
   </table></div>`;
 
   return html`
@@ -236,9 +237,8 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
           <p class="sub">클럽 코치에게 이름, 나이, 완료 강의 수, 연습 기록 수가 보여요.</p>
           <button class="secondary" data-action="leaveTeam" data-id="${profile.id}" data-team="${profile.team}">클럽 탈퇴</button>`
           : html`<form data-form="join">
-            <label>초대 코드<input name="code" required maxlength="6"></label>
-            <label class="check"><input type="checkbox" name="shareConsent"> 클럽 코치에게 이름·나이·진도를 공유하는 데 동의합니다.</label>
-            <button>팀 참여</button></form>`}</section>`}
+            <div class="inline"><label>초대 코드<input name="code" required maxlength="6"></label><button>팀 참여</button></div>
+            <label class="check"><input type="checkbox" name="shareConsent"> 클럽 코치에게 이름·나이·진도를 공유하는 데 동의합니다.</label></form>`}</section>`}
 
       <div class="dash even">
         <section class="card" id="my-privacy"><h2>개인정보·동의</h2>
@@ -257,6 +257,7 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
         <section class="card" id="my-security"><h2>계정 보안</h2>
           <p>${me.user.name}<br><span class="sub">${me.user.email}</span></p>
           <details><summary>비밀번호 변경</summary>${passwordForm}</details>
+          <p><button class="secondary" data-action="logout">로그아웃</button></p>
           <details><summary>계정 삭제</summary>
             <p class="notice">계정, 학습자 프로필, 진도, 연습 기록, 코치 리뷰, 클럽 소속 정보가 바로 삭제되며 되돌릴 수 없습니다.</p>
             <form data-form="deleteAccount">
@@ -285,7 +286,7 @@ export function homeSummary({ catalog, profile, dash }) {
     <section class="card"><h2>최근 기록</h2>
       ${recent.length ? recent.map((s) => html`<a class="row recent" href="#/report/${s.id}">
         <span><strong>${s.skillName}</strong><br><span class="sub">${s.day} · ${s.reps}번</span></span>
-        <span class="chip ${s.review?.comment && 'good'}">${reviewState(s)}</span></a>`)
+        ${s.review && html`<span class="chip ${s.review.comment && 'good'}">${reviewState(s)}</span>`}</a>`)
         : html`<p class="sub">첫 연습을 남기면 여기에 쌓여요.</p>`}</section>
     <section class="card"><div class="row"><h2>배지 ${earned.length}개</h2><a href="#/account">전체 보기</a></div>
       ${earned.length ? badgeGrid(earned.slice(-4)) : html`<p class="sub">첫 연습을 하면 첫 배지를 받아요.</p>`}</section>`;

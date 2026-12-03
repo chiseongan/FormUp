@@ -8,6 +8,8 @@ import { createVideoService } from './lib/videos.js';
 import { folderStorage, gcsStorage } from './lib/video-storage.js';
 import { createConverter, MAX_SECONDS } from './lib/transcode.js';
 import os from 'node:os';
+import zlib from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { openPostgres, openEmbedded } from './lib/store-pg.js';
 import { seedDemo, removeDemo } from './lib/seed.js';
 import { createMailer, consoleMailer } from './lib/mailer.js';
@@ -36,6 +38,27 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
+
+// 파일은 바뀌었을 때만 다시 읽고, 압축한 결과를 함께 보관한다.
+const loaded = new Map();
+function loadStatic(name, type) {
+  const full = path.join(root, 'public', name);
+  const { mtimeMs } = fs.statSync(full);
+  let entry = loaded.get(full);
+  if (entry?.mtimeMs !== mtimeMs) {
+    const raw = fs.readFileSync(full);
+    // 글자로 된 파일만 압축한다. 그림과 폰트는 이미 압축된 형식이다.
+    const text = /^(text|application)\//.test(type);
+    entry = {
+      mtimeMs, raw,
+      br: text ? zlib.brotliCompressSync(raw) : null,
+      gzip: text ? zlib.gzipSync(raw) : null,
+      etag: `W/"${createHash('sha1').update(raw).digest('base64url')}"`,
+    };
+    loaded.set(full, entry);
+  }
+  return entry;
+}
 
 const MAX_PARALLEL_UPLOADS = 2; // 영상은 메모리에 담아 변환하므로 동시 업로드를 제한한다.
 const CHUNK = 4 * 1024 * 1024;
@@ -93,10 +116,19 @@ export function createServer(store, { production = false, storage = null, conver
     || req.socket.remoteAddress;
   const server = http.createServer(async (req, res) => {
     const send = (status, type, payload, headers = {}) => {
-      const contentType = type.startsWith('image/') ? type : `${type}; charset=utf-8`;
+      const contentType = /^(image|font)\//.test(type) ? type : `${type}; charset=utf-8`;
       res.writeHead(status, { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff', ...SECURITY_HEADERS,
         ...(production && { 'Strict-Transport-Security': 'max-age=31536000' }), ...headers });
       res.end(payload);
+    };
+    // 앱 파일은 매번 바뀌었는지 확인(바뀌지 않았으면 304), 폰트는 30일 동안 그대로 쓴다.
+    const sendFile = (name, type, cache = 'no-cache') => {
+      const file = loadStatic(name, type);
+      const headers = { 'Cache-Control': cache, ETag: file.etag, ...(file.br && { Vary: 'Accept-Encoding' }) };
+      if (req.headers['if-none-match'] === file.etag) return send(304, type, undefined, headers);
+      const accepted = String(req.headers['accept-encoding'] ?? '');
+      const encoding = file.br && /\bbr\b/.test(accepted) ? 'br' : file.gzip && /\bgzip\b/.test(accepted) ? 'gzip' : null;
+      return send(200, type, encoding ? file[encoding] : file.raw, { ...headers, ...(encoding && { 'Content-Encoding': encoding }) });
     };
     try {
       const { pathname } = new URL(req.url, 'http://localhost');
@@ -104,11 +136,11 @@ export function createServer(store, { production = false, storage = null, conver
         // 폰트 조각은 이름 형식이 맞는 파일만 내준다.
         const font = /^\/fonts\/(noto-sans-kr-[a-z0-9-]+-wght-normal\.woff2)$/.exec(pathname)?.[1];
         if (font && fs.existsSync(path.join(root, 'public', 'fonts', font))) {
-          return send(200, 'font/woff2', fs.readFileSync(path.join(root, 'public', 'fonts', font)));
+          return sendFile(path.join('fonts', font), 'font/woff2', 'public, max-age=2592000');
         }
         const file = Object.hasOwn(STATIC, pathname) && STATIC[pathname];
         if (!file) return send(404, 'text/plain', 'Not found');
-        return send(200, file[1], fs.readFileSync(path.join(root, 'public', file[0])));
+        return sendFile(file[0], file[1]);
       }
       const videoPath = /^\/api\/submissions\/([\w-]+)\/video$/.exec(pathname);
       const token = /(?:^|; )sid=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];

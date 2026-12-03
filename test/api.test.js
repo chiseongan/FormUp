@@ -69,6 +69,26 @@ test('연속 연습: 7일 중 이틀까지 쉬어도 이어진다', () => {
   assert.equal(run(0, 4, 5), 1); // 사흘 쉼
 });
 
+test('기본 던지기는 정해 둔 강의 제목과 체크포인트 연결을 쓴다', () => {
+  const throwing = SKILLS.find((s) => s.id === 'baseball.overhand_throw');
+  assert.equal(throwing.name, '기본 던지기');
+  assert.equal(throwing.lessons[2].title, '팔: 큰 L자 만들기');
+  assert.deepEqual(throwing.checkpoints.map((c) => [c.label, c.lessonNo]), [['앞발 방향', 2], ['팔꿈치 높이', 3], ['체중 이동', 4]]);
+});
+
+test('정적 파일은 압축해 보내고, 바뀌지 않았으면 304로 답한다', async (t) => {
+  const { base } = await setup(t, createMemoryStore());
+  const first = await fetch(`${base}/app.js`, { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(first.headers.get('content-encoding'), 'gzip');
+  assert.equal(first.headers.get('cache-control'), 'no-cache');
+  assert.match(await first.text(), /import/);
+  // fetch 가 조건부 요청을 캐시 동작으로 바꾸지 않도록 cache 를 끈다.
+  const again = await fetch(`${base}/app.js`, { cache: 'no-store', headers: { 'If-None-Match': first.headers.get('etag') } });
+  assert.equal(again.status, 304);
+  const icon = await fetch(`${base}/icon-192.png`);
+  assert.equal(icon.headers.get('content-encoding'), null);
+});
+
 test('계획서의 MVP 범위: 15개 기술, AI 분석 9개', () => {
   assert.equal(SKILLS.length, 15);
   assert.equal(SKILLS.filter((s) => s.ai).length, 9);
