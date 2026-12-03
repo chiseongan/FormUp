@@ -1,5 +1,5 @@
 // 앱 화면 파일만 캐시한다. /api 응답(개인정보)은 캐시하지 않는다.
-const CACHE = 'formup-v22';
+const CACHE = 'formup-v23';
 const SHELL = ['./', './app.js', './ui.js', './records.js', './fonts/fonts.css', './style.css', './manifest.webmanifest', './icon-192.png'];
 const PATHS = SHELL.map((p) => new URL(p, self.location).pathname);
 

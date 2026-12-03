@@ -349,7 +349,8 @@ const views = {
       <p>로그인 유지, 선택한 학습자와 주간 연습 목표를 기억하는 데에만 씁니다. 광고·분석용 추적 도구는 쓰지 않습니다.</p>
 
       <h2>6. 운영자와 문의처</h2>
-      <p>시험 운영 중이며 별도의 문의 창구는 아직 없습니다. 정보 삭제와 동의 철회는 <a href="#/account">계정 관리</a>에서 직접 할 수 있습니다.</p>`;
+      <p>개인정보 문의: <a href="mailto:formup.support@gmail.com">formup.support@gmail.com</a></p>
+      <p>시험 운영 중입니다. 정보 삭제와 동의 철회는 <a href="#/account">계정 관리</a>에서 직접 할 수 있습니다.</p>`;
   },
 
   login() {
