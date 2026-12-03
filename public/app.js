@@ -336,7 +336,7 @@ const views = {
   login() {
     return html`
       ${globalThis.formupApi && html`<p class="notice">데모 코치·클럽 계정: coach.basketball@demo.kr, club@demo.kr (비밀번호 demo1234)</p>`}
-      <div class="grid">
+      <div class="auth">
         <form data-form="login" class="card">
           <strong>로그인</strong>
           <label>이메일<input name="email" type="email" required></label>
