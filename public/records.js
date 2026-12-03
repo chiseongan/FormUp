@@ -1,0 +1,269 @@
+// 기록·마이 화면(대시보드). 모든 숫자는 실제 연습 기록에서 계산한다. 점수는 AI 채점 전이라 만들지 않는다.
+import { html, won, icon, poseArt, shootGuide, streakOf, kstDay } from './ui.js';
+
+const PERIODS = [['week', '이번 주', 7], ['month', '한 달', 30], ['quarter', '3개월', 90], ['all', '전체', Infinity]];
+const WEEKDAYS = '일월화수목금토';
+
+// 주간 목표는 이 기기에만 저장한다.
+export const goalOf = (profileId) => Number(localStorage.getItem(`goal:${profileId}`)) || 3;
+export const setGoal = (profileId, value) => localStorage.setItem(`goal:${profileId}`, Math.min(Math.max(value, 1), 14));
+
+const weekday = (day) => new Date(day).getUTCDay();
+// 이번 주(월요일부터) 연습 횟수
+function thisWeek(submissions) {
+  const monday = kstDay((weekday(kstDay()) + 6) % 7);
+  return submissions.filter((s) => s.day >= monday).length;
+}
+
+export function badgesOf(catalog, profile, dash) {
+  const subs = dash.submissions;
+  const days = new Set(subs.map((s) => s.day));
+  const reps = subs.reduce((n, s) => n + s.reps, 0);
+  const lessons = dash.progress.reduce((n, p) => n + p.done.length, 0);
+  const sports = new Set(subs.map((s) => s.skillId.split('.')[0]));
+  return [
+    ['첫 연습', 'camera', subs.length >= 1, '연습 기록 1번'],
+    ['연습 10번', 'repeat', subs.length >= 10, '연습 기록 10번'],
+    ['3일 이어 하기', 'chart', streakOf(days) >= 3, '이어서 3일 연습'],
+    ['반복 100번', 'repeat', reps >= 100, '반복한 동작 100번'],
+    ['첫 강의', 'play', lessons >= 1, '강의 1편 보기'],
+    ['강의 10편', 'play', lessons >= 10, '강의 10편 보기'],
+    ['3종목 체험', 'basketball', sports.size >= 3, '세 종목 모두 연습'],
+    ['클럽 가입', 'team', Boolean(profile.team), '초대 코드로 참여'],
+    ['과제 제출', 'shield', dash.assignments.some((a) => a.submitted), '클럽 과제 1번 제출'],
+  ].map(([name, symbol, earned, how]) => ({ name, symbol, earned, how }));
+}
+
+export const badgeGrid = (badges) => html`<ul class="badges">${badges.map((b) => html`
+  <li class="${b.earned && 'earned'}">${icon(b.symbol)}<strong>${b.name}</strong><span>${b.earned ? '받았어요' : b.how}</span></li>`)}</ul>`;
+
+const meter = (label, value, max, text) => html`<div class="meter">
+  <div class="row"><span>${label}</span><strong>${text ?? `${value} / ${max}`}</strong></div>
+  <progress value="${Math.min(value, max)}" max="${max}" aria-label="${label}"></progress></div>`;
+
+const goalCard = (profile, dash) => {
+  const goal = goalOf(profile.id);
+  const done = thisWeek(dash.submissions);
+  return html`${meter('이번 주 목표', done, goal, `${done} / ${goal}번`)}
+    <p>${done >= goal ? '이번 주 목표를 채웠어요!' : `${goal - done}번만 더 하면 목표 달성이에요.`}</p>
+    <div class="stepper"><span>주간 목표</span>
+      <button class="secondary" data-action="goal" data-id="${profile.id}" data-value="${goal - 1}" aria-label="목표 줄이기">−</button>
+      <strong>${goal}번</strong>
+      <button class="secondary" data-action="goal" data-id="${profile.id}" data-value="${goal + 1}" aria-label="목표 늘리기">+</button></div>`;
+};
+
+// 최근 15주 달력. 열 하나가 월요일부터 일요일까지다.
+function calendar(submissions) {
+  const count = new Map();
+  for (const s of submissions) count.set(s.day, (count.get(s.day) ?? 0) + 1);
+  const today = (weekday(kstDay()) + 6) % 7;
+  const cells = [];
+  for (let week = 0; week < 15; week += 1) {
+    for (let d = 0; d < 7; d += 1) {
+      const ago = (14 - week) * 7 + today - d;
+      if (ago < 0) continue;
+      const day = kstDay(ago);
+      const n = count.get(day) ?? 0;
+      cells.push(html`<rect class="l${Math.min(n, 3)}" x="${week * 20}" y="${d * 20}" width="16" height="16" rx="4"><title>${day} · ${n}번</title></rect>`);
+    }
+  }
+  const perWeekday = [0, 0, 0, 0, 0, 0, 0];
+  for (const day of count.keys()) perWeekday[weekday(day)] += 1;
+  const best = perWeekday.indexOf(Math.max(...perWeekday));
+  const month = kstDay().slice(0, 7);
+  return html`<svg class="calendar" viewBox="0 0 296 136" role="img" aria-label="최근 15주 연습 달력">${cells}</svg>
+    <dl class="facts">
+      <div><dt>연습한 날</dt><dd>${count.size}일</dd></div>
+      <div><dt>이번 달</dt><dd>${[...count.keys()].filter((d) => d.startsWith(month)).length}일</dd></div>
+      <div><dt>가장 많이 한 요일</dt><dd>${count.size ? `${WEEKDAYS[best]}요일` : '-'}</dd></div>
+    </dl>`;
+}
+
+// 최근 8주 연습 횟수 막대
+function weeklyBars(submissions) {
+  const today = (weekday(kstDay()) + 6) % 7;
+  const weeks = [7, 6, 5, 4, 3, 2, 1, 0].map((back) => {
+    const from = kstDay(today + back * 7);
+    const to = kstDay(Math.max(today + back * 7 - 6, 0));
+    return { from, n: submissions.filter((s) => s.day >= from && s.day <= to).length };
+  });
+  const max = Math.max(...weeks.map((w) => w.n), 1);
+  return html`<svg class="bars" viewBox="0 0 400 150" role="img" aria-label="주별 연습 횟수">${weeks.map((w, i) => {
+    const h = Math.round((w.n / max) * 100);
+    return html`<rect x="${i * 50 + 10}" y="${120 - h}" width="30" height="${Math.max(h, 2)}" rx="6"/>
+      <text x="${i * 50 + 25}" y="${112 - h}">${w.n || ''}</text><text class="axis" x="${i * 50 + 25}" y="142">${Number(w.from.slice(5, 7))}/${Number(w.from.slice(8))}</text>`;
+  })}</svg>`;
+}
+
+const reviewState = (s) => (s.review?.comment ? '코치 코멘트 도착' : s.review ? '코치 리뷰 대기' : '기록 저장');
+
+export function recordsView({ catalog, profile, dash, sport = 'all', period = 'all' }) {
+  const skill = (id) => catalog.skills.find((s) => s.id === id);
+  const sportName = (id) => catalog.sports.find((s) => s.id === id).name;
+  const [, , length] = PERIODS.find(([id]) => id === period) ?? PERIODS[3];
+  const bySport = dash.submissions.filter((s) => sport === 'all' || s.skillId.startsWith(`${sport}.`));
+  const shown = length === Infinity ? bySport : bySport.filter((s) => s.day >= kstDay(length - 1));
+  const comment = dash.submissions.find((s) => s.review?.comment);
+  const badges = badgesOf(catalog, profile, dash);
+  const learning = dash.progress.filter((p) => p.done.length && (sport === 'all' || p.skillId.startsWith(`${sport}.`)));
+  const table = (rows) => html`<div class="table-wrap"><table class="log">
+    <tr><th>연습</th><th>날짜</th><th>반복</th><th>점수</th><th>상태</th></tr>
+    ${rows.map((s) => html`<tr data-review="${String(Boolean(s.review))}">
+      <td><a href="#/report/${s.id}">${s.skillName}</a> <span class="sub">${sportName(s.skillId.split('.')[0])}</span></td>
+      <td>${s.day}</td><td>${s.reps}번</td><td class="sub">준비 중</td><td>${reviewState(s)}</td></tr>`)}
+  </table></div>`;
+
+  return html`
+    <div class="dash-head">
+      <div><p class="sub">${catalog.plans[dash.plan].name} 요금제</p><h1>${profile.name}의 기록</h1></div>
+      <div class="filters">
+        <div class="chips" aria-label="종목">${[['all', '전체'], ...catalog.sports.map((s) => [s.id, s.name])].map(([id, name]) => html`
+          <a class="pill" href="#/my/${id}/${period}" ${id === sport && html`aria-current="true"`}>${name}</a>`)}</div>
+        <div class="chips segment" aria-label="기간">${PERIODS.map(([id, name]) => html`
+          <a class="pill" href="#/my/${sport}/${id}" ${id === period && html`aria-current="true"`}>${name}</a>`)}</div>
+      </div>
+    </div>
+
+    <dl class="stats">
+      <div class="card"><dt>연습 횟수</dt><dd>${shown.length}번</dd></div>
+      <div class="card"><dt>반복한 동작</dt><dd>${shown.reduce((n, s) => n + s.reps, 0)}번</dd></div>
+      <div class="card"><dt>평균 점수</dt><dd class="soon">준비 중</dd></div>
+      <div class="card"><dt>이어 하는 중</dt><dd>${streakOf(new Set(dash.submissions.map((s) => s.day)))}일</dd></div>
+    </dl>
+
+    <div class="dash two-one">
+      <section class="card"><h2>주별 연습 횟수</h2>${weeklyBars(bySport)}
+        <p class="sub">점수 변화 그래프는 AI 채점이 시작되면 여기에 보여 드려요.</p></section>
+      <section class="card"><h2>이번 주</h2>${goalCard(profile, dash)}
+        ${comment && html`<div class="next"><strong>${comment.review.coachName} · 코멘트 도착</strong>
+          <p>${comment.review.comment}</p><a href="#/report/${comment.id}">리포트에서 보기</a></div>`}</section>
+    </div>
+
+    <div class="dash even">
+      <section class="card"><h2>연습 달력</h2>${calendar(bySport)}</section>
+      <section class="card"><h2>AI 채점이 시작되면</h2>
+        <ul class="coming">
+          <li>${icon('chart')}<span><strong>체크포인트 강점과 약점</strong>가장 약한 동작과 다시 볼 강의를 알려 드려요.</span></li>
+          <li>${icon('video')}<span><strong>처음과 지금 비교</strong>첫 영상과 최근 영상을 나란히 보여 드려요.</span></li>
+        </ul>
+        ${dash.weekly
+          ? html`<p class="notice">최근 7일 동안 강의 ${dash.weekly.lessons}편을 보고, ${dash.weekly.practices}번 연습하며 ${dash.weekly.reps}번 반복했어요.</p>`
+          : html`<p class="sub">주간 리포트는 <a href="#/pricing">프로 요금제</a>에서 제공합니다.</p>`}</section>
+    </div>
+
+    <section class="card"><div class="row"><h2>강의 진도</h2><a href="#/lessons">강의 목록</a></div>
+      ${learning.length ? html`<div class="grid">${learning.map((p) => {
+        const item = skill(p.skillId);
+        const next = item.lessons.find((l) => !p.done.includes(l.no));
+        return html`<div class="course">${poseArt(item.sport)}<strong>${item.name}</strong>
+          ${meter(sportName(item.sport), p.done.length, item.lessons.length, `${p.done.length}/${item.lessons.length}편`)}
+          <p class="sub">${next ? `다음: ${next.no}편 · ${next.title}` : '모두 봤어요'}</p>
+          <a class="button secondary" href="#/skill/${item.id}">${next ? '이어 보기' : '다시 보기'}</a></div>`;
+      })}</div>` : html`<p class="sub">아직 본 강의가 없어요. <a href="#/lessons">강의 고르기</a></p>`}</section>
+
+    <div class="dash two-one">
+      <section class="card"><div class="row"><h2>연습 기록 ${shown.length}개</h2>
+          <button class="secondary" data-action="reviewOnly" aria-pressed="false">코치 리뷰만</button></div>
+        ${shown.length ? html`${table(shown.slice(0, 10))}
+          ${shown.length > 10 && html`<details><summary>${shown.length - 10}개 더 보기</summary>${table(shown.slice(10))}</details>`}`
+          : html`<p class="sub">이 조건의 연습 기록이 없어요. <a href="#/record">연습하러 가기</a></p>`}</section>
+      <div>
+        ${profile.team && html`<section class="card"><h2>클럽 과제</h2><p class="sub">${profile.team}</p>
+          ${dash.assignments.length ? dash.assignments.map((a) => html`<div class="row task"><span>${a.skillName}</span>
+            ${a.submitted ? html`<span class="chip good">제출함</span>` : html`<a class="button" href="#/shoot/${a.skillId}">연습하기</a>`}</div>`)
+            : html`<p class="sub">받은 과제가 없어요.</p>`}</section>`}
+        <section class="card"><div class="row"><h2>배지 ${badges.filter((b) => b.earned).length}개</h2><a href="#/account">전체 보기</a></div>
+          ${badgeGrid(badges.filter((b) => b.earned).slice(0, 6))}
+          ${badges.some((b) => !b.earned) && html`<p class="sub">다음 배지: ${badges.find((b) => !b.earned).name} (${badges.find((b) => !b.earned).how})</p>`}</section>
+      </div>
+    </div>`;
+}
+
+const SECTIONS = [['profile', '프로필'], ['goal', '학습 목표'], ['plan', '요금제'], ['badges', '배지'], ['club', '클럽'], ['privacy', '개인정보·동의'], ['security', '계정 보안']];
+
+export function myView({ catalog, me, profile, dash, usage, passwordForm, profileForm }) {
+  const plan = catalog.plans[me.user.plan];
+  const canAdd = me.profiles.length < plan.profiles;
+  const badges = dash ? badgesOf(catalog, profile, dash) : [];
+  const days = new Set(dash?.submissions.map((s) => s.day));
+  const sports = new Set(dash?.submissions.map((s) => s.skillId.split('.')[0]));
+  const submitted = dash?.assignments.filter((a) => a.submitted).length;
+  const focus = catalog.skills.find((s) => s.ai);
+
+  return html`<div class="side-layout">
+    <nav class="card side" aria-label="마이 메뉴">
+      ${SECTIONS.filter(([id]) => profile || ['plan', 'privacy', 'security'].includes(id)).map(([id, name]) => html`
+        <button data-action="jump" data-target="my-${id}">${name}</button>`)}
+      <button data-action="logout">로그아웃</button>
+    </nav>
+    <div class="side-main">
+      <h1 class="sr">마이</h1>
+      ${profile && html`<section class="card" id="my-profile">
+        <div class="identity"><span class="avatar" aria-hidden="true">${[...profile.name][0]}</span>
+          <div><h2>${profile.name} <span class="badge">${plan.name}</span></h2>
+            <p class="sub">만 ${profile.age}세${sports.size > 0 && ` · ${catalog.sports.filter((s) => sports.has(s.id)).map((s) => s.name).join(', ')}`}${profile.team && ` · ${profile.team}`}</p></div></div>
+        <dl class="stats">
+          <div><dt>누적 연습</dt><dd>${dash.submissions.length}번</dd></div>
+          <div><dt>연습한 날</dt><dd>${days.size}일</dd></div>
+          <div><dt>본 강의</dt><dd>${dash.progress.reduce((n, p) => n + p.done.length, 0)}편</dd></div>
+          <div><dt>배지</dt><dd>${badges.filter((b) => b.earned).length}개</dd></div>
+        </dl>
+      </section>`}
+
+      <section class="card"><h2>학습자 프로필</h2>
+        <div class="grid">${me.profiles.map((p) => html`<button class="learner" data-action="switchProfile" data-id="${p.id}" aria-pressed="${String(p.id === profile?.id)}">
+          <span class="avatar small" aria-hidden="true">${[...p.name][0]}</span><span><strong>${p.name}</strong><br><span class="sub">만 ${p.age}세${p.id === profile?.id && ' · 사용 중'}</span></span></button>`)}</div>
+        ${canAdd ? html`<details ${!profile && html`open`}><summary>프로필 추가</summary>${profileForm}</details>`
+          : html`<p class="sub">${plan.name} 요금제의 프로필 ${plan.profiles}개를 모두 쓰고 있어요.</p>`}
+      </section>
+
+      <div class="dash even">
+        <section class="card" id="my-plan"><h2>요금제와 이용량</h2>
+          <div class="plan-now"><span>현재 요금제</span><strong>${plan.name}${me.user.plan !== 'free' && ` · ${me.user.billing === 'yearly' ? '연간' : '월간'}`}</strong></div>
+          ${meter('이번 달 AI 채점', usage.used, usage.limit, `준비 중 · 월 ${usage.limit}번 예정`)}
+          <p class="sub">코치 직접 리뷰는 건당 ${won(catalog.review.price)}이에요. 지금은 모의 결제입니다.</p>
+          <a class="button secondary" href="#/pricing">요금제 변경</a></section>
+        ${profile && html`<section class="card" id="my-goal"><h2>학습 목표</h2>${goalCard(profile, dash)}
+          <p class="sub">목표는 이 기기에만 저장돼요.</p>
+          <details><summary>촬영 준비 방법 보기</summary>${shootGuide(focus.camera)}</details></section>`}
+      </div>
+
+      ${profile && html`<section class="card" id="my-badges"><h2>배지 <span class="sub">${badges.filter((b) => b.earned).length} / ${badges.length}</span></h2>${badgeGrid(badges)}</section>
+
+      <section class="card" id="my-club"><h2>클럽</h2>
+        ${profile.team ? html`<p><strong>${profile.team}</strong></p>
+          ${dash.assignments.length > 0 && meter('과제 제출', submitted, dash.assignments.length)}
+          <p class="sub">클럽 코치에게 이름, 나이, 완료 강의 수, 연습 기록 수가 보여요.</p>
+          <button class="secondary" data-action="leaveTeam" data-id="${profile.id}" data-team="${profile.team}">클럽 탈퇴</button>`
+          : html`<form data-form="join">
+            <label>초대 코드<input name="code" required maxlength="6"></label>
+            <label class="check"><input type="checkbox" name="shareConsent"> 클럽 코치에게 이름·나이·진도를 공유하는 데 동의합니다.</label>
+            <button>팀 참여</button></form>`}</section>`}
+
+      <div class="dash even">
+        <section class="card" id="my-privacy"><h2>개인정보·동의</h2>
+          ${me.profiles.map((p) => html`<div class="setting">
+            <p><strong>${p.name}</strong>${p.guardianConsentAt && html` <span class="sub">법정대리인 동의 ${new Date(p.guardianConsentAt).toLocaleDateString('ko-KR')}</span>`}</p>
+            <div class="row"><span>학습 데이터 활용 (선택): <strong>${p.trainingDataConsent ? '동의함' : '동의 안 함'}</strong></span>
+              <button class="secondary" data-action="consent" data-id="${p.id}" data-value="${!p.trainingDataConsent}">${p.trainingDataConsent ? '동의 철회' : '동의하기'}</button></div>
+            <details><summary>${p.guardianConsentAt ? '법정대리인 동의 철회 및 프로필 삭제' : '프로필 삭제'}</summary>
+              <p class="notice">이 프로필의 진도, 연습 기록, 코치 리뷰, 클럽 소속이 바로 삭제되며 되돌릴 수 없습니다.</p>
+              <form data-form="deleteProfile" data-id="${p.id}">
+                <label>비밀번호 확인<input name="password" type="password" autocomplete="current-password" required></label>
+                <button class="danger">프로필 삭제</button></form></details>
+          </div>`)}
+          <p><a href="#/privacy">개인정보처리방침</a></p></section>
+
+        <section class="card" id="my-security"><h2>계정 보안</h2>
+          <p>${me.user.name}<br><span class="sub">${me.user.email}</span></p>
+          <details><summary>비밀번호 변경</summary>${passwordForm}</details>
+          <details><summary>계정 삭제</summary>
+            <p class="notice">계정, 학습자 프로필, 진도, 연습 기록, 코치 리뷰, 클럽 소속 정보가 바로 삭제되며 되돌릴 수 없습니다.</p>
+            <form data-form="deleteAccount">
+              <label>비밀번호 확인<input name="password" type="password" autocomplete="current-password" required></label>
+              <label class="check"><input type="checkbox" required> 삭제하면 복구할 수 없다는 것을 확인했습니다.</label>
+              <button class="danger">계정 삭제</button></form></details></section>
+      </div>
+    </div>
+  </div>`;
+}

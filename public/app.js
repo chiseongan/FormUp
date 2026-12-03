@@ -1,4 +1,5 @@
 import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome } from './ui.js';
+import { recordsView, myView, setGoal } from './records.js';
 
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
@@ -84,6 +85,17 @@ function drawNav() {
     ${user && html`<button class="link" data-action="logout">${user.name} · 로그아웃</button>`}
   `);
 }
+
+const profileForm = () => html`
+      <form data-form="profile" class="card">
+        <strong>학습자 프로필 만들기</strong>
+        <label>이름<input name="name" maxlength="20" required></label>
+        <label>생년월일<input name="birthDate" type="date" required></label>
+        <label class="check"><input type="checkbox" name="guardianConsent"> (만 14세 미만 필수) 법정대리인으로서 개인정보 수집·이용에 동의합니다.</label>
+        <label class="check"><input type="checkbox" name="trainingDataConsent"> (선택) 분석 정확도 개선을 위한 학습 데이터 활용에 동의합니다.</label>
+        <p class="sub"><a href="#/privacy">개인정보처리방침</a></p>
+        <button>프로필 만들기</button>
+      </form>`;
 
 const views = {
   async home() {
@@ -217,56 +229,12 @@ const views = {
     </div>`;
   },
 
-  async my() {
+  async my(sport, period) {
     if (me.user?.role !== 'member') return views.login();
     const profile = currentProfile();
-    const limit = catalog.plans[me.user.plan].profiles;
-    const profileForm = html`
-      <form data-form="profile" class="card">
-        <strong>학습자 프로필 만들기</strong>
-        <label>이름<input name="name" maxlength="20" required></label>
-        <label>생년월일<input name="birthDate" type="date" required></label>
-        <label class="check"><input type="checkbox" name="guardianConsent"> (만 14세 미만 필수) 법정대리인으로서 개인정보 수집·이용에 동의합니다.</label>
-        <label class="check"><input type="checkbox" name="trainingDataConsent"> (선택) 분석 정확도 개선을 위한 학습 데이터 활용에 동의합니다.</label>
-        <p class="sub"><a href="#/privacy">개인정보처리방침</a></p>
-        <button>프로필 만들기</button>
-      </form>`;
-    if (!profile) return html`<h1>내 학습</h1>${profileForm}`;
-
+    if (!profile) return html`<div class="column"><h1>학습자 프로필부터 만들어요</h1>${profileForm()}</div>`;
     const dash = await api(`/profiles/${profile.id}/dashboard`);
-    const started = dash.progress.filter((p) => p.done.length);
-    return html`
-      <h1>${profile.name}의 학습</h1>
-      <p class="sub">${catalog.plans[me.user.plan].name} 요금제 · AI 분석 준비 중</p>
-
-      <h2>주간 리포트</h2>
-      ${dash.weekly
-        ? html`<div class="card">최근 7일 동안 강의 ${dash.weekly.lessons}편을 보고, ${dash.weekly.practices}번 연습하며 ${dash.weekly.reps}회 반복했어요. 점수 변화는 AI 분석 도입 후 알려 드립니다.</div>`
-        : html`<p>주간 리포트는 <a href="#/pricing">프로 요금제</a>에서 제공합니다.</p>`}
-      <div class="placeholder">성장 그래프와 영상 비교는 AI 분석 도입 후 제공됩니다.</div>
-
-      <h2>진도</h2>
-      ${started.length ? started.map((p) => {
-        const skill = skillById(p.skillId);
-        return html`<div class="card"><a href="#/skill/${skill.id}">${skill.name}</a> ${p.done.length}/${skill.lessons.length}
-          <progress value="${p.done.length}" max="${skill.lessons.length}"></progress></div>`;
-      }) : html`<p class="sub">아직 본 강의가 없습니다. <a href="#/">강의 고르기</a></p>`}
-
-      <h2>클럽</h2>
-      ${profile.team ? html`<p>소속: <strong>${profile.team}</strong></p>
-        ${dash.assignments.map((a) => html`<div class="card">과제: <a href="#/skill/${a.skillId}">${a.skillName}</a> <span class="chip ${a.submitted && 'good'}">${a.submitted ? '제출함' : '미제출'}</span></div>`)}`
-        : html`<form data-form="join">
-          <label>초대 코드<input name="code" required maxlength="6"></label>
-          <label class="check"><input type="checkbox" name="shareConsent"> 클럽 코치에게 이름·나이·진도를 공유하는 데 동의합니다.</label>
-          <button>팀 참여</button></form>`}
-
-      <h2>연습 기록</h2>
-      ${dash.submissions.length ? dash.submissions.map((s) => html`<a class="card link-card" href="#/report/${s.id}">
-        <strong>${s.skillName}</strong><span class="sub">${s.day} · ${s.reps}회</span>
-        <span>${s.review?.comment ? '코치 코멘트 도착' : s.review ? '코치 리뷰 대기 중' : '리포트 보기'}</span>
-      </a>`) : html`<p class="sub">연습 기록이 없습니다.</p>`}
-
-      ${me.profiles.length < limit && html`<h2>프로필 추가</h2>${profileForm}`}`;
+    return recordsView({ catalog, profile, dash: { ...dash, plan: me.user.plan }, sport, period });
   },
 
   pricing() {
@@ -293,46 +261,19 @@ const views = {
       <p>코치 직접 리뷰: 건당 ${won(catalog.review.price)} · 클럽 라이선스: 팀당 월 ${won(catalog.club.monthly)} (선수 ${catalog.club.seats}명)</p>`;
   },
 
-  account() {
+  async account() {
     if (!me.user) return views.login();
-    const password = html`
-      <h2>비밀번호 변경</h2>
+    const passwordForm = html`
       <p class="sub">바꾸면 다른 기기에서는 로그아웃됩니다.</p>
       <form data-form="password">
         <label>현재 비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
         <label>새 비밀번호 (8자 이상)<input name="newPassword" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></label>
         <button>비밀번호 바꾸기</button>
       </form>`;
-    if (me.user.role !== 'member') return html`<h1>계정 관리</h1><div class="card">${me.user.name}<br><span class="sub">${me.user.email}</span></div>${password}`;
-    return html`
-      <h1>계정 관리</h1>
-      <div class="card">${me.user.name}<br><span class="sub">${me.user.email} · ${catalog.plans[me.user.plan].name} 요금제</span></div>
-      <p><a href="#/pricing">요금제 보기</a> · <a href="#/privacy">개인정보처리방침</a></p>
-      <h2>학습자 프로필과 동의</h2>
-      ${me.profiles.length ? me.profiles.map((p) => html`<div class="card">
-        <strong>${p.name}</strong> <span class="sub">만 ${p.age}세</span>
-        <p>학습 데이터 활용 (선택): <strong>${p.trainingDataConsent ? '동의함' : '동의 안 함'}</strong>
-          <button data-action="consent" data-id="${p.id}" data-value="${!p.trainingDataConsent}">${p.trainingDataConsent ? '동의 철회' : '동의하기'}</button></p>
-        <p>클럽: ${p.team ? html`<strong>${p.team}</strong> <button data-action="leaveTeam" data-id="${p.id}" data-team="${p.team}">클럽 탈퇴</button>` : '소속 없음'}</p>
-        <details>
-          <summary>${p.guardianConsentAt ? '법정대리인 동의 철회 및 프로필 삭제' : '프로필 삭제'}</summary>
-          <p class="notice">이 프로필의 진도, 연습 기록, 코치 리뷰, 클럽 소속이 바로 삭제되며 되돌릴 수 없습니다.</p>
-          <form data-form="deleteProfile" data-id="${p.id}">
-            <label>비밀번호 확인<input name="password" type="password" autocomplete="current-password" required></label>
-            <button class="danger">프로필 삭제</button>
-          </form>
-        </details>
-      </div>`) : html`<p class="sub">만든 프로필이 없습니다.</p>`}
-
-      ${password}
-
-      <h2>계정 삭제</h2>
-      <p class="notice">계정, 학습자 프로필, 진도, 연습 기록, 코치 리뷰, 클럽 소속 정보가 바로 삭제되며 되돌릴 수 없습니다.</p>
-      <form data-form="deleteAccount">
-        <label>비밀번호 확인<input name="password" type="password" autocomplete="current-password" required></label>
-        <label class="check"><input type="checkbox" required> 삭제하면 복구할 수 없다는 것을 확인했습니다.</label>
-        <button class="danger">계정 삭제</button>
-      </form>`;
+    if (me.user.role !== 'member') return html`<div class="column"><h1>계정 관리</h1><div class="card">${me.user.name}<br><span class="sub">${me.user.email}</span></div><h2>비밀번호 변경</h2>${passwordForm}</div>`;
+    const profile = currentProfile();
+    const dash = profile && await api(`/profiles/${profile.id}/dashboard`);
+    return myView({ catalog, me, profile, dash, usage: me.usage, passwordForm, profileForm: profileForm() });
   },
 
   privacy() {
@@ -376,7 +317,7 @@ const views = {
       </ul>
 
       <h2>5. 쿠키와 브라우저 저장소</h2>
-      <p>로그인 유지와 선택한 학습자를 기억하는 데에만 씁니다. 광고·분석용 추적 도구는 쓰지 않습니다.</p>
+      <p>로그인 유지, 선택한 학습자와 주간 연습 목표를 기억하는 데에만 씁니다. 광고·분석용 추적 도구는 쓰지 않습니다.</p>
 
       <h2>6. 운영자와 문의처</h2>
       <p>사업자명: (미정)<br>개인정보 보호책임자: (미정)<br>연락처: (미정)<br>시행일: (미정)</p>`;
@@ -485,12 +426,14 @@ async function route() {
     $app.innerHTML = render([unverified && html`<div class="notice">이메일 인증 전에는 코치 리뷰 신청과 클럽 참여를 할 수 없습니다. 받은 메일함을 확인해 주세요.
       <button class="secondary" data-action="sendVerification">인증 메일 다시 받기</button></div>`, content]);
     // 다른 화면으로 옮기면 맨 위(또는 다시 볼 강의)부터 보여 준다.
-    if (shown !== location.hash) {
+    const filtering = name === 'my' && shown.startsWith('#/my');
+    if (shown !== location.hash && !filtering) {
       shown = location.hash;
       const wanted = document.getElementById('wanted');
       if (wanted) wanted.scrollIntoView();
       else window.scrollTo(0, 0);
     }
+    shown = location.hash;
   } catch (err) {
     notify(err.message);
   }
@@ -582,6 +525,25 @@ const forms = {
 };
 
 const actions = {
+  goal({ id, value }) {
+    setGoal(id, Number(value));
+    return route();
+  },
+  switchProfile({ id }) {
+    localStorage.setItem('profileId', id);
+    return route();
+  },
+  jump({ target }) {
+    document.getElementById(target).scrollIntoView({ behavior: 'smooth' });
+    document.querySelector(`[data-target=${target}]`).disabled = false;
+  },
+  reviewOnly() {
+    const button = document.querySelector('[data-action=reviewOnly]');
+    const on = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(on));
+    for (const row of document.querySelectorAll('tr[data-review=false]')) row.hidden = on;
+    button.disabled = false;
+  },
   tab({ tab }) {
     for (const el of document.querySelectorAll('[data-tab]')) {
       el.setAttribute('aria-selected', String(el.dataset.tab === tab));

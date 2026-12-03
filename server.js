@@ -19,6 +19,7 @@ const STATIC = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
   '/ui.js': ['ui.js', 'text/javascript'],
+  '/records.js': ['records.js', 'text/javascript'],
   '/fonts/fonts.css': ['fonts/fonts.css', 'text/css'],
   '/style.css': ['style.css', 'text/css'],
   '/sw.js': ['sw.js', 'text/javascript'],

@@ -135,7 +135,7 @@ export const landing = (catalog) => html`
   </section>`;
 
 // 한국 날짜(YYYY-MM-DD)
-const kstDay = (ago = 0) => new Date(Date.now() + 9 * 3600e3 - ago * 24 * 3600e3).toISOString().slice(0, 10);
+export const kstDay = (ago = 0) => new Date(Date.now() + 9 * 3600e3 - ago * 24 * 3600e3).toISOString().slice(0, 10);
 
 // 최근 7일 중 2일까지 쉬어도 이어진 것으로 보고, 이어진 기간의 연습한 날 수를 센다.
 export function streakOf(days, today = kstDay) {
