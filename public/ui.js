@@ -82,15 +82,15 @@ export const sportRows = (catalog) => html`${catalog.sports.map((sport) => html`
 // 요금제마다 무엇이 다른지. 첫 화면과 요금제 화면이 함께 쓴다.
 export const PLAN_COPY = {
   free: { for: '어떤 강의인지 먼저 둘러볼 때', more: '요금제 비교하기' },
-  basic: { for: '한 명이 꾸준히 배울 때', more: '베이직 살펴보기' },
-  pro: { for: '두 명이 쓰거나 주간 요약이 필요할 때', more: '프로 살펴보기' },
+  basic: { for: '꾸준히 배울 때', more: '베이직 살펴보기' },
+  pro: { for: 'AI 분석을 자주 쓰고 주간 요약이 필요할 때', more: '프로 살펴보기' },
 };
 // 지금 쓸 수 있는 것과 출시 예정인 것을 나눠 적는다.
 export const planFeatures = (p) => html`
   <p class="when">지금 쓸 수 있어요</p>
   <ul>
     <li>${p.allLessons ? '기술마다 6편의' : '기술마다 1편의'} 제목과 확인할 동작</li>
-    <li>학습자 ${p.profiles}명, 연습 횟수와 메모 기록</li>
+    <li>연습 횟수와 메모 기록</li>
     ${p.report && html`<li>최근 7일 주간 요약</li>`}
   </ul>
   <p class="when">출시 예정</p>
@@ -131,9 +131,9 @@ export const landing = (catalog) => html`
 
   <h2>영상과 정보는 이렇게 다뤄요</h2>
   <dl class="rules">
-    <div><dt>만 14세 미만</dt><dd>법정대리인이 동의해야 프로필을 만들 수 있어요.</dd></div>
+    <div><dt>이용 대상</dt><dd>만 19세 이상 본인이 가입해 사용해요.</dd></div>
     <div><dt>영상</dt><dd>코치 리뷰에 동의하고 올린 것만 저장해요. 소리와 촬영 위치는 지우고 ${catalog.video?.days ?? 90}일 뒤 삭제해요.</dd></div>
-    <div><dt>삭제</dt><dd>동의 철회, 프로필 삭제, 계정 삭제를 직접 할 수 있어요.</dd></div>
+    <div><dt>삭제</dt><dd>동의 철회, 기록 삭제, 계정 삭제를 직접 할 수 있어요.</dd></div>
   </dl>
 
   <h2>요금제</h2>
@@ -189,7 +189,7 @@ export function memberHome({ catalog, profile, dash, summary }) {
   // 첫 연습 전에는 할 일 하나만 보여 준다.
   const started = dash.submissions.length > 0;
   const first = todo.skill.ai ? todo.skill : catalog.skills[0];
-  if (!started) return html`<div class="column"><h1>${profile.name}, 첫 연습을 해 볼까요?</h1>
+  if (!started) return html`<div class="column"><h1>${profile.name}님, 첫 연습을 해 볼까요?</h1>
     <div class="card today">
       ${poseArt(first.id)}
       <h2>${first.name}</h2>
@@ -198,7 +198,7 @@ export function memberHome({ catalog, profile, dash, summary }) {
     </div></div>`;
   const since = dash.submissions.map((s) => s.day).sort()[0];
 
-  return html`<h1>${profile.name}, 오늘의 연습이에요</h1>
+  return html`<h1>${profile.name}님, 오늘의 연습이에요</h1>
   <div class="home-layout">
     <div>
     <div class="card today">

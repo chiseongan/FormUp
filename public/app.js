@@ -28,7 +28,7 @@ function videoBlock(s) {
     <p class="sub">${catalog.video.converted
       ? `서버에서 앞 ${catalog.video.maxSeconds}초만 압축해 저장하며, 소리와 촬영 위치 정보는 지워요.`
       : '이 환경에서는 원본 그대로 저장해요. 촬영 위치가 담길 수 있어요.'}</p>
-    <label class="check"><input type="checkbox" name="consent" required> 이 영상을 서버에 올려 담당 코치에게 보여 주고 ${catalog.video.days}일간 보관하는 데 동의합니다. (만 14세 미만은 법정대리인이 동의)</label>
+    <label class="check"><input type="checkbox" name="consent" required> 이 영상을 서버에 올려 담당 코치에게 보여 주고 ${catalog.video.days}일간 보관하는 데 동의합니다.</label>
     <button>영상 올리기</button>
   </form>`;
 }
@@ -52,7 +52,7 @@ async function api(path, body) {
   return data;
 }
 
-// 선택한 자녀(학습자) 프로필
+// 내 프로필. 예전에 둘 이상 만든 계정은 선택한 것을 쓴다.
 function currentProfile() {
   const list = me.profiles ?? [];
   return list.find((p) => p.id === localStorage.getItem('profileId')) ?? list[0] ?? null;
@@ -81,7 +81,7 @@ function drawNav() {
   `);
   $account.innerHTML = render(html`
     ${installPrompt && html`<button data-action="install">앱 설치</button>`}
-    ${profile && html`<select id="profile-select" aria-label="학습자 선택">
+    ${profile && me.profiles.length > 1 && html`<select id="profile-select" aria-label="프로필 선택">
       ${me.profiles.map((p) => html`<option value="${p.id}" ${p.id === profile.id ? 'selected' : ''}>${p.name}</option>`)}
     </select>`}
     ${!user && html`<a class="button ${!here && 'home-signup'}" href="#/signup">무료로 시작</a>`}
@@ -93,7 +93,6 @@ const profileForm = () => html`
       <form data-form="profile" class="card">
         <label>이름<input name="name" maxlength="20" required></label>
         <label>생년월일<input name="birthDate" type="date" required></label>
-        <label class="check"><input type="checkbox" name="guardianConsent"> (만 14세 미만 필수) 법정대리인으로서 개인정보 수집·이용에 동의합니다.</label>
         <label class="check"><input type="checkbox" name="trainingDataConsent"> (선택) 분석 정확도 개선을 위한 학습 데이터 활용에 동의합니다.</label>
         <p class="sub"><a href="#/privacy" target="_blank">개인정보처리방침 (새 창)</a></p>
         <button>프로필 만들기</button>
@@ -102,15 +101,15 @@ const profileForm = () => html`
 // 로그인·가입 화면 옆에 두는 소개. 지금 실제로 되는 것만 적는다.
 const authIntro = () => html`<aside class="auth-intro">
   ${poseArt('baseball.overhand_throw')}
-  <h2>나 또는 아이의 연습 기록을 남겨요</h2>
-  <ul><li>나 또는 아이를 학습자로 등록하기</li><li>기술마다 확인할 동작과 촬영 방법 보기</li><li>연습 횟수를 기록하고 주별로 보기</li></ul>
+  <h2>내 연습 기록을 남겨요</h2>
+  <ul><li>기술마다 확인할 동작과 촬영 방법 보기</li><li>연습 횟수를 기록하고 주별로 보기</li></ul>
 </aside>`;
 
 const views = {
   async home() {
     if (me.user?.role !== 'member') return landing(catalog);
     const profile = currentProfile();
-    if (!profile) return html`<div class="column"><h1>학습자 프로필부터 만들어요</h1><a class="button wide" href="#/my">프로필 만들기</a></div>`;
+    if (!profile) return html`<div class="column"><h1>내 정보부터 입력해 주세요</h1><a class="button wide" href="#/my">프로필 만들기</a></div>`;
     const dash = await api(`/profiles/${profile.id}/dashboard`);
     return memberHome({ catalog, profile, dash, summary: homeSummary({ catalog, profile, dash }) });
   },
@@ -248,7 +247,7 @@ const views = {
           <label>어려웠던 점<textarea name="memo" maxlength="500" rows="3" placeholder="예: 디딤발이 공에서 자꾸 멀어졌어요"></textarea></label>
           <button>다 했어요</button>
         </form>`
-        : html`<p><a class="button wide" href="#/${me.user ? 'my' : 'login'}">${me.user ? '학습자 프로필 만들기' : '로그인하고 기록하기'}</a></p>`}
+        : html`<p><a class="button wide" href="#/${me.user ? 'my' : 'login'}">${me.user ? '내 정보 입력하기' : '로그인하고 기록하기'}</a></p>`}
       </div>
       </div>`;
   },
@@ -256,7 +255,7 @@ const views = {
   async my(sport, period) {
     if (me.user?.role !== 'member') return views.login();
     const profile = currentProfile();
-    if (!profile) return html`<div class="column"><h1>학습자 프로필부터 만들어요</h1>${profileForm()}</div>`;
+    if (!profile) return html`<div class="column"><h1>내 정보부터 입력해 주세요</h1>${profileForm()}</div>`;
     const dash = await api(`/profiles/${profile.id}/dashboard`);
     return recordsView({ catalog, profile, dash: { ...dash, plan: me.user.plan }, sport, period });
   },
@@ -311,7 +310,7 @@ const views = {
 
       <nav class="toc" aria-label="목차"><ol>
           <li><button class="link" data-action="jump" data-target="p1">수집하는 항목과 목적</button></li>
-          <li><button class="link" data-action="jump" data-target="p2">만 14세 미만 아동</button></li>
+          <li><button class="link" data-action="jump" data-target="p2">이용 대상</button></li>
           <li><button class="link" data-action="jump" data-target="p3">다른 사람에게 보이는 정보</button></li>
           <li><button class="link" data-action="jump" data-target="p4">보관 기간과 삭제</button></li>
           <li><button class="link" data-action="jump" data-target="p5">동의 철회와 클럽 탈퇴</button></li>
@@ -322,9 +321,9 @@ const views = {
       <h2 id="p1">1. 수집하는 항목과 목적</h2>
       <div class="table-wrap"><table>
         <tr><th>항목</th><th>목적</th></tr>
-        <tr><td>보호자 또는 성인 본인의 이름, 이메일, 비밀번호(암호화 저장)</td><td>가입과 로그인</td></tr>
-        <tr><td>학습자 이름, 생년월일</td><td>학습자 구분, 연령별 기준 적용</td></tr>
-        <tr><td>법정대리인 동의 시각, 학습 데이터 활용 동의 여부</td><td>동의 이력 관리</td></tr>
+        <tr><td>이름, 이메일, 비밀번호(암호화 저장)</td><td>가입과 로그인</td></tr>
+        <tr><td>생년월일</td><td>이용 대상(만 19세 이상) 확인</td></tr>
+        <tr><td>학습 데이터 활용 동의 여부</td><td>동의 이력 관리</td></tr>
         <tr><td>가입·로그인 등을 시도한 이메일과 접속 IP(알아볼 수 없게 변환해 최대 1시간 보관)</td><td>비밀번호 추측과 계정 대량 생성 방지</td></tr>
         <tr><td>강의 진도, 연습 횟수와 메모, 코치 코멘트, 요금제, 클럽 소속</td><td>서비스 제공</td></tr>
       </table></div>
@@ -332,20 +331,20 @@ const views = {
 
       ${catalog.mail && html`<p>이메일 인증과 비밀번호 재설정 메일을 보내기 위해 이메일 주소를 메일 발송 업체(국외 사업자)에 전달합니다.</p>`}
 
-      <h2 id="p2">2. 만 14세 미만 아동</h2>
-      <p>법정대리인이 가입해 동의해야 프로필을 만들 수 있습니다.</p>
+      <h2 id="p2">2. 이용 대상</h2>
+      <p>폼업은 만 19세 이상 성인을 위한 서비스입니다. 만 19세 미만은 가입할 수 없습니다.</p>
 
       <h2 id="p3">3. 다른 사람에게 보이는 정보</h2>
       <ul>
         <li>코치 리뷰를 신청하면 담당 종목 코치에게 나이, 기술, 반복 횟수, 메모와 올린 영상이 보입니다. 클럽 코치에게는 영상이 보이지 않습니다.</li>
-        <li>동의하고 클럽에 참여하면 클럽 코치에게 학습자 이름, 나이, 완료 강의 수, 연습 기록 수가 보입니다.</li>
+        <li>동의하고 클럽에 참여하면 클럽 코치에게 이름, 나이, 완료 강의 수, 연습 기록 수가 보입니다.</li>
       </ul>
 
       <h2 id="p4">4. 보관 기간과 삭제</h2>
       <ul>
         <li>영상: 올린 날부터 90일이 지나면 삭제합니다. 그 전에도 해당 연습 기록 화면에서 직접 삭제할 수 있습니다.</li>
         <li>연습 기록: 직접 삭제할 때까지 보관합니다. 해당 연습 기록 화면에서 삭제할 수 있으며, 딸린 코치 리뷰와 영상도 함께 지워집니다.</li>
-        <li>계정, 학습자 프로필, 강의 진도: 직접 삭제할 때까지 보관합니다. <a href="#/account">계정 관리</a>에서 프로필이나 계정을 삭제하면 해당 정보가 바로 지워집니다.</li>
+        <li>계정, 프로필, 강의 진도: 직접 삭제할 때까지 보관합니다. <a href="#/account">계정 관리</a>에서 프로필이나 계정을 삭제하면 해당 정보가 바로 지워집니다.</li>
         <li>프로필만 삭제한 경우, 요금제 한도 확인을 위한 월간 사용 횟수는 계정에 남습니다.</li>
       </ul>
 
@@ -354,11 +353,10 @@ const views = {
       <ul>
         <li>학습 데이터 활용 동의(선택)는 철회해도 서비스를 그대로 이용할 수 있습니다.</li>
         <li>클럽을 탈퇴하면 클럽 코치에게 하던 정보 공유가 바로 중단됩니다.</li>
-        <li>만 14세 미만의 법정대리인 동의를 철회하면 해당 프로필이 삭제됩니다.</li>
       </ul>
 
       <h2 id="p6">6. 쿠키와 브라우저 저장소</h2>
-      <p>로그인 유지, 선택한 학습자와 주간 연습 목표를 기억하는 데에만 씁니다. 광고·분석용 추적 도구는 쓰지 않습니다.</p>
+      <p>로그인 유지, 선택한 프로필과 주간 연습 목표를 기억하는 데에만 씁니다. 광고·분석용 추적 도구는 쓰지 않습니다.</p>
 
       <h2 id="p7">7. 운영자와 문의처</h2>
       <p>개인정보 문의: <a href="mailto:formup.support@gmail.com">formup.support@gmail.com</a></p>
@@ -384,12 +382,12 @@ const views = {
     return html`<div class="auth-layout">${authIntro()}<div class="auth">
       <form data-form="signup" class="card">
         <h1>회원가입</h1>
-        <p class="sub">보호자 또는 성인 본인이 가입해요.</p>
-        <label>이름<input name="name" maxlength="30" autocomplete="name" required></label>
+        <p class="sub">만 19세 이상 본인이 가입해요.</p>
+        <label>이름<input name="name" maxlength="20" autocomplete="name" required></label>
+        <label>생년월일<input name="birthDate" type="date" autocomplete="bday" required></label>
         <label>이메일<input name="email" type="email" autocomplete="username" required></label>
         <label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
-        <label class="check"><input type="checkbox" name="adult" required> 만 19세 이상입니다.</label>
-        <label class="check"><input type="checkbox" required> <span>(필수) 이름과 이메일 수집·이용에 동의합니다. <a href="#/privacy" target="_blank">개인정보처리방침 (새 창)</a></span></label>
+        <label class="check"><input type="checkbox" required> <span>(필수) 이름, 이메일, 생년월일 수집·이용에 동의합니다. <a href="#/privacy" target="_blank">개인정보처리방침 (새 창)</a></span></label>
         <button>가입하기</button>
       </form>
       <p>이미 계정이 있으신가요? <a href="#/login">로그인</a></p>
@@ -513,8 +511,8 @@ const forms = {
     go({ coach: '#/coach', club: '#/club' }[user.role] ?? '#/');
   },
   async signup(data) {
-    await api('/signup', { ...data, adult: data.adult === 'on' });
-    go('#/my');
+    await api('/signup', { ...data, adult: true });
+    go('#/');
   },
   async password(data, form) {
     await api('/account/password', data);
@@ -545,7 +543,6 @@ const forms = {
   async profile(data) {
     const { profile } = await api('/profiles', {
       ...data,
-      guardianConsent: data.guardianConsent === 'on',
       trainingDataConsent: data.trainingDataConsent === 'on',
     });
     localStorage.setItem('profileId', profile.id);

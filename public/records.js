@@ -121,13 +121,13 @@ export function recordsView({ catalog, profile, dash, sport = 'all', period = 'a
       <td>${s.day}</td><td>${s.reps}번</td><td class="memo">${s.memo || '-'}</td></tr>`)}
   </table></div>`;
 
-  if (!dash.submissions.length) return html`<div class="column"><h1>${profile.name}의 기록</h1>
+  if (!dash.submissions.length) return html`<div class="column"><h1>${profile.name}님의 기록</h1>
     <section class="card"><p>연습 기록을 남기면 횟수와 달력이 여기에 나타나요.</p><a class="button" href="#/record">첫 연습 하기</a></section>
     ${dash.assignments.length > 0 && html`<section class="card"><h2>클럽 과제</h2>${dash.assignments.map((a) => html`<div class="row task"><span>${a.skillName}</span><a class="button" href="#/shoot/${a.skillId}">연습하기</a></div>`)}</section>`}</div>`;
 
   return html`
     <div class="dash-head">
-      <div><p class="sub">${catalog.plans[dash.plan].name} 요금제</p><h1>${profile.name}의 기록</h1></div>
+      <div><p class="sub">${catalog.plans[dash.plan].name} 요금제</p><h1>${profile.name}님의 기록</h1></div>
       <div class="filters">
         <div class="chips" aria-label="종목">${[['all', '전체'], ...catalog.sports.map((s) => [s.id, s.name])].map(([id, name]) => html`
           <a class="pill" href="#/my/${id}/${period}" ${id === sport && html`aria-current="true"`}>${name}</a>`)}</div>
@@ -204,12 +204,12 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
             <p class="sub">만 ${profile.age}세${sports.size > 0 && `, ${catalog.sports.filter((s) => sports.has(s.id)).map((s) => s.name).join(', ')}`}${profile.team && `, ${profile.team}`}</p></div></div>
       </section>`}
 
-      <section class="card"><h2>${profile ? '학습자 프로필' : '학습자 프로필 만들기'}</h2>
+      ${(!profile || me.profiles.length > 1 || canAdd) && html`<section class="card"><h2>${profile ? '프로필' : '내 정보 입력하기'}</h2>
         <div class="grid">${me.profiles.map((p) => html`<button class="learner" data-action="switchProfile" data-id="${p.id}" aria-pressed="${String(p.id === profile?.id)}">
           <span><strong>${p.name}</strong><br><span class="sub">만 ${p.age}세${p.id === profile?.id && ', 사용 중'}</span></span></button>`)}</div>
         ${!profile ? profileForm : canAdd ? html`<details><summary>프로필 추가</summary>${profileForm}</details>`
           : html`<p class="sub">${plan.name} 요금제의 프로필 ${plan.profiles}개를 모두 쓰고 있어요.</p>`}
-      </section>
+      </section>`}
 
       <div class="dash even">
         <section class="card" id="my-plan"><h2>요금제와 이용량</h2>
@@ -247,7 +247,7 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
           <details><summary>비밀번호 변경</summary>${passwordForm}</details>
           <p><button class="secondary" data-action="logout">로그아웃</button></p>
           <details><summary>계정 삭제</summary>
-            <p class="notice">계정, 학습자 프로필, 진도, 연습 기록, 코치 리뷰, 클럽 소속 정보가 바로 삭제되며 되돌릴 수 없어요.</p>
+            <p class="notice">계정, 프로필, 진도, 연습 기록, 코치 리뷰, 클럽 소속 정보가 바로 삭제되며 되돌릴 수 없어요.</p>
             <form data-form="deleteAccount">
               <label>비밀번호 확인<input name="password" type="password" autocomplete="current-password" required></label>
               <label class="check"><input type="checkbox" required> 삭제하면 복구할 수 없다는 것을 확인했습니다.</label>
