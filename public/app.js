@@ -100,6 +100,13 @@ const profileForm = () => html`
         <button>프로필 만들기</button>
       </form>`;
 
+// 로그인·가입 화면 옆에 두는 소개. 지금 실제로 되는 것만 적는다.
+const authIntro = () => html`<aside class="auth-intro">
+  ${poseArt('baseball.overhand_throw')}
+  <h2>가입하면 할 수 있어요</h2>
+  <ul><li>아이 이름으로 학습자 프로필 만들기</li><li>기술마다 첫 강의 진도 남기기</li><li>연습 횟수를 기록하고 주별로 보기</li></ul>
+</aside>`;
+
 const views = {
   async home() {
     if (me.user?.role !== 'member') return landing(catalog);
@@ -188,22 +195,26 @@ const views = {
             <button role="tab" aria-selected="false" data-action="tab" data-tab="points">체크포인트</button>
             <button role="tab" aria-selected="false" data-action="tab" data-tab="records">내 기록</button>
           </div>
-          <ol class="playlist" data-panel="lessons">${skill.lessons.map((l) => {
+          <div data-panel="lessons">
+          ${!allLessons && html`<p class="sub">1편은 무료예요. 2~6편은 ${me.user ? '' : '로그인한 뒤 '}베이직 요금제부터 볼 수 있어요.</p>`}
+          <ol class="playlist">${skill.lessons.map((l) => {
             const body = html`<span class="no" aria-hidden="true">${l.no}</span><span class="info"><strong>${l.title}</strong>
-              <span class="sub">${points(l.no).map((c) => c.label).join(', ')}</span>
-              ${done.includes(l.no) && html`<span class="chip good">다 봤어요</span>`}${!canWatch(l) && html`<span class="chip">잠김</span>`}</span>`;
+              ${done.includes(l.no) && html`<span class="chip good">다 봤어요</span>`}${!canWatch(l) && html`<span class="chip">베이직부터</span>`}</span>`;
             return html`<li>${canWatch(l)
               ? html`<a href="#/skill/${id}/${l.no}" ${l.no === current.no && html`aria-current="true"`}>${body}</a>`
               : html`<button data-action="upsell">${body}</button>`}</li>`;
           })}</ol>
+          </div>
           <ul class="card" data-panel="points" hidden>${skill.checkpoints.map((c) => html`<li>${c.label}
-            <span class="sub">${c.range ? `유소년 ${c.range.youth.join('~')}°, 성인 ${c.range.adult.join('~')}°` : '기준 범위: 코치 승인 전'} (강의 ${c.lessonNo}편)</span></li>`)}</ul>
+            <span class="sub">강의 ${c.lessonNo}편에서 배워요</span></li>`)}</ul>
           <div data-panel="records" hidden>${records.length ? records.map((s) => html`<a class="card link-card" href="#/report/${s.id}">
-            <strong>${s.day}</strong><span class="sub">${s.reps}회, 리포트 보기</span></a>`) : html`<p class="sub">이 기술의 연습 기록이 없어요.</p>`}</div>
+            <strong>${s.day}</strong><span class="sub">${s.reps}회, 리포트 보기</span></a>`) : !skill.ai ? html`<p class="sub">이 기술은 아직 연습 기록을 남길 수 없어요.</p>`
+            : html`<p>아직 기록이 없어요. 연습한 뒤 횟수를 남기면 여기에 쌓여요.</p>
+              <a class="button secondary" href="#/${member ? `shoot/${id}` : 'login'}">${member ? '첫 기록 남기기' : '로그인하고 기록하기'}</a>`}</div>
         </section>
       </div>
       ${skill.ai ? html`<div class="sticky-cta"><a class="button" href="#/shoot/${id}">${icon('camera')} 이 기술 연습하러 가기</a></div>`
-        : html`<p class="sub">이 기술은 볼 트래킹 도입 이후 AI 분석을 지원합니다.</p>`}
+        : html`<p class="sub">이 기술은 강의로 배워요. 연습 기록과 AI 분석은 아직 지원하지 않아요.</p>`}
       <dialog class="sheet" id="upsell" aria-label="요금제 안내">
         <h2>이 강의는 베이직부터 볼 수 있어요</h2>
         ${member ? html`<p class="sub">시험 버전이라 실제 결제는 일어나지 않아요.</p>
@@ -246,12 +257,12 @@ const views = {
   pricing() {
     return html`
       <h1>요금제</h1>
-      <p class="notice">시험 버전입니다. 요금제를 바꿔도 실제 결제는 일어나지 않고, AI 분석은 아직 준비 중입니다.</p>
+      <p class="notice">지금은 시험 운영 중이라 요금제를 골라도 돈이 청구되지 않아요. AI 분석은 아직 제공하지 않아요.</p>
       <div class="grid three">${Object.entries(catalog.plans).map(([id, p]) => html`
         <div class="card plan">
           <h2>${p.name}</h2>
           <p class="sub">${PLAN_COPY[id].for}</p>
-          <p><strong>월 ${won(p.monthly)}</strong>${catalog.yearly[id] && html`<br><span class="sub">연 ${won(catalog.yearly[id])} (2개월 할인)</span>`}</p>
+          <p><strong>월 ${won(p.monthly)}</strong>${catalog.yearly[id] && html`<br><span class="sub">연간 결제 ${won(catalog.yearly[id])} (한 달 ${won(Math.round(catalog.yearly[id] / 12))}꼴)</span>`}</p>
           <ul>${planFeatures(id, p).map((f) => html`<li>${f}</li>`)}</ul>
           ${me.user?.role === 'member' && (me.user.plan === id
             ? html`<button disabled>이용 중 (${me.user.billing === 'yearly' ? '연간' : '월간'})</button>`
@@ -259,7 +270,13 @@ const views = {
               ${id !== 'free' && html`<button data-action="plan" data-plan="${id}" data-billing="yearly">${p.name} 연간으로</button>`}`)}
         </div>`)}
       </div>
-      <p>코치 직접 리뷰: 건당 ${won(catalog.review.price)}<br>클럽 라이선스: 팀당 월 ${won(catalog.club.monthly)} (선수 ${catalog.club.seats}명)</p>`;
+      <h2>따로 신청하는 서비스</h2>
+      <div class="grid">
+        <section class="card"><h3>코치 직접 리뷰</h3><p class="price">건당 ${won(catalog.review.price)}</p>
+          <p>연습 영상을 올리면 해당 종목 코치가 ${catalog.review.hours}시간 안에 의견을 남깁니다. 연습 기록 리포트에서 신청합니다.</p></section>
+        <section class="card"><h3>클럽 라이선스</h3><p class="price">팀당 월 ${won(catalog.club.monthly)}</p>
+          <p>선수 ${catalog.club.seats}명까지. 클럽 코치가 과제를 내고 선수별 완료 강의와 연습 횟수를 확인합니다.</p></section>
+      </div>`;
   },
 
   async account() {
@@ -280,7 +297,7 @@ const views = {
   privacy() {
     return html`
       <h1>개인정보처리방침</h1>
-      <p class="notice">시험 버전의 초안입니다. 법률 검토를 받지 않았으며, 정식 출시 전에 확정해야 합니다.</p>
+      <p class="notice">폼업은 시험 운영 중입니다. 정식 출시 전에 이 방침의 내용이 바뀔 수 있습니다.</p>
       ${globalThis.formupApi && html`<p class="notice">지금 보는 데모는 입력한 내용을 서버로 보내지 않고 이 브라우저에만 저장합니다. 브라우저의 사이트 데이터를 지우면 모두 삭제됩니다. 웹페이지를 제공하는 GitHub는 접속 기록을 수집할 수 있습니다.</p>`}
 
       <h2>1. 수집하는 항목과 목적</h2>
@@ -321,11 +338,11 @@ const views = {
       <p>로그인 유지, 선택한 학습자와 주간 연습 목표를 기억하는 데에만 씁니다. 광고·분석용 추적 도구는 쓰지 않습니다.</p>
 
       <h2>6. 운영자와 문의처</h2>
-      <p>사업자명: (미정)<br>개인정보 보호책임자: (미정)<br>연락처: (미정)<br>시행일: (미정)</p>`;
+      <p>운영자 정보, 개인정보 보호책임자, 문의처와 시행일은 정식 출시 전에 이곳에 안내합니다.</p>`;
   },
 
   login() {
-    return html`<div class="auth">
+    return html`<div class="auth-layout">${authIntro()}<div class="auth">
       ${globalThis.formupApi && html`<p class="notice">데모 코치·클럽 계정: coach.basketball@demo.kr, club@demo.kr (비밀번호 demo1234)</p>`}
       <form data-form="login" class="card">
         <h1>로그인</h1>
@@ -335,11 +352,11 @@ const views = {
         ${catalog.mail && html`<a href="#/forgot">비밀번호를 잊었나요?</a>`}
       </form>
       <p>처음이신가요? <a href="#/signup">회원가입</a></p>
-    </div>`;
+    </div></div>`;
   },
 
   signup() {
-    return html`<div class="auth">
+    return html`<div class="auth-layout">${authIntro()}<div class="auth">
       <form data-form="signup" class="card">
         <h1>회원가입</h1>
         <p class="sub">보호자 또는 성인 본인이 가입합니다.</p>
@@ -347,11 +364,11 @@ const views = {
         <label>이메일<input name="email" type="email" autocomplete="username" required></label>
         <label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
         <label class="check"><input type="checkbox" name="adult" required> 만 19세 이상입니다.</label>
-        <p class="sub"><a href="#/privacy">개인정보처리방침</a>을 확인해 주세요.</p>
+        <label class="check"><input type="checkbox" required> <span>(필수) 이름과 이메일 수집·이용에 동의합니다. <a href="#/privacy">개인정보처리방침</a></span></label>
         <button>가입하기</button>
       </form>
-      <p>이미 계정이 있나요? <a href="#/login">로그인</a></p>
-    </div>`;
+      <p>이미 계정이 있으신가요? <a href="#/login">로그인</a></p>
+    </div></div>`;
   },
 
   forgot() {

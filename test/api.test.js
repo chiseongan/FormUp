@@ -89,6 +89,11 @@ test('정적 파일은 압축해 보내고, 바뀌지 않았으면 304로 답한
   assert.equal(icon.headers.get('content-encoding'), null);
 });
 
+test('기술마다 강의 제목 6개가 따로 있다', () => {
+  assert.ok(SKILLS.every((s) => s.lessons.length === 6 && s.lessons.every((l) => l.title)));
+  assert.equal(new Set(SKILLS.flatMap((s) => s.lessons.map((l) => l.title))).size, SKILLS.length * 6);
+});
+
 test('계획서의 MVP 범위: 15개 기술, AI 분석 9개', () => {
   assert.equal(SKILLS.length, 15);
   assert.equal(SKILLS.filter((s) => s.ai).length, 9);
