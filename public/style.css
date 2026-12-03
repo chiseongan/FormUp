@@ -436,7 +436,6 @@ body:has(.landing) { overflow-x: clip; }
 .worries strong { display: block; font-size: 28px; color: var(--orange-text); }
 .step p { max-width: 420px; }
 .step .pose { width: min(100%, 420px); margin-top: 16px; }
-.slide .chips { justify-content: center; margin-bottom: 24px; }
 @media (max-width: 720px) {
   .intro h1 { font-size: 68px; }
   .slide h2 { font-size: 26px; }
@@ -475,3 +474,13 @@ html:has(.landing) footer { scroll-snap-align: end; padding-top: 12px; }
   .slide.pricing > p { margin-top: 8px; font-size: 13px; }
   .slide.pricing .actions .button { padding: 6px 14px; font-size: 14px; }
 }
+
+/* 종목 이름이 둥실둥실 떠다닌다. 종목이 늘면 줄이 바뀌며 이어진다. */
+.floating { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: center; max-width: 640px; margin-top: 16px; padding: 32px 0; }
+.floating a { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 20px; font-weight: 700; text-decoration: none; box-shadow: 0 16px 32px rgb(30 107 66 / 22%); animation: float 4s ease-in-out infinite alternate; }
+.floating a:nth-child(3n+2) { width: 132px; height: 132px; background: var(--brand-dark); animation-duration: 5s; animation-delay: -2s; }
+.floating a:nth-child(3n) { background: var(--orange-text); animation-duration: 4.5s; animation-delay: -3.2s; }
+.floating a:hover, .floating a:focus-visible { animation-play-state: paused; }
+@keyframes float { from { transform: translate(-4px, -18px) rotate(-4deg); } to { transform: translate(4px, 18px) rotate(4deg); } }
+@media (max-width: 400px) { .floating { gap: 12px; } .floating a { width: 92px; height: 92px; font-size: 18px; } .floating a:nth-child(3n+2) { width: 116px; height: 116px; } }
+@media (prefers-reduced-motion: reduce) { .floating a { animation: none; } }

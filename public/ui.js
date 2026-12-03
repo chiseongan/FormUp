@@ -130,9 +130,9 @@ export const landing = (catalog) => {
   </section>`)}
 
   <section class="slide center">
-    <h2>어떤 스포츠를 배워 보고 싶나요?</h2>
+    <h2>이런 종목들을 배울 수 있어요!</h2>
     <p>지금은 ${catalog.sports.length}개 종목, 기술 ${catalog.skills.length}가지예요. 종목은 하나씩 늘려 갈게요.</p>
-    <div class="chips">${catalog.sports.map((s) => html`<a class="chip" href="#/lessons">${s.name}</a>`)}</div>
+    <div class="floating">${catalog.sports.map((s) => html`<a href="#/lessons">${s.name}</a>`)}</div>
   </section>
 
   <section class="slide center pricing">
