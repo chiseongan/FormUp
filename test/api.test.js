@@ -7,6 +7,7 @@ import { seedDemo } from '../lib/seed.js';
 import { createStaff } from '../lib/staff.js';
 import { createMailer } from '../lib/mailer.js';
 import { SKILLS } from '../lib/catalog.js';
+import { streakOf } from '../public/ui.js';
 import { memoryStorage, gcsStorage } from '../lib/video-storage.js';
 import { createConverter, convertArgs } from '../lib/transcode.js';
 import { execFileSync } from 'node:child_process';
@@ -58,6 +59,16 @@ async function setup(t, store, options) {
   return { base, client };
 }
 
+test('연속 연습: 7일 중 이틀까지 쉬어도 이어진다', () => {
+  const today = (ago = 0) => String(ago);
+  const run = (...agos) => streakOf(new Set(agos.map(String)), today);
+  assert.equal(run(), 0);
+  assert.equal(run(0), 1);
+  assert.equal(run(1, 2), 2); // 오늘은 아직 쉰 날이 아니다
+  assert.equal(run(0, 3, 4), 3); // 이틀 쉼
+  assert.equal(run(0, 4, 5), 1); // 사흘 쉼
+});
+
 test('계획서의 MVP 범위: 15개 기술, AI 분석 9개', () => {
   assert.equal(SKILLS.length, 15);
   assert.equal(SKILLS.filter((s) => s.ai).length, 9);
@@ -105,7 +116,9 @@ scenario('가입 → 동의 → 학습 → 기록 → 코치 리뷰 → 클럽',
   await club('/club/assignments', { teamId: team.id, skillId: target.skillId });
   const noRecord = SKILLS.find((s) => !s.ai);
   await club('/club/assignments', { teamId: team.id, skillId: noRecord.id }, 400);
-  assert.equal((await club('/club/teams')).teams[0].players[0].practices, 3);
+  const [player] = (await club('/club/teams')).teams[0].players;
+  assert.equal(player.practices, 3);
+  assert.equal(player.weekPractices, 3);
 
   // 다른 계정은 남의 프로필을 볼 수 없다
   const other = client();
