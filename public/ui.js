@@ -144,7 +144,6 @@ export const landing = (catalog) => {
         <div class="features">${planFeatures(p)}</div>
       </div>`)}
     </div>
-    <p class="soon">강의 영상과 AI 분석은 출시 예정이에요.</p>
     <a class="button secondary compare" href="#/pricing">요금제 비교</a>
     <p>가입은 무료예요. 만 14세 이상이면 누구나 시작할 수 있어요.</p>
     <div class="actions"><a class="button" href="#/signup">회원가입</a><a class="button secondary" href="#/login">로그인</a></div>
