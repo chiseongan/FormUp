@@ -98,19 +98,18 @@ export const planFeatures = (p) => html`
 
 // 로그인 전 첫 화면: 서비스 이름 → 기술 띠 → 고민 → 사용법 세 장 → 종목 → 요금제와 가입
 export const landing = (catalog) => {
-  const byId = (id) => catalog.skills.find((s) => s.id === id);
-  const worries = ['baseball.overhand_throw', 'soccer.inside_pass', 'basketball.jump_shot'].map(byId);
+  const worries = ['레슨 시간에 맞춰 다니기 어려울 때', '레슨비가 부담스러울 때', '처음부터 누군가 앞에서 배우기 망설여질 때'];
   const names = catalog.skills.map((s) => html`<span>${s.name}</span>`);
   const steps = [
-    ['baseball.overhand_throw', '강의에서 동작을 봐요', '기술마다 확인할 동작을 정해 두고, 그 동작을 설명하는 강의로 이어 드려요.'],
-    ['soccer.inside_pass', '안내대로 서서 연습해요', '휴대폰을 어디에 두고 어느 쪽으로 서야 하는지 알려 드려요.'],
-    ['basketball.jump_shot', '기록하고 다시 봐요', '횟수와 어려웠던 점을 남기고, 필요한 강의로 돌아가요.'],
+    ['baseball.overhand_throw', '강의를 보며 배워요', '전문 기술을 확인할 동작으로 나눠, 하나씩 강의로 설명해요.'],
+    ['soccer.inside_pass', '내가 편한 곳에서 따라 해요', '휴대폰을 어디에 두고 어느 쪽으로 서야 하는지 알려 드려요.'],
+    ['basketball.jump_shot', '기록하고 다시 배워요', '횟수와 어려웠던 점을 남기고, 필요한 강의를 다시 찾아봐요.'],
   ];
   return html`<div class="landing">
   <section class="slide intro">
-    <p class="eyebrow">스포츠 기본기 배우기</p>
+    <p class="eyebrow">비대면 스포츠 기본기 레슨</p>
     <h1>폼업</h1>
-    <p class="lead">배워 보고 싶은 스포츠, 기본기부터 동작 하나씩 익혀요.<br>지금은 축구, 야구, 농구를 배울 수 있어요.</p>
+    <p class="lead">레슨장에 가지 않아도, 배워 보고 싶은 스포츠의 전문 기술을 기본기부터 배워요.<br>지금은 축구, 야구, 농구를 배울 수 있어요.</p>
     <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a class="button secondary" href="#/lessons">강의 둘러보기</a></div>
     <p class="sub">시험 버전이에요. 강의 영상과 AI 분석은 아직 준비 중이에요.</p>
     <p class="sub">아래로 넘기며 살펴보세요 ↓</p>
@@ -119,8 +118,8 @@ export const landing = (catalog) => {
   <div class="band" aria-hidden="true"><div>${names}${names}</div></div>
 
   <section class="slide center">
-    <h2>혼자 연습하면,<br>뭘 고칠지 알기 어려워요.</h2>
-    <ol class="worries">${worries.map((s, i) => html`<li class="card"><strong>${i + 1}</strong><span>${s.hook}</span></li>`)}</ol>
+    <h2>제대로 배우고 싶은데,<br>레슨장에 가기는 쉽지 않죠.</h2>
+    <ol class="worries">${worries.map((s, i) => html`<li class="card"><strong>${i + 1}</strong><span>${s}</span></li>`)}</ol>
   </section>
 
   ${steps.map(([id, title, text], i) => html`<section class="slide center step">

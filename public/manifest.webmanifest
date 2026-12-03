@@ -1,7 +1,7 @@
 {
   "name": "폼업",
   "short_name": "폼업",
-  "description": "배워 보고 싶은 스포츠의 기본기 배우기",
+  "description": "레슨장에 가지 않고 배우는 스포츠 기본기",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
