@@ -72,6 +72,7 @@ function drawNav() {
     ${user?.role === 'coach' && link('coach', 'pen', '리뷰 관리')}
     ${user?.role === 'club' && link('club', 'team', '클럽')}
     ${!member && link('pricing', 'card', '요금제')}
+    ${user && !member && link('account', 'user', '계정')}
     ${!user && link('login', 'user', '로그인')}
   `);
   $account.innerHTML = render(html`
@@ -258,7 +259,16 @@ const views = {
   },
 
   account() {
-    if (me.user?.role !== 'member') return views.login();
+    if (!me.user) return views.login();
+    const password = html`
+      <h2>비밀번호 변경</h2>
+      <p class="sub">바꾸면 다른 기기에서는 로그아웃됩니다.</p>
+      <form data-form="password">
+        <label>현재 비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+        <label>새 비밀번호 (8자 이상)<input name="newPassword" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></label>
+        <button>비밀번호 바꾸기</button>
+      </form>`;
+    if (me.user.role !== 'member') return html`<h1>계정 관리</h1><div class="card">${me.user.name}<br><span class="sub">${me.user.email}</span></div>${password}`;
     return html`
       <h1>계정 관리</h1>
       <div class="card">${me.user.name}<br><span class="sub">${me.user.email} · ${catalog.plans[me.user.plan].name} 요금제</span></div>
@@ -278,6 +288,8 @@ const views = {
           </form>
         </details>
       </div>`) : html`<p class="sub">만든 프로필이 없습니다.</p>`}
+
+      ${password}
 
       <h2>계정 삭제</h2>
       <p class="notice">계정, 학습자 프로필, 진도, 연습 기록, 코치 리뷰, 클럽 소속 정보가 바로 삭제되며 되돌릴 수 없습니다.</p>
@@ -425,6 +437,11 @@ const forms = {
   async signup(data) {
     await api('/signup', { ...data, adult: data.adult === 'on' });
     go('#/my');
+  },
+  async password(data, form) {
+    await api('/account/password', data);
+    form.reset();
+    notify('비밀번호를 바꿨습니다.');
   },
   async deleteAccount(data) {
     await api('/account/delete', { password: data.password });

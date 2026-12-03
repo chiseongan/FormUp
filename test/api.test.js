@@ -121,6 +121,23 @@ scenario('가입 → 동의 → 학습 → 기록 → 코치 리뷰 → 클럽',
   }
 });
 
+scenario('비밀번호를 바꾸면 다른 기기는 로그아웃되고 새 비밀번호만 통한다', async ({ client }) => {
+  const phone = client();
+  const laptop = client();
+  const login = { email: 'p@test.kr', password: 'password1' };
+  await phone('/signup', { ...login, name: '보호자', adult: true });
+  await laptop('/login', login);
+  await client()('/account/password', { password: 'password1', newPassword: 'password2' }, 401);
+  await phone('/account/password', { password: 'wrong-password', newPassword: 'password2' }, 400);
+  await phone('/account/password', { password: 'password1', newPassword: 'short' }, 400);
+  await phone('/account/password', { password: 'password1', newPassword: 'password1' }, 400);
+  await phone('/account/password', { password: 'password1', newPassword: 'password2' });
+  assert.equal((await phone('/me')).user.email, login.email);
+  assert.equal((await laptop('/me')).user, null);
+  await laptop('/login', login, 401);
+  await laptop('/login', { ...login, password: 'password2' });
+});
+
 scenario('계정 삭제는 본인 데이터만 모두 지운다', async ({ client }) => {
   const join = async (email) => {
     const c = client();
@@ -418,6 +435,16 @@ test('변환에 실패하면 원본을 저장하지 않는다', async (t) => {
   });
   assert.equal(res.status, 422);
   assert.equal(storage.files.size, 0);
+
+  // 실패한 업로드도 세어 하루 5번까지만 받는다.
+  const statuses = [];
+  for (let i = 0; i < 5; i += 1) {
+    statuses.push((await fetch(`${base}/api/submissions/${submission.id}/video`, {
+      method: 'POST', body: MP4,
+      headers: { cookie: login.headers.get('set-cookie').split(';')[0], 'Content-Type': 'video/mp4', 'X-Video-Consent': 'yes' },
+    })).status);
+  }
+  assert.deepEqual(statuses, [422, 422, 422, 422, 429]);
 });
 
 const ffmpeg = process.env.FFMPEG_PATH || 'ffmpeg';
