@@ -268,9 +268,14 @@ const views = {
         <div class="card plan">
           <h2>${p.name}</h2>
           <p class="price">월 ${won(p.monthly)}</p>
-          ${catalog.yearly[id] && html`<p class="sub">연간 결제 ${won(catalog.yearly[id])} (한 달 ${won(Math.round(catalog.yearly[id] / 12))}꼴)</p>`}
+          <p class="sub">${catalog.yearly[id] ? `연간 결제 ${won(catalog.yearly[id])} (한 달 ${won(Math.round(catalog.yearly[id] / 12))}꼴)` : '결제 없이 바로 사용'}</p>
           <p>${PLAN_COPY[id].for}</p>
-          <details><summary>상세 설명</summary>${planFeatures(p)}</details>
+          <button class="secondary small more" data-action="openDetail" data-target="detail-${id}" aria-haspopup="dialog">상세 설명</button>
+          <dialog id="detail-${id}" class="detail" aria-labelledby="detail-${id}-title">
+            <h2 id="detail-${id}-title">${p.name} 상세 설명</h2>
+            ${planFeatures(p)}
+            <button class="wide" data-action="closeDetail" data-target="detail-${id}">닫기</button>
+          </dialog>
           ${!me.user && html`<a class="button" href="#/signup">선택하기</a>`}
           ${me.user?.role === 'member' && (me.user.plan === id
             ? html`<button disabled>이용 중 (${me.user.billing === 'yearly' ? '연간' : '월간'})</button>`
@@ -602,6 +607,14 @@ const actions = {
     document.getElementById(target).scrollIntoView({ behavior: 'smooth' });
     document.querySelector(`[data-target=${target}]`).disabled = false;
   },
+  openDetail({ target }) {
+    document.querySelector(`[data-action=openDetail][data-target=${target}]`).disabled = false;
+    document.getElementById(target).showModal();
+  },
+  closeDetail({ target }) {
+    document.querySelector(`[data-action=closeDetail][data-target=${target}]`).disabled = false;
+    document.getElementById(target).close();
+  },
   reviewOnly() {
     const button = document.querySelector('[data-action=reviewOnly]');
     const on = button.getAttribute('aria-pressed') !== 'true';
@@ -701,6 +714,8 @@ document.addEventListener('submit', async (e) => {
 });
 
 document.addEventListener('click', async (e) => {
+  // 팝업 바깥의 어두운 곳을 누르면 닫는다.
+  if (e.target.matches('dialog.detail')) return e.target.close();
   const el = e.target.closest('[data-action]');
   if (!el) return;
   el.disabled = true;

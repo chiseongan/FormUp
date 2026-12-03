@@ -500,7 +500,6 @@ html:has(.landing) footer { scroll-snap-align: end; padding-top: 12px; }
 .price-cards .amount { display: block; margin: 6px 0 14px; font-size: 28px; font-weight: 900; color: var(--ink); }
 .price-cards p { margin: 0; font-size: 15px; }
 .slide.pricing .soon { margin: 14px 0 0; padding: 0; border: 0; font-size: 13px; color: var(--sub); }
-.plan details { margin: 4px 0 12px; }
 @media (max-width: 720px) {
   .price-cards { flex: none; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .price-cards .card { padding: 11px 18px; line-height: 1.45; }
@@ -508,3 +507,14 @@ html:has(.landing) footer { scroll-snap-align: end; padding-top: 12px; }
   .slide.pricing .soon { margin-top: 10px; }
   .slide.pricing { justify-content: center; }
 }
+
+/* 요금제 상세 설명 팝업 */
+.plan .more { align-self: flex-start; margin: 8px 0 16px; }
+dialog.detail { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 24px; border: 0; border-radius: 20px; background: #fff; color: var(--body); box-shadow: 0 24px 64px rgb(10 35 20 / 30%); }
+dialog.detail[open] { display: flex; flex-direction: column; gap: 4px; }
+dialog.detail::backdrop { background: rgb(10 35 20 / 55%); }
+dialog.detail > button { margin-top: 16px; flex: none; }
+html:has(dialog.detail[open]) { overflow: hidden; }
+dialog.detail h2 { margin: 0 0 4px; }
+dialog.detail .when { margin: 12px 0 0; font-size: 13px; font-weight: 700; color: var(--ink); }
+dialog.detail ul { margin: 4px 0 0; padding-left: 20px; }
