@@ -107,9 +107,9 @@ export const landing = (catalog) => {
   ];
   return html`<div class="landing">
   <section class="slide intro">
-    <p class="eyebrow">비대면 스포츠 기본기 레슨</p>
+    <p class="eyebrow">스포츠 기본기 배우기</p>
     <h1>폼업</h1>
-    <p class="lead">레슨장에 가지 않아도, 배워 보고 싶은 스포츠의 전문 기술을 기본기부터 배워요.<br>지금은 축구, 야구, 농구를 배울 수 있어요.</p>
+    <p class="lead">배워 보고 싶은 스포츠, 기본기부터 동작 하나씩 익혀요.<br>지금은 축구, 야구, 농구를 배울 수 있어요.</p>
     <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a class="button secondary" href="#/lessons">강의 둘러보기</a></div>
     <p class="sub">시험 버전이에요. 강의 영상과 AI 분석은 아직 준비 중이에요.</p>
     <p class="sub">아래로 넘기며 살펴보세요 ↓</p>
@@ -144,8 +144,9 @@ export const landing = (catalog) => {
         <div class="features">${planFeatures(p)}</div>
       </div>`)}
     </div>
+    <a class="button secondary compare" href="#/pricing">요금제 비교</a>
     <p>가입은 무료예요. 만 14세 이상이면 누구나 시작할 수 있어요.</p>
-    <div class="actions"><a class="button" href="#/signup">회원가입</a><a class="button secondary" href="#/login">로그인</a><a class="button secondary" href="#/pricing">요금제 비교</a></div>
+    <div class="actions"><a class="button" href="#/signup">회원가입</a><a class="button secondary" href="#/login">로그인</a></div>
   </section>
 </div>`;
 };
