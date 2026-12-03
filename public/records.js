@@ -1,5 +1,5 @@
 // 기록·마이 화면(대시보드). 모든 숫자는 실제 연습 기록에서 계산한다. 점수는 AI 채점 전이라 만들지 않는다.
-import { html, won, icon, poseArt, shootGuide, streakOf, kstDay } from './ui.js';
+import { html, won, icon, poseArt, shootGuide, streakOf, kstDay, hasVideo } from './ui.js';
 
 const PERIODS = [['week', '이번 주', 7], ['month', '한 달', 30], ['quarter', '3개월', 90], ['all', '전체', Infinity]];
 const WEEKDAYS = '일월화수목금토';
@@ -31,7 +31,8 @@ export function badgesOf(catalog, profile, dash) {
     ['3종목 체험', 'basketball', sports.size >= 3, '세 종목 모두 연습'],
     ['클럽 가입', 'team', Boolean(profile.team), '초대 코드로 참여'],
     ['과제 제출', 'shield', dash.assignments.some((a) => a.submitted), '클럽 과제 1번 제출'],
-  ].map(([name, symbol, earned, how]) => ({ name, symbol, earned, how }));
+  ].filter(([, symbol, earned]) => symbol !== 'play' || earned || hasVideo(catalog))
+    .map(([name, symbol, earned, how]) => ({ name, symbol, earned, how }));
 }
 
 export const badgeGrid = (badges) => html`<ul class="badges">${badges.map((b) => html`
@@ -44,7 +45,7 @@ const meter = (label, value, max, text) => html`<div class="meter">
 export const weekMeter = (profile, dash) => {
   const goal = goalOf(profile.id);
   const done = thisWeek(dash.submissions);
-  return meter('이번 주 목표', done, goal, `${done} / ${goal}번`);
+  return meter('이번 주 연습', done, goal, `${done} / ${goal}번`);
 };
 
 const goalCard = (profile, dash) => {
@@ -143,7 +144,7 @@ export function recordsView({ catalog, profile, dash, sport = 'all', period = 'a
 
     <div class="dash two-one">
       <section class="card"><h2>주별 연습 횟수</h2>${weeklyBars(bySport)}</section>
-      <section class="card"><h2>이번 주</h2>${goalCard(profile, dash)}
+      <section class="card"><h2>이번 주 목표</h2>${goalCard(profile, dash)}
         ${comment && html`<div class="next"><strong>${comment.review.coachName}의 코멘트</strong>
           <p>${comment.review.comment}</p><a href="#/report/${comment.id}">기록에서 보기</a></div>`}</section>
     </div>
@@ -156,7 +157,7 @@ export function recordsView({ catalog, profile, dash, sport = 'all', period = 'a
           : html`<p class="sub">주간 요약은 <a href="#/pricing">프로 요금제</a>에서 볼 수 있어요.</p>`}</section>
     </div>
 
-    <section class="card"><div class="row"><h2>강의 진도</h2><a href="#/lessons">강의 목록</a></div>
+    ${(learning.length > 0 || hasVideo(catalog)) && html`<section class="card"><div class="row"><h2>강의 진도</h2><a href="#/lessons">강의 목록</a></div>
       ${learning.length ? html`<div class="grid">${learning.map((p) => {
         const item = skill(p.skillId);
         const next = item.lessons.find((l) => !p.done.includes(l.no));
@@ -164,7 +165,7 @@ export function recordsView({ catalog, profile, dash, sport = 'all', period = 'a
           ${meter(sportName(item.sport), p.done.length, item.lessons.length, `${p.done.length}/${item.lessons.length}편`)}
           <p class="sub">${next ? `다음: ${next.no}편 ${next.title}` : '모두 봤어요'}</p>
           <a class="button secondary" href="#/skill/${item.id}">${next ? '이어 보기' : '다시 보기'}</a></div>`;
-      })}</div>` : html`<p class="sub">아직 본 강의가 없어요. <a href="#/lessons">강의 고르기</a></p>`}</section>
+      })}</div>` : html`<p class="sub">아직 본 강의가 없어요. <a href="#/lessons">강의 고르기</a></p>`}</section>`}
 
     <div class="dash two-one">
       <section class="card"><div class="row"><h2>연습 기록 ${shown.length}개</h2>
@@ -177,49 +178,35 @@ export function recordsView({ catalog, profile, dash, sport = 'all', period = 'a
           ${dash.assignments.length ? dash.assignments.map((a) => html`<div class="row task"><span>${a.skillName}</span>
             ${a.submitted ? html`<span class="chip good">제출함</span>` : html`<a class="button" href="#/shoot/${a.skillId}">연습하기</a>`}</div>`)
             : html`<p class="sub">받은 과제가 없어요.</p>`}</section>`}
-        <section class="card"><div class="row"><h2>배지 ${badges.filter((b) => b.earned).length}개</h2><a href="#/account">전체 보기</a></div>
-          ${badgeGrid(badges.filter((b) => b.earned).slice(0, 6))}
-          ${badges.some((b) => !b.earned) && html`<p class="sub">다음 배지: ${badges.find((b) => !b.earned).name} (${badges.find((b) => !b.earned).how})</p>`}</section>
+        <section class="card"><h2>배지 <span class="sub">${badges.filter((b) => b.earned).length} / ${badges.length}</span></h2>
+          ${badgeGrid(badges)}</section>
       </div>
     </div>`;
 }
 
-const SECTIONS = [['profile', '프로필'], ['goal', '학습 목표'], ['plan', '요금제'], ['badges', '배지'], ['club', '클럽'], ['privacy', '개인정보·동의'], ['security', '계정 보안']];
+const SECTIONS = [['profile', '프로필'], ['plan', '요금제'], ['club', '클럽'], ['privacy', '개인정보·동의'], ['security', '계정 보안']];
 
 export function myView({ catalog, me, profile, dash, usage, passwordForm, profileForm }) {
   const plan = catalog.plans[me.user.plan];
   const canAdd = me.profiles.length < plan.profiles;
-  const badges = dash ? badgesOf(catalog, profile, dash) : [];
-  const days = new Set(dash?.submissions.map((s) => s.day));
   const sports = new Set(dash?.submissions.map((s) => s.skillId.split('.')[0]));
   const submitted = dash?.assignments.filter((a) => a.submitted).length;
-  const focus = catalog.skills.find((s) => s.ai);
-  const started = Boolean(dash?.submissions.length);
-  const earned = badges.some((b) => b.earned);
 
   return html`<div class="side-layout">
     <nav class="card side" aria-label="마이 메뉴">
-      ${SECTIONS.filter(([id]) => (profile || ['plan', 'privacy', 'security'].includes(id))
-        && (started || id !== 'goal') && (earned || id !== 'badges')).map(([id, name]) => html`
+      ${SECTIONS.filter(([id]) => profile || ['plan', 'privacy', 'security'].includes(id)).map(([id, name]) => html`
         <button data-action="jump" data-target="my-${id}">${name}</button>`)}
     </nav>
     <div class="side-main">
       <h1 class="sr">마이</h1>
       ${profile && html`<section class="card" id="my-profile">
-        <div class="identity"><span class="avatar" aria-hidden="true">${[...profile.name][0]}</span>
-          <div><h2>${profile.name} <span class="badge">${plan.name}</span></h2>
+        <div class="identity"><div><h2>${profile.name} <span class="badge">${plan.name}</span></h2>
             <p class="sub">만 ${profile.age}세${sports.size > 0 && `, ${catalog.sports.filter((s) => sports.has(s.id)).map((s) => s.name).join(', ')}`}${profile.team && `, ${profile.team}`}</p></div></div>
-        ${started && html`<dl class="stats">
-          <div><dt>누적 연습</dt><dd>${dash.submissions.length}번</dd></div>
-          <div><dt>연습한 날</dt><dd>${days.size}일</dd></div>
-          <div><dt>본 강의</dt><dd>${dash.progress.reduce((n, p) => n + p.done.length, 0)}편</dd></div>
-          <div><dt>배지</dt><dd>${badges.filter((b) => b.earned).length}개</dd></div>
-        </dl>`}
       </section>`}
 
       <section class="card"><h2>${profile ? '학습자 프로필' : '학습자 프로필 만들기'}</h2>
         <div class="grid">${me.profiles.map((p) => html`<button class="learner" data-action="switchProfile" data-id="${p.id}" aria-pressed="${String(p.id === profile?.id)}">
-          <span class="avatar small" aria-hidden="true">${[...p.name][0]}</span><span><strong>${p.name}</strong><br><span class="sub">만 ${p.age}세${p.id === profile?.id && ', 사용 중'}</span></span></button>`)}</div>
+          <span><strong>${p.name}</strong><br><span class="sub">만 ${p.age}세${p.id === profile?.id && ', 사용 중'}</span></span></button>`)}</div>
         ${!profile ? profileForm : canAdd ? html`<details><summary>프로필 추가</summary>${profileForm}</details>`
           : html`<p class="sub">${plan.name} 요금제의 프로필 ${plan.profiles}개를 모두 쓰고 있어요.</p>`}
       </section>
@@ -230,12 +217,7 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
           <p>AI 채점은 아직 제공하지 않아요.<br><span class="sub">제공을 시작하면 이 요금제는 한 달에 ${usage.limit}번 쓸 수 있어요.</span></p>
           <p class="sub">코치 직접 리뷰는 건당 ${won(catalog.review.price)}이에요.</p>
           <a class="button secondary" href="#/pricing">요금제 변경</a></section>
-        ${started && html`<section class="card" id="my-goal"><h2>학습 목표</h2>${goalCard(profile, dash)}
-          <p class="sub">목표는 이 기기에만 저장돼요.</p>
-          <details><summary>촬영 준비 방법 보기</summary>${shootGuide(focus.camera)}</details></section>`}
       </div>
-
-      ${earned && html`<section class="card" id="my-badges"><h2>배지 <span class="sub">${badges.filter((b) => b.earned).length} / ${badges.length}</span></h2>${badgeGrid(badges)}</section>`}
 
       ${profile && html`<section class="card" id="my-club"><h2>클럽</h2>
         ${profile.team ? html`<p><strong>${profile.team}</strong></p>
@@ -282,10 +264,9 @@ export function homeSummary({ catalog, profile, dash }) {
   const earned = badgesOf(catalog, profile, dash).filter((b) => b.earned);
   return html`
     <section class="card"><div class="row"><h2>최근 7일</h2><a href="#/my">전체 기록</a></div>
-      <dl class="stats three">
+      <dl class="stats two">
         <div><dt>연습</dt><dd>${week.length}번</dd></div>
         <div><dt>반복</dt><dd>${week.reduce((n, s) => n + s.reps, 0)}번</dd></div>
-        <div><dt>누적</dt><dd>${dash.submissions.length}번</dd></div>
       </dl>
       <p class="sub">주별 연습 횟수 (최근 8주)</p>${weeklyBars(dash.submissions)}</section>
     <section class="card"><h2>이번 주 목표</h2>${goalCard(profile, dash)}</section>
@@ -294,6 +275,6 @@ export function homeSummary({ catalog, profile, dash }) {
         <span><strong>${s.skillName}</strong><br><span class="sub">${s.day}, ${s.reps}번</span></span>
         ${s.review && html`<span class="chip ${s.review.comment && 'good'}">${reviewState(s)}</span>`}</a>`)
         : html`<p class="sub">첫 연습을 남기면 여기에 쌓여요.</p>`}</section>
-    <section class="card"><div class="row"><h2>배지 ${earned.length}개</h2><a href="#/account">전체 보기</a></div>
+    <section class="card"><div class="row"><h2>배지 ${earned.length}개</h2><a href="#/my">전체 보기</a></div>
       ${earned.length ? badgeGrid(earned.slice(-4)) : html`<p class="sub">첫 연습을 하면 첫 배지를 받아요.</p>`}</section>`;
 }

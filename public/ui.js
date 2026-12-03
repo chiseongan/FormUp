@@ -88,7 +88,7 @@ export const PLAN_COPY = {
 export const planFeatures = (id, p) => [
   p.allLessons ? '모든 기술의 강의 6편' : '기술마다 첫 강의 1편',
   `학습자 ${p.profiles}명`,
-  `AI 분석 월 ${p.analyses}회`,
+  `AI 분석 월 ${p.analyses}회 (출시 후)`,
   p.report && '최근 7일 주간 요약',
 ].filter(Boolean);
 
@@ -105,7 +105,7 @@ const example = (catalog) => {
 export const landing = (catalog) => html`
   <section class="hero">
     <div>
-      <h1>축구, 야구, 농구<br>기본기를 동작 하나씩</h1>
+      <h1>축구, 야구, 농구 기본기를<br>동작 하나씩 익혀요</h1>
       <p>기술마다 확인할 동작을 정해 두고, 그 동작을 설명하는 강의로 이어 드려요.</p>
       <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a href="#/login">로그인</a></div>
       <p class="sub">시험 버전이에요. 강의 영상과 AI 점수는 아직 준비 중이에요.</p>
@@ -121,7 +121,7 @@ export const landing = (catalog) => html`
     <li><strong>강의에서 동작 보기</strong><span>기술마다 짧은 강의로 나눠 배워요.</span></li>
     <li><strong>촬영 안내대로 서서 연습하기</strong><span>휴대폰 위치와 서는 방향을 알려 드려요.</span></li>
     <li><strong>횟수와 어려웠던 점 남기기</strong><span>기록이 쌓이면 주별 연습량을 볼 수 있어요.</span></li>
-    <li><strong>필요한 강의 다시 보기</strong><span>원하면 코치에게 영상을 보여 주고 의견을 받아요.</span></li>
+    <li><strong>필요한 강의 다시 보기</strong><span>어려웠던 동작을 설명하는 강의로 돌아가요.</span></li>
   </ol>
 
   <h2>아이의 영상과 정보는 이렇게 다뤄요</h2>
@@ -141,6 +141,9 @@ export const landing = (catalog) => html`
       <a class="button secondary" href="#/pricing">${PLAN_COPY[id].more}</a>
     </div>`)}
   </div>`;
+
+// 강의 영상이 하나라도 있는지. 없으면 시청 완료와 그에 따른 표시를 숨긴다.
+export const hasVideo = (catalog) => catalog.skills.some((s) => s.lessons.some((l) => l.video));
 
 // 한국 날짜(YYYY-MM-DD)
 export const kstDay = (ago = 0) => new Date(Date.now() + 9 * 3600e3 - ago * 24 * 3600e3).toISOString().slice(0, 10);

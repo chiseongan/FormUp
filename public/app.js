@@ -1,4 +1,4 @@
-import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome, PLAN_COPY, planFeatures } from './ui.js';
+import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
 import { recordsView, myView, homeSummary, weekMeter, setGoal } from './records.js';
 
 const $app = document.getElementById('app');
@@ -63,8 +63,8 @@ let installPrompt = null;
 
 function drawNav() {
   const { user } = me;
-  const profile = user?.role === 'member' ? currentProfile() : null;
   const here = location.hash.split('/')[1] ?? '';
+  const profile = user?.role === 'member' ? currentProfile() : null;
   const link = (name, symbol, label, extra) => html`<a class="${extra}" href="#/${name}" ${here === name ? html`aria-current="page"` : ''}>${icon(symbol)}<span>${label}</span></a>`;
   const member = user?.role === 'member';
   $nav.innerHTML = render(html`
@@ -84,7 +84,7 @@ function drawNav() {
     ${profile && html`<select id="profile-select" aria-label="학습자 선택">
       ${me.profiles.map((p) => html`<option value="${p.id}" ${p.id === profile.id ? 'selected' : ''}>${p.name}</option>`)}
     </select>`}
-    ${!user && html`<a class="button" href="#/signup">무료로 시작</a>`}
+    ${!user && html`<a class="button ${!here && 'home-signup'}" href="#/signup">무료로 시작</a>`}
     ${user && html`<button class="link ${user.role === 'member' && 'member-logout'}" data-action="logout">로그아웃</button>`}
   `);
 }
@@ -103,7 +103,7 @@ const profileForm = () => html`
 const authIntro = () => html`<aside class="auth-intro">
   ${poseArt('baseball.overhand_throw')}
   <h2>가입하면 할 수 있어요</h2>
-  <ul><li>아이 이름으로 학습자 프로필 만들기</li><li>기술마다 첫 강의 진도 남기기</li><li>연습 횟수를 기록하고 주별로 보기</li></ul>
+  <ul><li>아이 이름으로 학습자 프로필 만들기</li><li>기술마다 확인할 동작과 촬영 방법 보기</li><li>연습 횟수를 기록하고 주별로 보기</li></ul>
 </aside>`;
 
 const views = {
@@ -192,7 +192,7 @@ const views = {
           <div class="player">${poseArt(skill.id)}<span>강의 영상 준비 중</span></div>
           <h2>${current.no}편. ${current.title}</h2>
           <div class="chips">${points(current.no).map((c) => html`<span class="chip">${c.label}</span>`)}</div>
-          ${profile && (done.includes(current.no) ? html`<p><span class="chip good">다 봤어요</span></p>`
+          ${profile && current.video && (done.includes(current.no) ? html`<p><span class="chip good">다 봤어요</span></p>`
             : html`<p><button class="secondary" data-action="complete" data-skill="${id}" data-lesson="${current.no}">다 봤어요</button></p>`)}
         </section>
         <section>
@@ -280,7 +280,7 @@ const views = {
         <section class="card"><h3>코치 직접 리뷰</h3><p class="price">건당 ${won(catalog.review.price)}</p>
           <p>연습 영상을 올리면 해당 종목 코치가 ${catalog.review.hours}시간 안에 의견을 남겨요. 연습 기록 화면에서 신청해요.</p></section>
         <section class="card"><h3>클럽 라이선스</h3><p class="price">팀당 월 ${won(catalog.club.monthly)}</p>
-          <p>선수 ${catalog.club.seats}명까지. 클럽 코치가 과제를 내고 선수별 완료 강의와 연습 횟수를 확인해요.</p></section>
+          <p>선수 ${catalog.club.seats}명까지. 클럽 코치가 과제를 내고 선수별 연습 횟수를 확인해요.</p></section>
       </div>`;
   },
 
@@ -421,8 +421,8 @@ const views = {
         <p class="sub">선수 ${t.players.length}/${catalog.club.seats}</p>
         ${t.players.length > 0 && html`<div class="next"><strong>이번 주에 연습 기록이 없는 선수</strong>
           <p>${t.players.filter((p) => !p.weekPractices).map((p) => p.name).join(', ') || '모두 연습했어요'}</p></div>`}
-        <div class="table-wrap"><table><tr><th>선수</th><th>나이</th><th>완료 강의</th><th>연습 기록</th></tr>
-          ${t.players.map((p) => html`<tr><td>${p.name}</td><td>${p.age}</td><td>${p.lessons}</td><td>${p.practices}</td></tr>`)}
+        <div class="table-wrap"><table><tr><th>선수</th><th>나이</th>${hasVideo(catalog) && html`<th>완료 강의</th>`}<th>연습 기록</th></tr>
+          ${t.players.map((p) => html`<tr><td>${p.name}</td><td>${p.age}</td>${hasVideo(catalog) && html`<td>${p.lessons}</td>`}<td>${p.practices}</td></tr>`)}
         </table></div>
         <p>배정한 과제: ${t.assignments.map((a) => a.skillName).join(', ') || '없음'}</p>
         <form data-form="assign" data-id="${t.id}">
