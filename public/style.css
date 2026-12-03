@@ -447,5 +447,31 @@ body:has(.landing) { overflow-x: clip; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(32px); } }
 @media (prefers-reduced-motion: reduce) { .band > div, .slide.center > * { animation: none; } }
-.slide .grid { width: 100%; max-width: 900px; margin-bottom: 16px; text-align: left; }
-.slide .plan h3 { margin-top: 0; }
+
+/* 마지막 장: 요금제와 가입 버튼, 하단 글까지 한 화면에 */
+.slide.pricing { min-height: calc(100svh - 120px); padding: 12px 0; scroll-snap-align: none; }
+html:has(.landing) footer { scroll-snap-align: end; padding-top: 12px; }
+.slide.pricing h2 { margin: 0 0 12px; }
+.price-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 1080px; text-align: left; }
+.price-cards .card { margin: 0; padding: 16px 20px; font-size: 14px; line-height: 1.45; }
+.price-cards .head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; }
+.price-cards h3 { margin: 0; }
+.price-cards .head strong { font-size: 20px; }
+.price-cards .for { margin: 4px 0 0; }
+.price-cards .features p { margin: 10px 0 2px; font-size: 12px; }
+.price-cards .features ul { margin: 0; padding-left: 16px; font-size: 13px; }
+.slide.pricing > p { margin: 14px 0 0; }
+.slide.pricing .actions { margin: 10px 0 0; justify-content: center; }
+@media (max-width: 720px) {
+  .slide.pricing { min-height: 0; }
+  .slide.pricing h2 { font-size: 22px; margin-bottom: 8px; }
+  .price-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .price-cards .card { padding: 10px 14px; }
+  .price-cards .for { display: none; }
+  .price-cards .head strong { font-size: 17px; }
+  .price-cards .features { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto 1fr; grid-auto-flow: column; column-gap: 10px; }
+  .price-cards .features p { margin: 4px 0 0; }
+  .price-cards .features ul { font-size: 12px; }
+  .slide.pricing > p { margin-top: 8px; font-size: 13px; }
+  .slide.pricing .actions .button { padding: 6px 14px; font-size: 14px; }
+}
