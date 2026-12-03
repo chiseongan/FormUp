@@ -91,7 +91,6 @@ function drawNav() {
 
 const profileForm = () => html`
       <form data-form="profile" class="card">
-        <strong>학습자 프로필 만들기</strong>
         <label>이름<input name="name" maxlength="20" required></label>
         <label>생년월일<input name="birthDate" type="date" required></label>
         <label class="check"><input type="checkbox" name="guardianConsent"> (만 14세 미만 필수) 법정대리인으로서 개인정보 수집·이용에 동의합니다.</label>
@@ -123,9 +122,13 @@ const views = {
   record() {
     if (me.user?.role !== 'member') return views.login();
     return html`<h1>어떤 기술을 연습할까요?</h1>
-      <p class="sub">지금은 연습 기록만 저장합니다. AI 분석을 지원할 예정인 기술입니다.</p>
-      <div class="grid">${catalog.skills.filter((s) => s.ai).map((s) => html`
-        <a class="card link-card pick ${s.sport}" href="#/shoot/${s.id}">${icon(s.sport)}<span class="sub">${catalog.sports.find((x) => x.id === s.sport).name}</span><strong>${s.name}</strong></a>`)}</div>`;
+      <p class="sub">연습한 횟수와 어려웠던 점을 남길 수 있는 기술이에요.</p>
+      ${catalog.sports.map((sport) => html`<section class="shelf ${sport.id}">
+        <h3>${icon(sport.id)} ${sport.name}</h3>
+        <div class="picks">${catalog.skills.filter((s) => s.ai && s.sport === sport.id).map((s) => html`
+          <a class="skill-card" href="#/shoot/${s.id}">${poseArt(s.id)}<strong>${s.name}</strong>
+            <span class="sub">${s.checkpoints.map((c) => c.label).join(', ')}</span></a>`)}</div>
+      </section>`)}`;
   },
 
   async report(id) {
@@ -155,7 +158,7 @@ const views = {
             ${skill.checkpoints.map((c) => html`<a class="row recent" href="#/skill/${skill.id}/${c.lessonNo}"><strong>${c.label}</strong><span>강의 ${c.lessonNo}편 보기</span></a>`)}</section>
           <div class="actions">
             <a class="button" href="#/shoot/${s.skillId}">다시 연습하러 가기</a>
-            ${!s.review && html`<button class="secondary" data-action="review" data-id="${s.id}" data-sport="${catalog.sports.find((x) => x.id === skill.sport).name}">코치 리뷰 ${won(catalog.review.price)} (모의 결제)</button>`}
+            ${!s.review && html`<button class="secondary" data-action="review" data-id="${s.id}" data-sport="${catalog.sports.find((x) => x.id === skill.sport).name}">코치 리뷰 신청 ${won(catalog.review.price)}</button>`}
           </div>
           <details><summary>더보기</summary><button class="link" data-action="deleteRecord" data-id="${s.id}">이 기록 삭제</button></details>
         </div>
@@ -217,7 +220,7 @@ const views = {
         : html`<p class="sub">이 기술은 강의로 배워요. 연습 기록과 AI 분석은 아직 지원하지 않아요.</p>`}
       <dialog class="sheet" id="upsell" aria-label="요금제 안내">
         <h2>이 강의는 베이직부터 볼 수 있어요</h2>
-        ${member ? html`<p class="sub">시험 버전이라 실제 결제는 일어나지 않아요.</p>
+        ${member ? html`<p class="sub">시험 운영 중이라 돈은 청구되지 않아요.</p>
             ${['basic', 'pro'].map((p) => html`<button class="wide" data-action="plan" data-plan="${p}" data-billing="monthly">${catalog.plans[p].name} 월 ${won(catalog.plans[p].monthly)}</button>`)}`
           : html`<p><a class="button wide" href="#/login">로그인하고 시작하기</a></p>`}
         <button class="secondary wide" data-action="closeSheet">닫기</button>
@@ -649,14 +652,14 @@ const actions = {
     route();
   },
   async review({ id, sport }) {
-    const ok = confirm(`코치 리뷰를 신청할까요?\n${won(catalog.review.price)} · ${sport} 코치 · ${catalog.review.hours}시간 안 답변\n(모의 결제: 실제 돈은 나가지 않습니다)`);
+    const ok = confirm(`코치 리뷰를 신청할까요?\n${won(catalog.review.price)} · ${sport} 코치 · ${catalog.review.hours}시간 안 답변\n시험 운영 중이라 실제 돈은 나가지 않아요.`);
     if (!ok) return route();
     await api('/reviews', { submissionId: id });
     route();
   },
   async plan({ plan, billing }) {
     await api('/subscription', { plan, billing });
-    notify('요금제를 변경했습니다. (모의 결제)');
+    notify('요금제를 바꿨어요. 돈은 청구되지 않아요.');
     route();
   },
 };

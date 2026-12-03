@@ -194,7 +194,6 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
     <nav class="card side" aria-label="마이 메뉴">
       ${SECTIONS.filter(([id]) => profile || ['plan', 'privacy', 'security'].includes(id)).map(([id, name]) => html`
         <button data-action="jump" data-target="my-${id}">${name}</button>`)}
-      <button data-action="logout">로그아웃</button>
     </nav>
     <div class="side-main">
       <h1 class="sr">마이</h1>
@@ -210,18 +209,18 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
         </dl>
       </section>`}
 
-      <section class="card"><h2>학습자 프로필</h2>
+      <section class="card"><h2>${profile ? '학습자 프로필' : '학습자 프로필 만들기'}</h2>
         <div class="grid">${me.profiles.map((p) => html`<button class="learner" data-action="switchProfile" data-id="${p.id}" aria-pressed="${String(p.id === profile?.id)}">
           <span class="avatar small" aria-hidden="true">${[...p.name][0]}</span><span><strong>${p.name}</strong><br><span class="sub">만 ${p.age}세${p.id === profile?.id && ', 사용 중'}</span></span></button>`)}</div>
-        ${canAdd ? html`<details ${!profile && html`open`}><summary>프로필 추가</summary>${profileForm}</details>`
+        ${!profile ? profileForm : canAdd ? html`<details><summary>프로필 추가</summary>${profileForm}</details>`
           : html`<p class="sub">${plan.name} 요금제의 프로필 ${plan.profiles}개를 모두 쓰고 있어요.</p>`}
       </section>
 
       <div class="dash even">
         <section class="card" id="my-plan"><h2>요금제와 이용량</h2>
           <div class="plan-now"><span>현재 요금제</span><strong>${plan.name}${me.user.plan !== 'free' && ` (${me.user.billing === 'yearly' ? '연간' : '월간'})`}</strong></div>
-          ${meter('이번 달 AI 채점', usage.used, usage.limit, `월 ${usage.limit}번 예정`)}
-          <p class="sub">코치 직접 리뷰는 건당 ${won(catalog.review.price)}이에요. 지금은 모의 결제입니다.</p>
+          <p>AI 채점은 아직 제공하지 않아요.<br><span class="sub">제공을 시작하면 이 요금제는 한 달에 ${usage.limit}번 쓸 수 있어요.</span></p>
+          <p class="sub">코치 직접 리뷰는 건당 ${won(catalog.review.price)}이에요. 시험 운영 중이라 청구되지 않아요.</p>
           <a class="button secondary" href="#/pricing">요금제 변경</a></section>
         ${profile && html`<section class="card" id="my-goal"><h2>학습 목표</h2>${goalCard(profile, dash)}
           <p class="sub">목표는 이 기기에만 저장돼요.</p>
