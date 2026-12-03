@@ -405,3 +405,7 @@ section.card form.card { border: 0; padding: 0; margin: 8px 0 0; }
 .stats.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* 휴대폰 첫 화면에는 본문에 가입 버튼이 있다. */
 @media (max-width: 720px) { #account .home-signup { display: none; } }
+
+/* 내용이 짧아도 하단 글은 화면 맨 아래에 둔다. */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+main { flex: 1 0 auto; width: 100%; }
