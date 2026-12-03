@@ -76,21 +76,25 @@ export const sportRows = (catalog) => html`${catalog.sports.map((sport) => html`
     <h3>${icon(sport.id)} ${sport.name}</h3>
     <div class="row-scroll">${catalog.skills.filter((s) => s.sport === sport.id).map((s) => html`
       <a class="skill-card" href="#/skill/${s.id}">${poseArt(s.id)}<strong>${s.name}</strong>
-        <span class="sub">${s.checkpoints.map((c) => c.label).join(', ')}</span></a>`)}</div>
+        <span class="sub">${s.hook}</span></a>`)}</div>
   </section>`)}`;
 
 // 요금제마다 무엇이 다른지. 첫 화면과 요금제 화면이 함께 쓴다.
 export const PLAN_COPY = {
   free: { for: '어떤 강의인지 먼저 둘러볼 때', more: '요금제 비교하기' },
-  basic: { for: '아이 한 명이 꾸준히 배울 때', more: '베이직 살펴보기' },
-  pro: { for: '두 아이가 쓰거나 주간 요약이 필요할 때', more: '프로 살펴보기' },
+  basic: { for: '한 명이 꾸준히 배울 때', more: '베이직 살펴보기' },
+  pro: { for: '두 명이 쓰거나 주간 요약이 필요할 때', more: '프로 살펴보기' },
 };
-export const planFeatures = (id, p) => [
-  p.allLessons ? '모든 기술의 강의 6편' : '기술마다 첫 강의 1편',
-  `학습자 ${p.profiles}명`,
-  `AI 분석 월 ${p.analyses}회 (출시 후)`,
-  p.report && '최근 7일 주간 요약',
-].filter(Boolean);
+// 지금 쓸 수 있는 것과 출시 예정인 것을 나눠 적는다.
+export const planFeatures = (p) => html`
+  <p class="when">지금 쓸 수 있어요</p>
+  <ul>
+    <li>${p.allLessons ? '기술마다 6편의' : '기술마다 1편의'} 제목과 확인할 동작</li>
+    <li>학습자 ${p.profiles}명, 연습 횟수와 메모 기록</li>
+    ${p.report && html`<li>최근 7일 주간 요약</li>`}
+  </ul>
+  <p class="when">출시 예정</p>
+  <ul class="sub"><li>${p.allLessons ? '강의 영상 6편' : '첫 강의 영상'}</li><li>AI 분석 월 ${p.analyses}회</li></ul>`;
 
 // 점수 예시 대신, 실제 카탈로그의 체크포인트를 보여 준다.
 const example = (catalog) => {
@@ -98,7 +102,8 @@ const example = (catalog) => {
   return html`<div class="card hero-card">
     ${poseArt(skill.id)}
     <p><strong>${skill.name}</strong>에서 보는 세 가지</p>
-    ${skill.checkpoints.map((c) => html`<a class="row recent" href="#/skill/${skill.id}/${c.lessonNo}"><strong>${c.label}</strong><span>강의 ${c.lessonNo}편</span></a>`)}
+    ${skill.checkpoints.map((c) => html`<div class="row recent"><strong>${c.label}</strong><span class="sub">강의 ${c.lessonNo}편</span></div>`)}
+    <a class="button secondary wide" href="#/skill/${skill.id}/1">무료 1편 보기</a>
   </div>`;
 };
 
@@ -108,7 +113,7 @@ export const landing = (catalog) => html`
       <h1>축구, 야구, 농구 기본기를<br>동작 하나씩 익혀요</h1>
       <p>기술마다 확인할 동작을 정해 두고, 그 동작을 설명하는 강의로 이어 드려요.</p>
       <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a href="#/login">로그인</a></div>
-      <p class="sub">시험 버전이에요. 강의 영상과 AI 점수는 아직 준비 중이에요.</p>
+      <p class="sub">시험 버전이에요. 강의 영상과 AI 분석은 아직 준비 중이에요.</p>
     </div>
     <div>${example(catalog)}</div>
   </section>
@@ -124,7 +129,7 @@ export const landing = (catalog) => html`
     <li><strong>필요한 강의 다시 보기</strong><span>어려웠던 동작을 설명하는 강의로 돌아가요.</span></li>
   </ol>
 
-  <h2>아이의 영상과 정보는 이렇게 다뤄요</h2>
+  <h2>영상과 정보는 이렇게 다뤄요</h2>
   <dl class="rules">
     <div><dt>만 14세 미만</dt><dd>법정대리인이 동의해야 프로필을 만들 수 있어요.</dd></div>
     <div><dt>영상</dt><dd>코치 리뷰에 동의하고 올린 것만 저장해요. 소리와 촬영 위치는 지우고 ${catalog.video?.days ?? 90}일 뒤 삭제해요.</dd></div>
@@ -137,7 +142,7 @@ export const landing = (catalog) => html`
       <h3>${p.name}</h3>
       <p class="price">월 ${won(p.monthly)}</p>
       <p>${PLAN_COPY[id].for}</p>
-      <ul>${planFeatures(id, p).map((f) => html`<li>${f}</li>`)}</ul>
+      ${planFeatures(p)}
       <a class="button secondary" href="#/pricing">${PLAN_COPY[id].more}</a>
     </div>`)}
   </div>`;

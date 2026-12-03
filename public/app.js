@@ -102,8 +102,8 @@ const profileForm = () => html`
 // 로그인·가입 화면 옆에 두는 소개. 지금 실제로 되는 것만 적는다.
 const authIntro = () => html`<aside class="auth-intro">
   ${poseArt('baseball.overhand_throw')}
-  <h2>가입하면 할 수 있어요</h2>
-  <ul><li>아이 이름으로 학습자 프로필 만들기</li><li>기술마다 확인할 동작과 촬영 방법 보기</li><li>연습 횟수를 기록하고 주별로 보기</li></ul>
+  <h2>나 또는 아이의 연습 기록을 남겨요</h2>
+  <ul><li>나 또는 아이를 학습자로 등록하기</li><li>기술마다 확인할 동작과 촬영 방법 보기</li><li>연습 횟수를 기록하고 주별로 보기</li></ul>
 </aside>`;
 
 const views = {
@@ -127,7 +127,7 @@ const views = {
         <h3>${icon(sport.id)} ${sport.name}</h3>
         <div class="picks">${catalog.skills.filter((s) => s.ai && s.sport === sport.id).map((s) => html`
           <a class="skill-card" href="#/shoot/${s.id}">${poseArt(s.id)}<strong>${s.name}</strong>
-            <span class="sub">${s.checkpoints.map((c) => c.label).join(', ')}</span></a>`)}</div>
+            <span class="sub">${s.hook}</span></a>`)}</div>
       </section>`)}`;
   },
 
@@ -178,7 +178,7 @@ const views = {
     const allLessons = me.user && catalog.plans[me.user.plan].allLessons;
     const canWatch = (l) => l.no === 1 || allLessons;
     // 주소에 편 번호가 없으면 아직 보지 않은 첫 강의를 보여 준다.
-    const current = skill.lessons.find((l) => String(l.no) === lesson && canWatch(l))
+    const current = skill.lessons.find((l) => String(l.no) === lesson)
       ?? skill.lessons.find((l) => canWatch(l) && !done.includes(l.no))
       ?? skill.lessons[0];
     const points = (no) => skill.checkpoints.filter((c) => c.lessonNo === no);
@@ -191,8 +191,10 @@ const views = {
         <section aria-label="강의 재생">
           <div class="player">${poseArt(skill.id)}<span>강의 영상 준비 중</span></div>
           <h2>${current.no}편. ${current.title}</h2>
+          ${!canWatch(current) && html`<div class="notice"><p>이 편은 베이직 요금제부터 볼 수 있어요.</p>
+            <p><a class="button" href="#/skill/${id}/1">무료 1편 먼저 보기</a> <a href="#/pricing">요금제 보기</a></p></div>`}
           <div class="chips">${points(current.no).map((c) => html`<span class="chip">${c.label}</span>`)}</div>
-          ${profile && current.video && (done.includes(current.no) ? html`<p><span class="chip good">다 봤어요</span></p>`
+          ${profile && current.video && canWatch(current) && (done.includes(current.no) ? html`<p><span class="chip good">다 봤어요</span></p>`
             : html`<p><button class="secondary" data-action="complete" data-skill="${id}" data-lesson="${current.no}">다 봤어요</button></p>`)}
         </section>
         <section>
@@ -208,7 +210,7 @@ const views = {
               ${done.includes(l.no) && html`<span class="chip good">다 봤어요</span>`}${!canWatch(l) && html`<span class="chip">베이직부터</span>`}</span>`;
             return html`<li>${canWatch(l)
               ? html`<a href="#/skill/${id}/${l.no}" ${l.no === current.no && html`aria-current="true"`}>${body}</a>`
-              : html`<button data-action="upsell">${body}</button>`}</li>`;
+              : html`<button data-action="upsell" ${l.no === current.no && html`aria-current="true"`}>${body}</button>`}</li>`;
           })}</ol>
           </div>
           <ul class="card" data-panel="points" hidden>${skill.checkpoints.map((c) => html`<li>${c.label}
@@ -262,13 +264,13 @@ const views = {
   pricing() {
     return html`
       <h1>요금제</h1>
-      <p class="notice">지금은 시험 운영 중이라 요금제를 골라도 돈이 청구되지 않아요. AI 분석은 아직 제공하지 않아요.</p>
+      <p class="notice">지금은 시험 운영 중이라 요금제를 골라도 돈이 청구되지 않아요. 강의 영상과 AI 분석은 아직 제공하지 않아요.</p>
       <div class="grid three">${Object.entries(catalog.plans).map(([id, p]) => html`
         <div class="card plan">
           <h2>${p.name}</h2>
           <p class="sub">${PLAN_COPY[id].for}</p>
           <p><strong>월 ${won(p.monthly)}</strong>${catalog.yearly[id] && html`<br><span class="sub">연간 결제 ${won(catalog.yearly[id])} (한 달 ${won(Math.round(catalog.yearly[id] / 12))}꼴)</span>`}</p>
-          <ul>${planFeatures(id, p).map((f) => html`<li>${f}</li>`)}</ul>
+          ${planFeatures(p)}
           ${me.user?.role === 'member' && (me.user.plan === id
             ? html`<button disabled>이용 중 (${me.user.billing === 'yearly' ? '연간' : '월간'})</button>`
             : html`<button data-action="plan" data-plan="${id}" data-billing="monthly">${id === 'free' ? '무료로 바꾸기' : `${p.name} 월간으로`}</button>
@@ -328,8 +330,12 @@ const views = {
       </ul>
 
       <h2>4. 보관 기간과 삭제</h2>
-      <p>영상은 올린 날부터 90일이 지나면 삭제합니다. 내 학습 화면에서 언제든 먼저 삭제할 수 있습니다.</p>
-      <p>삭제할 때까지 보관합니다. <a href="#/account">계정 관리</a>에서 프로필이나 계정을 삭제하면 해당 정보가 바로 지워집니다. 프로필만 삭제한 경우, 요금제 한도 확인을 위한 월간 사용 횟수는 계정에 남습니다.</p>
+      <ul>
+        <li>영상: 올린 날부터 90일이 지나면 삭제합니다. 그 전에도 해당 연습 기록 화면에서 직접 삭제할 수 있습니다.</li>
+        <li>연습 기록: 직접 삭제할 때까지 보관합니다. 해당 연습 기록 화면에서 삭제할 수 있으며, 딸린 코치 리뷰와 영상도 함께 지워집니다.</li>
+        <li>계정, 학습자 프로필, 강의 진도: 직접 삭제할 때까지 보관합니다. <a href="#/account">계정 관리</a>에서 프로필이나 계정을 삭제하면 해당 정보가 바로 지워집니다.</li>
+        <li>프로필만 삭제한 경우, 요금제 한도 확인을 위한 월간 사용 횟수는 계정에 남습니다.</li>
+      </ul>
 
       <h2>동의 철회와 클럽 탈퇴</h2>
       <p><a href="#/account">계정 관리</a>에서 언제든 할 수 있습니다.</p>
@@ -343,11 +349,11 @@ const views = {
       <p>로그인 유지, 선택한 학습자와 주간 연습 목표를 기억하는 데에만 씁니다. 광고·분석용 추적 도구는 쓰지 않습니다.</p>
 
       <h2>6. 운영자와 문의처</h2>
-      <p>운영자 정보, 개인정보 보호책임자, 문의처와 시행일은 정식 출시 전에 이곳에 안내합니다.</p>`;
+      <p>시험 운영 중이며 별도의 문의 창구는 아직 없습니다. 정보 삭제와 동의 철회는 <a href="#/account">계정 관리</a>에서 직접 할 수 있습니다.</p>`;
   },
 
   login() {
-    return html`<div class="auth-layout">${authIntro()}<div class="auth">
+    return html`<div class="auth">
       ${globalThis.formupApi && html`<p class="notice">데모 코치·클럽 계정: coach.basketball@demo.kr, club@demo.kr (비밀번호 demo1234)</p>`}
       <form data-form="login" class="card">
         <h1>로그인</h1>
@@ -357,7 +363,7 @@ const views = {
         ${catalog.mail && html`<a href="#/forgot">비밀번호를 잊었나요?</a>`}
       </form>
       <p>처음이신가요? <a href="#/signup">회원가입</a></p>
-    </div></div>`;
+    </div>`;
   },
 
   signup() {

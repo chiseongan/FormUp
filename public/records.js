@@ -214,7 +214,7 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
       <div class="dash even">
         <section class="card" id="my-plan"><h2>요금제와 이용량</h2>
           <div class="plan-now"><span>현재 요금제</span><strong>${plan.name}${me.user.plan !== 'free' && ` (${me.user.billing === 'yearly' ? '연간' : '월간'})`}</strong></div>
-          <p>AI 채점은 아직 제공하지 않아요.<br><span class="sub">제공을 시작하면 이 요금제는 한 달에 ${usage.limit}번 쓸 수 있어요.</span></p>
+          <p>AI 분석은 아직 제공하지 않아요.<br><span class="sub">제공을 시작하면 이 요금제는 한 달에 ${usage.limit}번 쓸 수 있어요.</span></p>
           <p class="sub">코치 직접 리뷰는 건당 ${won(catalog.review.price)}이에요.</p>
           <a class="button secondary" href="#/pricing">요금제 변경</a></section>
       </div>
