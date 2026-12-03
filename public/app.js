@@ -94,7 +94,7 @@ const profileForm = () => html`
         <label>이름<input name="name" maxlength="20" required></label>
         <label>생년월일<input name="birthDate" type="date" required></label>
         <label class="check"><input type="checkbox" name="trainingDataConsent"> (선택) 분석 정확도 개선을 위한 학습 데이터 활용에 동의합니다.</label>
-        <p class="sub"><a href="#/privacy" target="_blank">개인정보처리방침 (새 창)</a></p>
+        <a class="button secondary small" href="#/privacy" target="_blank">개인정보처리방침 보기</a>
         <button>프로필 만들기</button>
       </form>`;
 
@@ -382,12 +382,12 @@ const views = {
     return html`<div class="auth-layout">${authIntro()}<div class="auth">
       <form data-form="signup" class="card">
         <h1>회원가입</h1>
-        <p class="sub">만 14세 이상이면 본인이 직접 가입해요.</p>
         <label>이름<input name="name" maxlength="20" autocomplete="name" required></label>
         <label>생년월일<input name="birthDate" type="date" autocomplete="bday" required></label>
         <label>이메일<input name="email" type="email" autocomplete="username" required></label>
         <label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
-        <label class="check"><input type="checkbox" required> <span>(필수) 이름, 이메일, 생년월일 수집·이용에 동의합니다. <a href="#/privacy" target="_blank">개인정보처리방침 (새 창)</a></span></label>
+        <label class="check"><input type="checkbox" required> <span>(필수) 이름, 이메일, 생년월일 수집·이용에 동의합니다.</span></label>
+        <a class="button secondary small" href="#/privacy" target="_blank">개인정보처리방침 보기</a>
         <button>가입하기</button>
       </form>
       <p>이미 계정이 있으신가요? <a href="#/login">로그인</a></p>
