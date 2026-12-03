@@ -96,56 +96,47 @@ export const planFeatures = (p) => html`
   <p class="when">출시 예정</p>
   <ul class="sub"><li>${p.allLessons ? '강의 영상 6편' : '첫 강의 영상'}</li><li>AI 분석 월 ${p.analyses}회</li></ul>`;
 
-// 점수 예시 대신, 실제 카탈로그의 체크포인트를 보여 준다.
-const example = (catalog) => {
-  const skill = catalog.skills.find((s) => s.id === 'baseball.overhand_throw');
-  return html`<div class="card hero-card">
-    ${poseArt(skill.id)}
-    <p><strong>${skill.name}</strong>에서 보는 세 가지</p>
-    ${skill.checkpoints.map((c) => html`<div class="row recent"><strong>${c.label}</strong><span class="sub">강의 ${c.lessonNo}편</span></div>`)}
-    <a class="button secondary wide" href="#/skill/${skill.id}/1">무료 1편 보기</a>
-  </div>`;
-};
-
-export const landing = (catalog) => html`
-  <section class="hero">
-    <div>
-      <h1>축구, 야구, 농구 기본기를<br>동작 하나씩 익혀요</h1>
-      <p>기술마다 확인할 동작을 정해 두고, 그 동작을 설명하는 강의로 이어 드려요.</p>
-      <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a class="button secondary" href="#/login">로그인</a></div>
-      <p class="sub">시험 버전이에요. 강의 영상과 AI 분석은 아직 준비 중이에요.</p>
-    </div>
-    <div>${example(catalog)}</div>
+// 로그인 전 첫 화면: 서비스 이름 → 기술 띠 → 고민 → 사용법 세 장 → 시작하기
+export const landing = (catalog) => {
+  const byId = (id) => catalog.skills.find((s) => s.id === id);
+  const worries = ['baseball.overhand_throw', 'soccer.inside_pass', 'basketball.jump_shot'].map(byId);
+  const names = catalog.skills.map((s) => html`<span>${s.name}</span>`);
+  const steps = [
+    ['baseball.overhand_throw', '강의에서 동작을 봐요', '기술마다 확인할 동작을 정해 두고, 그 동작을 설명하는 강의로 이어 드려요.'],
+    ['soccer.inside_pass', '안내대로 서서 연습해요', '휴대폰을 어디에 두고 어느 쪽으로 서야 하는지 알려 드려요.'],
+    ['basketball.jump_shot', '기록하고 다시 봐요', '횟수와 어려웠던 점을 남기고, 필요한 강의로 돌아가요.'],
+  ];
+  return html`<div class="landing">
+  <section class="slide intro">
+    <p class="eyebrow">축구 · 야구 · 농구 기본기 연습</p>
+    <h1>폼업</h1>
+    <p class="lead">축구, 야구, 농구 기본기를 동작 하나씩 익혀요.<br>만 14세 이상이면 누구나 똑같이 사용해요.</p>
+    <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a class="button secondary" href="#/lessons">강의 둘러보기</a></div>
+    <p class="sub">시험 버전이에요. 강의 영상과 AI 분석은 아직 준비 중이에요.</p>
+    <p class="sub">아래로 넘기며 살펴보세요 ↓</p>
   </section>
 
-  <h2>배울 수 있는 기술 ${catalog.skills.length}가지</h2>
-  ${sportRows(catalog)}
+  <div class="band" aria-hidden="true"><div>${names}${names}</div></div>
 
-  <h2>연습하는 순서</h2>
-  <ol class="flow">
-    <li><strong>강의에서 동작 보기</strong><span>기술마다 짧은 강의로 나눠 배워요.</span></li>
-    <li><strong>촬영 안내대로 서서 연습하기</strong><span>휴대폰 위치와 서는 방향을 알려 드려요.</span></li>
-    <li><strong>횟수와 어려웠던 점 남기기</strong><span>기록이 쌓이면 주별 연습량을 볼 수 있어요.</span></li>
-    <li><strong>필요한 강의 다시 보기</strong><span>어려웠던 동작을 설명하는 강의로 돌아가요.</span></li>
-  </ol>
+  <section class="slide center">
+    <h2>혼자 연습하면,<br>뭘 고칠지 알기 어려워요.</h2>
+    <ol class="worries">${worries.map((s, i) => html`<li class="card"><strong>${i + 1}</strong><span>${s.hook}</span></li>`)}</ol>
+  </section>
 
-  <h2>영상과 정보는 이렇게 다뤄요</h2>
-  <dl class="rules">
-    <div><dt>이용 대상</dt><dd>만 14세 이상이면 누구나 똑같이 사용해요.</dd></div>
-    <div><dt>영상</dt><dd>코치 리뷰에 동의하고 올린 것만 저장해요. 소리와 촬영 위치는 지우고 ${catalog.video?.days ?? 90}일 뒤 삭제해요.</dd></div>
-    <div><dt>삭제</dt><dd>동의 철회, 기록 삭제, 계정 삭제를 직접 할 수 있어요.</dd></div>
-  </dl>
+  ${steps.map(([id, title, text], i) => html`<section class="slide center step">
+    <p class="eyebrow">사용법 0${i + 1}</p>
+    <h2>${title}</h2>
+    <p>${text}</p>
+    ${poseArt(id)}
+  </section>`)}
 
-  <h2>요금제</h2>
-  <div class="grid three">${Object.entries(catalog.plans).map(([id, p]) => html`
-    <div class="card plan">
-      <h3>${p.name}</h3>
-      <p class="price">월 ${won(p.monthly)}</p>
-      <p>${PLAN_COPY[id].for}</p>
-      ${planFeatures(p)}
-      <a class="button secondary" href="#/pricing">${PLAN_COPY[id].more}</a>
-    </div>`)}
-  </div>`;
+  <section class="slide center">
+    <h2>배울 수 있는 기술 ${catalog.skills.length}가지</h2>
+    <div class="chips">${catalog.sports.map((s) => html`<a class="chip" href="#/lessons">${s.name}</a>`)}</div>
+    <a class="button" href="#/signup">무료로 시작하기</a>
+  </section>
+</div>`;
+};
 
 // 강의 영상이 하나라도 있는지. 없으면 시청 완료와 그에 따른 표시를 숨긴다.
 export const hasVideo = (catalog) => catalog.skills.some((s) => s.lessons.some((l) => l.video));
