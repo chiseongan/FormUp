@@ -132,3 +132,68 @@ footer { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: center;
   input, select, textarea { font-size: 16px; }
   footer { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
 }
+
+/* 그림과 색 면 */
+.pose { display: block; width: 100%; height: auto; border-radius: 16px; margin-top: 12px; }
+.thumb { position: relative; max-width: 480px; margin: 8px 0; }
+.thumb .pose { opacity: 0.8; }
+/* 강의 썸네일은 모든 종목이 함께 쓰므로 공을 숨긴다 */
+.thumb .ball { display: none; }
+.thumb span { position: absolute; left: 12px; bottom: 12px; padding: 2px 12px; border-radius: 99px; background: #fff; color: var(--ink); font-size: 13px; font-weight: 700; }
+
+.hero { background: linear-gradient(135deg, #1A44BD, #2457E6 55%, #4B7BFF); color: #E4EBFF; }
+.hero h1 { color: #fff; }
+.hero a { color: #fff; }
+.hero .button { background: #fff; border-color: #fff; color: var(--brand-dark); }
+.hero button.secondary { background: transparent; border-color: rgb(255 255 255 / 60%); color: #fff; }
+.hero button.secondary:hover { background: rgb(255 255 255 / 15%); }
+.hero-card { color: var(--body); box-shadow: 0 24px 48px rgb(10 25 70 / 35%); }
+
+.heading { margin: 56px 0 16px; }
+.heading span { color: var(--brand); font-size: 13px; font-weight: 700; }
+.heading h2 { margin: 0; font-size: 28px; }
+
+.steps b { width: 52px; height: 52px; border-radius: 16px; }
+.steps b .icon { width: 26px; height: 26px; }
+.steps small { color: var(--sub); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+.steps li:nth-child(1) { background: linear-gradient(#EEF3FF, #fff 70%); }
+.steps li:nth-child(2) { background: linear-gradient(#FFF3EA, #fff 70%); }
+.steps li:nth-child(3) { background: linear-gradient(#E6F7D2, #fff 70%); }
+.steps li:nth-child(4) { background: linear-gradient(#E4E8F2, #fff 70%); }
+
+/* 종목 색: 점수의 의미 색(초록·주황)과 겹치지 않게 짙게 쓴다 */
+.soccer { --sport: #0B6E69; }
+.baseball { --sport: #3B3F9E; }
+.basketball { --sport: #8A2F6B; }
+.card.sport { padding: 0; overflow: hidden; }
+.sport-head { position: relative; overflow: hidden; display: flex; gap: 10px; align-items: center; padding: 20px; background: var(--sport); color: #fff; }
+.sport-head h3 { color: #fff; margin: 0; font-size: 22px; }
+.sport-head span { margin-left: auto; font-size: 13px; font-weight: 700; z-index: 1; }
+.sport-head .icon { width: 32px; height: 32px; }
+.sport-head::after { content: ""; position: absolute; right: -30px; top: -50px; width: 150px; height: 150px; border: 22px solid rgb(255 255 255 / 10%); border-radius: 50%; }
+.sport .chips { padding: 20px; }
+.pick > .icon { width: 44px; height: 44px; padding: 10px; margin-bottom: 8px; border-radius: 14px; background: var(--sport); color: #fff; }
+
+.trust > .icon { display: block; width: 48px; height: 48px; padding: 11px; margin-bottom: 12px; border-radius: 16px; background: var(--tint); color: var(--brand); }
+.trust strong { display: block; }
+
+.banner { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; margin-top: 56px; padding: 32px; border-radius: 24px; background: var(--ink); color: #D2D9E8; }
+.banner h2 { color: #fff; margin: 0; }
+.banner p { margin: 4px 0 0; }
+
+.greet { background: linear-gradient(135deg, #1A44BD, #3568F0); border: 0; color: #E4EBFF; }
+.greet h1 { color: #fff; margin-top: 0; }
+.greet .week li { color: #fff; }
+.greet .week li::before { background: rgb(255 255 255 / 25%); }
+.greet .week li.on { color: var(--peach); }
+.greet .week li.on::before { background: var(--peach); }
+.quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+.quick a { display: grid; justify-items: center; gap: 6px; padding: 14px 8px; border-radius: 16px; background: var(--sport); color: #fff; font-weight: 700; text-decoration: none; }
+.quick .icon { width: 30px; height: 30px; }
+
+@media (max-width: 720px) {
+  .heading { margin-top: 40px; }
+  .heading h2 { font-size: 21px; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .banner { padding: 24px; margin-top: 40px; }
+}

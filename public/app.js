@@ -1,4 +1,4 @@
-import { html, render, won, icon, sportCards, landing, memberHome } from './ui.js';
+import { html, render, won, icon, poseArt, sportCards, landing, memberHome } from './ui.js';
 
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
@@ -102,7 +102,7 @@ const views = {
     return html`<h1>어떤 기술을 연습할까요?</h1>
       <p class="sub">지금은 연습 기록만 저장합니다. AI 분석을 지원할 예정인 기술입니다.</p>
       <div class="grid">${catalog.skills.filter((s) => s.ai).map((s) => html`
-        <a class="card link-card" href="#/skill/${s.id}"><span class="sub">${catalog.sports.find((x) => x.id === s.sport).name}</span><strong>${s.name}</strong></a>`)}</div>`;
+        <a class="card link-card pick ${s.sport}" href="#/skill/${s.id}">${icon(s.sport)}<span class="sub">${catalog.sports.find((x) => x.id === s.sport).name}</span><strong>${s.name}</strong></a>`)}</div>`;
   },
 
   async report(id) {
@@ -168,7 +168,7 @@ const views = {
         return html`<details class="card" ${wanted && html`open id="wanted"`}>
           <summary>${l.no}. ${l.title} ${done.includes(l.no) && html`<span class="chip good">완료</span>`} ${!open && html`<span class="chip">잠김</span>`}</summary>
           ${open ? html`
-            <div class="placeholder">강의 영상 준비 중</div>
+            <div class="thumb">${poseArt()}<span>강의 영상 준비 중</span></div>
             <ul>${skill.checkpoints.filter((c) => c.lessonNo === l.no).map((c) => html`<li>체크포인트: ${c.label}</li>`)}</ul>
             ${profile && !done.includes(l.no) && html`<button data-action="complete" data-skill="${id}" data-lesson="${l.no}">학습 완료</button>`}
           ` : html`<p>베이직 이상에서 볼 수 있습니다. <a href="#/pricing">요금제 보기</a></p>`}
