@@ -451,21 +451,12 @@ body:has(.landing) { overflow-x: clip; }
 .slide.pricing { min-height: calc(100svh - 120px); padding: 12px 0; scroll-snap-align: none; }
 html:has(.landing) footer { scroll-snap-align: end; padding-top: 12px; }
 .slide.pricing h2 { margin: 0 0 12px; }
-.price-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 1080px; text-align: left; }
-.price-cards .card { margin: 0; padding: 24px; font-size: 16px; line-height: 1.6; }
-.price-cards .head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; }
-.price-cards h3 { margin: 0; }
-.price-cards .head strong { font-size: 22px; }
-.price-cards .for { margin: 8px 0 0; }
-.price-cards .features p { margin: 16px 0 4px; font-size: 14px; }
-.price-cards .features ul { margin: 0; padding-left: 18px; font-size: 15px; }
 .slide.pricing .compare { margin-top: 16px; }
 .slide.pricing > p { margin: 20px 0 0; padding-top: 20px; width: 100%; max-width: 480px; border-top: 1px solid var(--line-strong); }
 .slide.pricing .actions { margin: 10px 0 0; justify-content: center; }
 @media (max-width: 720px) {
   .slide.pricing { min-height: 0; }
   .slide.pricing h2 { font-size: 22px; margin-bottom: 8px; }
-  .price-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .slide.pricing .compare { margin-top: 10px; }
   .slide.pricing > p { margin-top: 12px; padding-top: 12px; font-size: 14px; }
 }
@@ -482,13 +473,6 @@ html:has(.landing) footer { scroll-snap-align: end; padding-top: 12px; }
 
 /* 휴대폰: 여백을 줄여 요금제부터 하단 글까지 한 화면에 넣는다. */
 @media (max-width: 720px) {
-  .price-cards { gap: 6px; }
-  .price-cards .card { padding: 10px 14px; line-height: 1.4; }
-  .price-cards .for { display: none; }
-  .price-cards .head strong { font-size: 18px; }
-  .price-cards .features { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto 1fr; grid-auto-flow: column; column-gap: 8px; }
-  .price-cards .features p { margin: 4px 0 0; font-size: 13px; }
-  .price-cards .features ul { margin: 0; padding-left: 15px; font-size: 13px; }
   .slide.pricing { padding: 4px 0 0; }
   .slide.pricing h2 { margin: 0 0 6px; }
   .slide.pricing .compare { margin-top: 8px; min-height: 40px; }
@@ -503,10 +487,24 @@ html:has(.landing) footer { scroll-snap-align: end; padding-top: 12px; }
 @media (max-width: 720px) {
   .slide.pricing { min-height: calc(100svh - 96px - env(safe-area-inset-bottom)); justify-content: flex-start; padding: 28px 0 0; }
   .slide.pricing h2 { margin: 0 0 10px; }
-  .price-cards { flex: 1 0 auto; gap: 8px; align-content: stretch; }
-  .price-cards .card { display: flex; flex-direction: column; justify-content: center; padding: 10px 16px; }
 
   .slide.pricing .compare { margin-top: 12px; }
   .slide.pricing > p { margin-top: 10px; padding-top: 10px; }
   .slide.pricing .actions { margin-top: 8px; }
+}
+
+/* 요금제 카드: 이름, 금액, 한 줄 설명 */
+.price-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 960px; text-align: left; }
+.price-cards .card { margin: 0; padding: 28px 24px; }
+.price-cards h3 { margin: 0; font-size: 17px; }
+.price-cards .amount { display: block; margin: 6px 0 14px; font-size: 28px; font-weight: 900; color: var(--ink); }
+.price-cards p { margin: 0; font-size: 15px; }
+.slide.pricing .soon { margin: 14px 0 0; padding: 0; border: 0; font-size: 13px; color: var(--sub); }
+.plan details { margin: 4px 0 12px; }
+@media (max-width: 720px) {
+  .price-cards { flex: none; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .price-cards .card { padding: 11px 18px; line-height: 1.45; }
+  .price-cards .amount { margin: 0 0 2px; font-size: 23px; }
+  .slide.pricing .soon { margin-top: 10px; }
+  .slide.pricing { justify-content: center; }
 }

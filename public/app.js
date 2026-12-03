@@ -267,9 +267,11 @@ const views = {
       <div class="grid three">${Object.entries(catalog.plans).map(([id, p]) => html`
         <div class="card plan">
           <h2>${p.name}</h2>
-          <p class="sub">${PLAN_COPY[id].for}</p>
-          <p><strong>월 ${won(p.monthly)}</strong>${catalog.yearly[id] && html`<br><span class="sub">연간 결제 ${won(catalog.yearly[id])} (한 달 ${won(Math.round(catalog.yearly[id] / 12))}꼴)</span>`}</p>
-          ${planFeatures(p)}
+          <p class="price">월 ${won(p.monthly)}</p>
+          ${catalog.yearly[id] && html`<p class="sub">연간 결제 ${won(catalog.yearly[id])} (한 달 ${won(Math.round(catalog.yearly[id] / 12))}꼴)</p>`}
+          <p>${PLAN_COPY[id].for}</p>
+          <details><summary>상세 설명</summary>${planFeatures(p)}</details>
+          ${!me.user && html`<a class="button" href="#/signup">선택하기</a>`}
           ${me.user?.role === 'member' && (me.user.plan === id
             ? html`<button disabled>이용 중 (${me.user.billing === 'yearly' ? '연간' : '월간'})</button>`
             : html`<button data-action="plan" data-plan="${id}" data-billing="monthly">${id === 'free' ? '무료로 바꾸기' : `${p.name} 월간으로`}</button>

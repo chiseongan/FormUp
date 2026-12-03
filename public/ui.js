@@ -81,9 +81,9 @@ export const sportRows = (catalog) => html`${catalog.sports.map((sport) => html`
 
 // 요금제마다 무엇이 다른지. 첫 화면과 요금제 화면이 함께 쓴다.
 export const PLAN_COPY = {
-  free: { for: '어떤 강의인지 먼저 둘러볼 때', more: '요금제 비교하기' },
-  basic: { for: '꾸준히 배울 때', more: '베이직 살펴보기' },
-  pro: { for: 'AI 분석을 자주 쓰고 주간 요약이 필요할 때', more: '프로 살펴보기' },
+  free: { for: '기술마다 1편씩 둘러보고 연습 기록', more: '요금제 비교하기' },
+  basic: { for: '기술마다 6편 목록과 연습 기록', more: '베이직 살펴보기' },
+  pro: { for: '베이직에 최근 7일 주간 요약까지', more: '프로 살펴보기' },
 };
 // 지금 쓸 수 있는 것과 출시 예정인 것을 나눠 적는다.
 export const planFeatures = (p) => html`
@@ -139,11 +139,12 @@ export const landing = (catalog) => {
     <h2>요금제</h2>
     <div class="price-cards">${Object.entries(catalog.plans).map(([id, p]) => html`
       <div class="card">
-        <div class="head"><h3>${p.name}</h3><strong>월 ${won(p.monthly)}</strong></div>
-        <p class="for">${PLAN_COPY[id].for}</p>
-        <div class="features">${planFeatures(p)}</div>
+        <h3>${p.name}</h3>
+        <strong class="amount">월 ${won(p.monthly)}</strong>
+        <p>${PLAN_COPY[id].for}</p>
       </div>`)}
     </div>
+    <p class="soon">강의 영상과 AI 분석은 출시 예정이에요.</p>
     <a class="button secondary compare" href="#/pricing">요금제 비교</a>
     <p>가입은 무료예요. 만 14세 이상이면 누구나 시작할 수 있어요.</p>
     <div class="actions"><a class="button" href="#/signup">회원가입</a><a class="button secondary" href="#/login">로그인</a></div>
