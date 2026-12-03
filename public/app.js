@@ -80,7 +80,7 @@ function drawNav() {
     ${profile && html`<select id="profile-select" aria-label="학습자 선택">
       ${me.profiles.map((p) => html`<option value="${p.id}" ${p.id === profile.id ? 'selected' : ''}>${p.name}</option>`)}
     </select>`}
-    ${!user && html`<a class="button" href="#/login">무료로 시작</a>`}
+    ${!user && html`<a class="button" href="#/signup">무료로 시작</a>`}
     ${user && html`<button class="link" data-action="logout">${user.name} · 로그아웃</button>`}
   `);
 }
@@ -383,26 +383,33 @@ const views = {
   },
 
   login() {
-    return html`
+    return html`<div class="auth">
       ${globalThis.formupApi && html`<p class="notice">데모 코치·클럽 계정: coach.basketball@demo.kr, club@demo.kr (비밀번호 demo1234)</p>`}
-      <div class="auth">
-        <form data-form="login" class="card">
-          <strong>로그인</strong>
-          <label>이메일<input name="email" type="email" required></label>
-          <label>비밀번호<input name="password" type="password" required></label>
-          <button>로그인</button>
-          ${catalog.mail && html`<a href="#/forgot">비밀번호를 잊었나요?</a>`}
-        </form>
-        <form data-form="signup" class="card">
-          <strong>회원가입 (보호자 또는 성인 본인)</strong>
-          <label>이름<input name="name" maxlength="30" required></label>
-          <label>이메일<input name="email" type="email" required></label>
-          <label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" required></label>
-          <label class="check"><input type="checkbox" name="adult" required> 만 19세 이상입니다.</label>
-          <p class="sub"><a href="#/privacy">개인정보처리방침</a>을 확인해 주세요.</p>
-          <button>가입하기</button>
-        </form>
-      </div>`;
+      <form data-form="login" class="card">
+        <h1>로그인</h1>
+        <label>이메일<input name="email" type="email" autocomplete="username" required></label>
+        <label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+        <button>로그인</button>
+        ${catalog.mail && html`<a href="#/forgot">비밀번호를 잊었나요?</a>`}
+      </form>
+      <p>처음이신가요? <a href="#/signup">회원가입</a></p>
+    </div>`;
+  },
+
+  signup() {
+    return html`<div class="auth">
+      <form data-form="signup" class="card">
+        <h1>회원가입</h1>
+        <p class="sub">보호자 또는 성인 본인이 가입합니다.</p>
+        <label>이름<input name="name" maxlength="30" autocomplete="name" required></label>
+        <label>이메일<input name="email" type="email" autocomplete="username" required></label>
+        <label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+        <label class="check"><input type="checkbox" name="adult" required> 만 19세 이상입니다.</label>
+        <p class="sub"><a href="#/privacy">개인정보처리방침</a>을 확인해 주세요.</p>
+        <button>가입하기</button>
+      </form>
+      <p>이미 계정이 있나요? <a href="#/login">로그인</a></p>
+    </div>`;
   },
 
   forgot() {

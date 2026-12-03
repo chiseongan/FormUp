@@ -100,7 +100,7 @@ export const landing = (catalog) => html`
       <h1>보고, 찍고,<br>점수로 성장하는<br>기본기 수업</h1>
       <p>강의에서 배운 체크포인트가 그대로 채점 기준이 됩니다.<br>AI 점수 기능은 준비 중이며, 리포트는 예시 화면입니다.</p>
       <div class="actions">
-        <a class="button" href="#/login">무료로 시작하기</a>
+        <a class="button" href="#/signup">무료로 시작하기</a>
         <button class="secondary" data-action="sample">샘플 리포트 보기</button>
       </div>
       <p><a href="#/login">이미 계정이 있어요 · 로그인</a></p>
@@ -131,7 +131,7 @@ export const landing = (catalog) => html`
 
   <section class="banner">
     <div><h2>오늘 기본기 하나부터</h2><p>기술별 첫 강의는 무료로 볼 수 있습니다.</p></div>
-    <a class="button" href="#/login">무료로 시작하기</a>
+    <a class="button" href="#/signup">무료로 시작하기</a>
   </section>`;
 
 // 한국 날짜(YYYY-MM-DD)
