@@ -191,7 +191,7 @@ const views = {
           <div class="player">${poseArt(skill.id)}<span>강의 영상 준비 중</span></div>
           <h2>${current.no}편. ${current.title}</h2>
           ${!canWatch(current) && html`<div class="notice"><p>이 편은 베이직 요금제부터 볼 수 있어요.</p>
-            <p><a class="button" href="#/skill/${id}/1">무료 1편 먼저 보기</a> <a href="#/pricing">요금제 보기</a></p></div>`}
+            <p><a class="button" href="#/skill/${id}/1">무료 1편 먼저 보기</a> <a class="button secondary" href="#/pricing">요금제 보기</a></p></div>`}
           <div class="chips">${points(current.no).map((c) => html`<span class="chip">${c.label}</span>`)}</div>
           ${profile && current.video && canWatch(current) && (done.includes(current.no) ? html`<p><span class="chip good">다 봤어요</span></p>`
             : html`<p><button class="secondary" data-action="complete" data-skill="${id}" data-lesson="${current.no}">다 봤어요</button></p>`)}

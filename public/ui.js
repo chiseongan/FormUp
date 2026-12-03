@@ -112,7 +112,7 @@ export const landing = (catalog) => html`
     <div>
       <h1>축구, 야구, 농구 기본기를<br>동작 하나씩 익혀요</h1>
       <p>기술마다 확인할 동작을 정해 두고, 그 동작을 설명하는 강의로 이어 드려요.</p>
-      <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a href="#/login">로그인</a></div>
+      <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a class="button secondary" href="#/login">로그인</a></div>
       <p class="sub">시험 버전이에요. 강의 영상과 AI 분석은 아직 준비 중이에요.</p>
     </div>
     <div>${example(catalog)}</div>
@@ -194,7 +194,7 @@ export function memberHome({ catalog, profile, dash, summary }) {
       ${poseArt(first.id)}
       <h2>${first.name}</h2>
       <a class="button wide" href="#/shoot/${first.id}">첫 연습 하기</a>
-      <p><a href="#/skill/${first.id}">강의 먼저 보기</a></p>
+      <a class="button secondary wide" href="#/skill/${first.id}">강의 먼저 보기</a>
     </div></div>`;
   const since = dash.submissions.map((s) => s.day).sort()[0];
 

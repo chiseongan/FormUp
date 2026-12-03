@@ -429,3 +429,12 @@ body.reading main { max-width: none; padding: 0; }
 .toc { margin: 24px 0; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; }
 .toc ol { margin: 0; padding-left: 20px; }
 .toc button.link { min-height: 36px; color: var(--brand); }
+
+/* 따로 서 있는 링크는 밑줄 없이 보여 준다. 문장 속 링크의 밑줄은 남긴다. */
+.hero .button.secondary { background: transparent; border-color: rgb(255 255 255 / 60%); color: #fff; }
+.hero .button.secondary:hover { background: rgb(255 255 255 / 15%); }
+.today .button + .button { margin-top: 10px; }
+footer a { color: inherit; text-decoration: none; }
+footer a.strong { font-weight: 700; }
+footer a:hover { color: var(--brand); text-decoration: underline; }
+.auth > p a, .auth form > a, .row > a, a[href="#/my"], .column > p > a:only-child { font-weight: 700; text-decoration: none; }

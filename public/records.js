@@ -240,7 +240,7 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
                 <label>비밀번호 확인<input name="password" type="password" autocomplete="current-password" required></label>
                 <button class="danger">프로필 삭제</button></form></details>
           </div>`)}
-          <p><a href="#/privacy">개인정보처리방침</a></p></section>
+          <p><a class="button secondary" href="#/privacy">개인정보처리방침 보기</a></p></section>
 
         <section class="card" id="my-security"><h2>계정 보안</h2>
           <p>${me.user.name}<br><span class="sub">${me.user.email}</span></p>
