@@ -38,7 +38,28 @@ $env:DATABASE_URL = gcloud.cmd secrets versions access latest --secret=formup-db
 npm.cmd run staff:create
 ```
 
-끝나면 터미널을 닫아 접속 문자열을 지웁니다. 비밀번호 재설정과 계정 삭제 명령은 아직 없습니다.
+끝나면 터미널을 닫아 접속 문자열을 지웁니다. 계정 삭제 명령은 아직 없습니다.
+
+## 이메일 인증과 비밀번호 재설정
+
+메일 설정이 없으면 두 기능은 화면에 나타나지 않습니다. 설정하면 인증하지 않은 회원은 코치 리뷰 신청과 클럽 참여를 할 수 없습니다.
+개발 환경에서 설정이 없으면 메일 내용을 터미널에 출력합니다.
+
+| 환경 변수 | 내용 |
+| --- | --- |
+| `BREVO_API_KEY` 또는 `RESEND_API_KEY` | 메일 업체의 API 키. Secret Manager 에 둡니다. |
+| `MAIL_FROM` | 업체에서 확인받은 보내는 주소 |
+| `APP_URL` | 메일 링크에 쓸 서비스 주소 |
+
+- Resend 는 직접 소유한 도메인을 확인해야 다른 사람에게 보낼 수 있습니다. 도메인이 없으면 Brevo 의 발신 주소 확인을 씁니다(스팸함으로 갈 수 있음).
+- 재설정 링크는 30분, 인증 링크는 24시간 유효하며 한 번만 쓸 수 있습니다. 서비스 전체 발송은 하루 200통까지입니다.
+
+```powershell
+npm.cmd run db:migrate   # 004_email.sql
+# 콘솔의 Secret Manager 에서 formup-mail-key 를 만들고 API 키를 넣은 뒤
+gcloud.cmd secrets add-iam-policy-binding formup-mail-key --member="serviceAccount:982138836276-compute@developer.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"
+gcloud.cmd run deploy formup --source . --region asia-northeast3 --update-secrets=BREVO_API_KEY=formup-mail-key:latest --update-env-vars="MAIL_FROM=보내는주소,APP_URL=https://formup-982138836276.asia-northeast3.run.app"
+```
 
 ## 영상 저장
 

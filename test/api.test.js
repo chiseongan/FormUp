@@ -5,6 +5,7 @@ import { createMemoryStore } from '../lib/store-memory.js';
 import { openEmbedded, sslOptions } from '../lib/store-pg.js';
 import { seedDemo } from '../lib/seed.js';
 import { createStaff } from '../lib/staff.js';
+import { createMailer } from '../lib/mailer.js';
 import { SKILLS } from '../lib/catalog.js';
 import { memoryStorage, gcsStorage } from '../lib/video-storage.js';
 import { createConverter, convertArgs } from '../lib/transcode.js';
@@ -138,6 +139,103 @@ scenario('비밀번호를 바꾸면 다른 기기는 로그아웃되고 새 비�
   await laptop('/login', { ...login, password: 'password2' });
 });
 
+// 보낸 메일을 모아 두는 가짜 발송기
+const outbox = () => {
+  const sent = [];
+  return {
+    sent,
+    mail: { appUrl: 'https://formup.test', async send(m) { sent.push(m); } },
+    token: (kind) => new RegExp(`https://formup\\.test/#/${kind}/([\\w-]+)`).exec(sent.at(-1).text)[1],
+  };
+};
+
+for (const [kind, open] of Object.entries(STORES)) {
+  test(`[${kind}] 이메일 인증과 비밀번호 재설정`, async (t) => {
+    const { sent, mail, token } = outbox();
+    const { client } = await setup(t, await open(), { mail });
+    const parent = client();
+    const login = { email: 'p@test.kr', password: 'password1' };
+    await parent('/signup', { ...login, name: '보호자', adult: true });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, login.email);
+    const first = token('verify');
+
+    // 인증 전에는 리뷰 신청과 클럽 참여를 할 수 없다
+    const { profile } = await parent('/profiles', { name: '아이', birthDate: '2016-03-01', guardianConsent: true });
+    const { submission } = await parent('/submissions', { profileId: profile.id, skillId: 'basketball.jump_shot', reps: 5 });
+    await parent('/reviews', { submissionId: submission.id }, 403);
+    await parent('/teams/join', { profileId: profile.id, code: 'ABC123', shareConsent: true }, 403);
+
+    // 다시 받으면 이전 링크는 쓸 수 없다
+    await parent('/email/send-verification', {});
+    await client()('/email/verify', { token: first }, 400);
+    await client()('/password/reset', { token: token('verify'), newPassword: 'password2' }, 400); // 용도가 다른 토큰
+    await client()('/email/verify', { token: token('verify') });
+    assert.equal((await parent('/me')).user.emailVerified, true);
+    await parent('/reviews', { submissionId: submission.id });
+
+    // 없는 주소에도 같은 답을 하고 메일은 보내지 않는다
+    const stranger = client();
+    const before = sent.length;
+    assert.deepEqual(await stranger('/password/forgot', { email: 'none@test.kr' }), { ok: true });
+    assert.equal(sent.length, before);
+    assert.deepEqual(await stranger('/password/forgot', { email: 'P@test.kr' }), { ok: true });
+    const reset = token('reset');
+    await stranger('/password/reset', { token: reset, newPassword: 'short' }, 400);
+    await stranger('/password/reset', { token: reset, newPassword: 'password2' });
+    await stranger('/password/reset', { token: reset, newPassword: 'password3' }, 400); // 한 번만
+    assert.equal((await parent('/me')).user, null); // 기존 로그인은 끊긴다
+    await stranger('/login', login, 401);
+    await stranger('/login', { ...login, password: 'password2' });
+
+    // 같은 주소로 반복 요청하면 제한된다
+    await stranger('/password/forgot', { email: login.email });
+    await stranger('/password/forgot', { email: login.email });
+    await stranger('/password/forgot', { email: login.email }, 429);
+  });
+}
+
+scenario('메일 설정이 없으면 재설정을 끄고, 인증 없이도 쓸 수 있다', async ({ client }) => {
+  const c = client();
+  assert.equal((await c('/catalog')).mail, false);
+  await c('/password/forgot', { email: 'p@test.kr' }, 503);
+});
+
+scenario('연습 기록 삭제는 본인 것만, 코치 리뷰도 함께 사라진다', async ({ client }) => {
+  const parent = client();
+  await parent('/signup', { email: 'p@test.kr', password: 'password1', name: '보호자', adult: true });
+  const { profile } = await parent('/profiles', { name: '아이', birthDate: '2016-03-01', guardianConsent: true });
+  const { submission } = await parent('/submissions', { profileId: profile.id, skillId: 'basketball.jump_shot', reps: 5 });
+  await parent('/reviews', { submissionId: submission.id });
+  const other = client();
+  await other('/signup', { email: 'o@test.kr', password: 'password1', name: '타인', adult: true });
+  await other(`/submissions/${submission.id}/delete`, {}, 404);
+  await parent(`/submissions/${submission.id}/delete`, {});
+  await parent(`/submissions/${submission.id}/delete`, {}, 404);
+  assert.equal((await parent(`/profiles/${profile.id}/dashboard`)).submissions.length, 0);
+  const coach = client();
+  await coach('/login', { email: 'coach.basketball@demo.kr', password: 'demo1234' });
+  assert.equal((await coach('/coach/reviews')).reviews.length, 0);
+});
+
+test('메일 발송 설정: 업체별 요청 형식, 설정이 모자라면 시작하지 않는다', async () => {
+  assert.equal(createMailer({}), null);
+  assert.throws(() => createMailer({ RESEND_API_KEY: 'k' }), /MAIL_FROM/);
+  const calls = [];
+  const request = async (url, options) => { calls.push([url, options]); return { ok: calls.length < 3, status: 401 }; };
+  const base = { MAIL_FROM: 'no-reply@formup.test', APP_URL: 'https://formup.test/' };
+  const message = { to: 'a@test.kr', subject: '제목', text: '본문' };
+  const resend = createMailer({ ...base, RESEND_API_KEY: 'k1\n' }, request);
+  assert.equal(resend.appUrl, 'https://formup.test');
+  await resend.send(message);
+  await createMailer({ ...base, BREVO_API_KEY: 'k2' }, request).send(message);
+  assert.equal(calls[0][1].headers.Authorization, 'Bearer k1');
+  assert.deepEqual(JSON.parse(calls[0][1].body).to, ['a@test.kr']);
+  assert.equal(calls[1][1].headers['api-key'], 'k2');
+  assert.deepEqual(JSON.parse(calls[1][1].body).to, [{ email: 'a@test.kr' }]);
+  await assert.rejects(resend.send(message), /401/);
+});
+
 scenario('계정 삭제는 본인 데이터만 모두 지운다', async ({ client }) => {
   const join = async (email) => {
     const c = client();
@@ -256,7 +354,7 @@ test('production 에서는 Secure 쿠키를 쓰고, 프록시가 알려 준 IP�
 
 test('마이그레이션: 처음 만든 DB도 이어서 올리고, 다시 실행하면 바꾸지 않는다', async () => {
   const store = await openEmbedded();
-  assert.deepEqual(await store.migrate(), ['001_init.sql', '002_rate_limits.sql', '003_videos.sql']);
+  assert.deepEqual(await store.migrate(), ['001_init.sql', '002_rate_limits.sql', '003_videos.sql', '004_email.sql']);
   assert.deepEqual(await store.migrate(), []);
   await store.close();
 });

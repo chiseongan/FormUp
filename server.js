@@ -10,6 +10,7 @@ import { createConverter, MAX_SECONDS } from './lib/transcode.js';
 import os from 'node:os';
 import { openPostgres, openEmbedded } from './lib/store-pg.js';
 import { seedDemo, removeDemo } from './lib/seed.js';
+import { createMailer, consoleMailer } from './lib/mailer.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -76,9 +77,9 @@ async function readBody(req) {
 
 // production: HTTPS 를 처리하는 프록시(Cloud Run 등) 뒤에서 실행한다.
 // 프록시 없이 직접 노출하면 X-Forwarded-For 를 속일 수 있으므로 켜지 않는다.
-export function createServer(store, { production = false, storage = null, convert = null } = {}) {
+export function createServer(store, { production = false, storage = null, convert = null, mail = null } = {}) {
   const videos = storage && createVideoService(store, storage, convert);
-  const api = createApi(store, { video: storage && {
+  const api = createApi(store, { mail, video: storage && {
     maxBytes: VIDEO.maxBytes, days: VIDEO.days, types: VIDEO.types, converted: Boolean(convert), maxSeconds: MAX_SECONDS,
   } });
   let uploading = 0;
@@ -207,7 +208,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       : folderStorage(process.env.FORMUP_VIDEO_DIR || path.join(os.homedir(), '.formup', 'videos'));
   // 변환할 수 없으면 배포 서버에서는 업로드를 끈다. 개발 환경에서는 원본을 저장한다.
   if (!convert) console.warn('ffmpeg 가 없어 영상을 변환하지 않습니다.');
-  createServer(store, { production, convert, storage: production && !convert ? null : storage }).listen(port, host, () => console.log(`FormUp: http://localhost:${port}`));
+  // 메일 설정이 없으면 개발 환경에서는 터미널에 출력하고, 배포 서버에서는 기능을 끈다.
+  const mail = createMailer() ?? (production || process.env.DATABASE_URL ? null : consoleMailer(`http://localhost:${port}`));
+  createServer(store, { production, convert, mail, storage: production && !convert ? null : storage }).listen(port, host, () => console.log(`FormUp: http://localhost:${port}`));
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, async () => { await store.close(); process.exit(0); });
   }

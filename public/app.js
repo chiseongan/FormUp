@@ -130,6 +130,7 @@ const views = {
         <p>강의를 다시 보고, 이 부분을 신경 쓰며 연습해 보세요.</p>
         <a href="#/skill/${s.skillId}/${next.lessonNo}">강의 ${next.lessonNo}편 다시 보기</a></div>`}
       <div class="actions">
+        <button class="link" data-action="deleteRecord" data-id="${s.id}">이 기록 삭제</button>
         ${!s.review ? html`<button class="secondary" data-action="review" data-id="${s.id}">코치 리뷰 ${won(catalog.review.price)} (모의 결제)</button>`
           : s.review.comment ? html`<p class="card"><strong>${s.review.coachName}</strong>: ${s.review.comment}</p>`
           : html`<span class="badge">코치 리뷰 대기 중 (${catalog.review.hours}시간 안)</span>`}
@@ -317,6 +318,8 @@ const views = {
       </table></div>
       <p>영상은 코치 리뷰를 신청하고 따로 동의해 올린 것만 서버(Google Cloud 서울 리전)에 저장합니다. 올린 영상은 압축한 사본만 저장하며, 이때 소리와 촬영 위치 같은 부가 정보는 지우고 원본은 보관하지 않습니다. 자세 데이터와 결제 정보는 수집하지 않습니다.</p>
 
+      ${catalog.mail && html`<p>이메일 인증과 비밀번호 재설정 메일을 보내기 위해 이메일 주소를 메일 발송 업체(국외 사업자)에 전달합니다.</p>`}
+
       <h2>2. 만 14세 미만 아동</h2>
       <p>법정대리인이 가입해 동의해야 프로필을 만들 수 있습니다.</p>
 
@@ -354,6 +357,7 @@ const views = {
           <label>이메일<input name="email" type="email" required></label>
           <label>비밀번호<input name="password" type="password" required></label>
           <button>로그인</button>
+          ${catalog.mail && html`<a href="#/forgot">비밀번호를 잊었나요?</a>`}
         </form>
         <form data-form="signup" class="card">
           <strong>회원가입 (보호자 또는 성인 본인)</strong>
@@ -365,6 +369,27 @@ const views = {
           <button>가입하기</button>
         </form>
       </div>`;
+  },
+
+  forgot() {
+    if (!catalog.mail) return html`<p>이 환경에서는 비밀번호를 재설정할 수 없습니다.</p>`;
+    return html`<div class="column"><h1>비밀번호 재설정</h1>
+      <p class="sub">가입한 이메일을 입력하면 재설정 링크를 보냅니다.</p>
+      <form data-form="forgot"><label>이메일<input name="email" type="email" required></label><button>재설정 메일 받기</button></form></div>`;
+  },
+
+  reset(token) {
+    return html`<div class="column"><h1>새 비밀번호 정하기</h1>
+      <form data-form="reset" data-token="${token}">
+        <label>새 비밀번호 (8자 이상)<input name="newPassword" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></label>
+        <button>비밀번호 저장</button>
+      </form></div>`;
+  },
+
+  verify(token) {
+    return html`<div class="column"><h1>이메일 인증</h1>
+      <p>본인이 가입한 것이 맞을 때만 눌러 주세요.</p>
+      <button data-action="verifyEmail" data-token="${token}">이메일 인증하기</button></div>`;
   },
 
   async coach() {
@@ -411,7 +436,11 @@ async function route() {
     drawNav();
     const content = await view(...args);
     if (current !== renderCount) return;
-    $app.innerHTML = render(content);
+    // 인증하지 않은 회원에게는 안내를 함께 보여 준다.
+    const unverified = catalog.mail && me.user?.role === 'member' && !me.user.emailVerified
+      && ['', 'my', 'report', 'account'].includes(name);
+    $app.innerHTML = render([unverified && html`<div class="notice">이메일 인증 전에는 코치 리뷰 신청과 클럽 참여를 할 수 없습니다. 받은 메일함을 확인해 주세요.
+      <button class="secondary" data-action="sendVerification">인증 메일 다시 받기</button></div>`, content]);
     // 다른 화면으로 옮기면 맨 위(또는 다시 볼 강의)부터 보여 준다.
     if (shown !== location.hash) {
       shown = location.hash;
@@ -442,6 +471,16 @@ const forms = {
     await api('/account/password', data);
     form.reset();
     notify('비밀번호를 바꿨습니다.');
+  },
+  async forgot(data, form) {
+    await api('/password/forgot', data);
+    form.reset();
+    notify('가입한 주소라면 재설정 메일을 보냈습니다. 메일함을 확인해 주세요.');
+  },
+  async reset(data, form) {
+    await api('/password/reset', { ...data, token: form.dataset.token });
+    notify('비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요.');
+    go('#/login');
   },
   async deleteAccount(data) {
     await api('/account/delete', { password: data.password });
@@ -500,6 +539,21 @@ const forms = {
 };
 
 const actions = {
+  async verifyEmail({ token }) {
+    await api('/email/verify', { token });
+    notify('이메일을 인증했습니다.');
+    go('#/');
+  },
+  async sendVerification() {
+    await api('/email/send-verification', {});
+    notify('인증 메일을 보냈습니다.');
+  },
+  async deleteRecord({ id }) {
+    if (!confirm('이 연습 기록을 삭제할까요? 신청한 코치 리뷰와 올린 영상도 함께 지워지며 되돌릴 수 없습니다.')) return route();
+    await api(`/submissions/${id}/delete`, {});
+    notify('기록을 삭제했습니다.');
+    go('#/my');
+  },
   sample() {
     document.getElementById('sample').scrollIntoView({ behavior: 'smooth' });
     document.querySelector('[data-action=sample]').disabled = false;
