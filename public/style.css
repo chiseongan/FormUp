@@ -378,3 +378,14 @@ button[aria-pressed=true].secondary { background: var(--tint); border-color: var
 .inline button { flex: none; }
 .log .memo { max-width: 220px; color: var(--sub); }
 @media (max-width: 720px) { #account .member-logout { display: none; } }
+
+/* 불러오는 동안 보여 주는 틀 */
+.skeleton { display: grid; gap: 16px; }
+.bone { border-radius: 16px; background: #E6EAF2 linear-gradient(90deg, transparent, rgb(255 255 255 / 75%), transparent) -200px 0 / 200px 100% no-repeat; animation: shimmer 1.2s infinite linear; }
+.bone.title { width: min(60%, 280px); height: 32px; }
+.bone.line { width: min(40%, 180px); height: 16px; }
+.bone.box { height: 220px; border-radius: 20px; }
+.bone.wide { height: 160px; border-radius: 20px; }
+.bones { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+@keyframes shimmer { to { background-position: calc(100vw + 200px) 0; } }
+@media (prefers-reduced-motion: reduce) { .bone { animation: none; } }

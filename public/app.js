@@ -415,12 +415,23 @@ const views = {
   },
 };
 
+// 첫 접속용 틀(index.html)을 화면을 옮길 때에도 쓴다.
+const skeleton = $app.innerHTML;
+const failed = '<p>화면을 불러오지 못했습니다. <button class="secondary" data-action="retry">다시 시도</button></p>';
+
 let renderCount = 0;
 let shown = '';
 async function route() {
   const current = ++renderCount;
   const [, name = '', ...args] = location.hash.split('/');
   const view = Object.hasOwn(views, name) ? views[name] : views.home;
+  // 다른 화면으로 옮길 때 오래 걸리면 틀을 보여 준다. 빨리 끝나면 깜빡이지 않게 그대로 둔다.
+  const moving = shown !== location.hash && !(name === 'my' && shown.startsWith('#/my'));
+  const waiting = moving && setTimeout(() => {
+    if (current !== renderCount) return;
+    $app.innerHTML = skeleton;
+    window.scrollTo(0, 0);
+  }, 150);
   try {
     // 다른 기기에서 바뀐 내용도 보이도록 1분이 지나면 다시 받는다.
     if (Date.now() - meAt > 60_000) {
@@ -446,6 +457,10 @@ async function route() {
     shown = location.hash;
   } catch (err) {
     notify(err.message);
+    // 틀만 남지 않게 다시 시도할 방법을 보여 준다.
+    if (current === renderCount && $app.querySelector('.skeleton')) $app.innerHTML = failed;
+  } finally {
+    clearTimeout(waiting);
   }
 }
 
@@ -535,6 +550,9 @@ const forms = {
 };
 
 const actions = {
+  retry() {
+    return catalog ? route() : location.reload();
+  },
   goal({ id, value }) {
     setGoal(id, Number(value));
     return route();
@@ -674,5 +692,9 @@ window.addEventListener('beforeinstallprompt', (e) => {
   if (me) drawNav();
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
-catalog = await api('/catalog');
-route();
+try {
+  catalog = await api('/catalog');
+  route();
+} catch {
+  $app.innerHTML = failed;
+}
