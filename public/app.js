@@ -1,3 +1,5 @@
+import { html, render, won, icon, sportCards, landing, memberHome } from './ui.js';
+
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
 const $account = document.getElementById('account');
@@ -6,17 +8,6 @@ const $message = document.getElementById('message');
 let catalog;
 let me;
 
-// 모든 값은 이 태그 함수를 거치며 이스케이프된다.
-class Html { constructor(s) { this.s = s; } toString() { return this.s; } }
-const escape = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const render = (v) => {
-  if (Array.isArray(v)) return v.map(render).join('');
-  if (v instanceof Html) return v.s;
-  return v === null || v === undefined || v === false ? '' : escape(v);
-};
-const html = (strings, ...values) => new Html(strings.reduce((out, s, i) => out + render(values[i - 1]) + s));
-
-const won = (n) => `${n.toLocaleString('ko-KR')}원`;
 const skillById = (id) => catalog.skills.find((s) => s.id === id);
 const day = (iso) => new Date(iso).toLocaleDateString('ko-KR');
 const videoPlayer = (submissionId) => html`<video controls playsinline preload="metadata" src="/api/submissions/${submissionId}/video"></video>`;
@@ -70,43 +61,83 @@ function drawNav() {
   const { user } = me;
   const profile = user?.role === 'member' ? currentProfile() : null;
   const here = location.hash.split('/')[1] ?? '';
-  const link = (name, icon, label) => html`<a href="#/${name}" ${here === name ? html`aria-current="page"` : ''}><span aria-hidden="true">${icon}</span>${label}</a>`;
+  const link = (name, symbol, label, extra) => html`<a class="${extra}" href="#/${name}" ${here === name ? html`aria-current="page"` : ''}>${icon(symbol)}<span>${label}</span></a>`;
+  const member = user?.role === 'member';
   $nav.innerHTML = render(html`
-    ${link('', '🎬', '강의')}
-    ${user?.role === 'member' && link('my', '📈', '내 학습')}
-    ${user?.role === 'coach' && link('coach', '📝', '리뷰 관리')}
-    ${user?.role === 'club' && link('club', '👥', '클럽')}
-    ${link('pricing', '💳', '요금제')}
-    ${!user && link('login', '👤', '로그인')}
+    ${link('', 'home', '홈')}
+    ${link('lessons', 'play', '강의')}
+    ${member && link('record', 'camera', '연습', 'center')}
+    ${member && link('my', 'chart', '기록')}
+    ${member && link('account', 'user', '마이')}
+    ${user?.role === 'coach' && link('coach', 'pen', '리뷰 관리')}
+    ${user?.role === 'club' && link('club', 'team', '클럽')}
+    ${!member && link('pricing', 'card', '요금제')}
+    ${!user && link('login', 'user', '로그인')}
   `);
   $account.innerHTML = render(html`
     ${installPrompt && html`<button data-action="install">앱 설치</button>`}
     ${profile && html`<select id="profile-select" aria-label="학습자 선택">
       ${me.profiles.map((p) => html`<option value="${p.id}" ${p.id === profile.id ? 'selected' : ''}>${p.name}</option>`)}
     </select>`}
-    ${user?.role === 'member' && html`<a href="#/account">계정 관리</a>`}
+    ${!user && html`<a class="button" href="#/login">무료로 시작</a>`}
     ${user && html`<button class="link" data-action="logout">${user.name} · 로그아웃</button>`}
   `);
 }
 
 const views = {
-  home() {
-    return html`
-      <h1>보고 → 따라 하고 → 채점받고 → 다시 연습</h1>
-      <p class="sub">축구·야구·농구 기본기. 강의에서 배운 체크포인트가 그대로 채점 기준이 됩니다.</p>
-      ${catalog.sports.map((sport) => html`
-        <h2>${sport.icon} ${sport.name}</h2>
-        <div class="grid">
-          ${catalog.skills.filter((s) => s.sport === sport.id).map((s) => html`
-            <a class="card" href="#/skill/${s.id}">
-              <strong>${s.name}</strong>
-              <div class="sub">강의 ${s.lessons.length}편</div>
-              ${s.ai && html`<span class="badge">AI 분석 예정</span>`}
-            </a>`)}
-        </div>`)}`;
+  async home() {
+    if (me.user?.role !== 'member') return landing(catalog);
+    const profile = currentProfile();
+    if (!profile) return html`<div class="column"><h1>학습자 프로필부터 만들어요</h1><a class="button wide" href="#/my">프로필 만들기</a></div>`;
+    const dash = await api(`/profiles/${profile.id}/dashboard`);
+    return memberHome({ catalog, usage: me.usage, profile, dash });
   },
 
-  async skill(id) {
+  lessons() {
+    return html`<h1>종목별 기본기 ${catalog.skills.length}개</h1>${sportCards(catalog)}`;
+  },
+
+  record() {
+    if (me.user?.role !== 'member') return views.login();
+    return html`<h1>어떤 기술을 연습할까요?</h1>
+      <p class="sub">지금은 연습 기록만 저장합니다. AI 분석을 지원할 예정인 기술입니다.</p>
+      <div class="grid">${catalog.skills.filter((s) => s.ai).map((s) => html`
+        <a class="card link-card" href="#/skill/${s.id}"><span class="sub">${catalog.sports.find((x) => x.id === s.sport).name}</span><strong>${s.name}</strong></a>`)}</div>`;
+  },
+
+  async report(id) {
+    if (me.user?.role !== 'member') return views.login();
+    const profile = currentProfile();
+    const dash = profile && await api(`/profiles/${profile.id}/dashboard`);
+    const s = dash?.submissions.find((x) => x.id === id);
+    if (!s) return html`<p>연습 기록을 찾을 수 없습니다. <a href="#/my">기록 목록</a></p>`;
+    // 점수가 없으므로 첫 체크포인트를 다음에 확인할 것으로 안내한다.
+    const next = s.analysis.checkpoints[0];
+    return html`<div class="column">
+      <p><a href="#/my">‹ 기록 목록</a></p>
+      <h1>분석 리포트</h1>
+      <p class="sub">${s.skillName} · ${s.day} · ${s.reps}회</p>
+      <div class="card hero-card">
+        <div class="row start"><div class="ring empty">–</div><div><strong>점수 분석 준비 중</strong><p class="sub">AI 채점이 도입되기 전에는 점수가 나오지 않습니다.</p></div></div>
+        ${s.memo && html`<p>메모: ${s.memo}</p>`}
+      </div>
+      ${videoBlock(s)}
+      <h2>체크포인트</h2>
+      <div class="tiles">${s.analysis.checkpoints.map((c) => html`
+        <a class="card link-card" href="#/skill/${s.skillId}/${c.lessonNo}"><strong>${c.label}</strong><span class="sub">${c.score ?? '분석 준비 중'}</span><span>강의 ${c.lessonNo}편</span></a>`)}</div>
+      ${next && html`<div class="next"><strong>다음 도전 · ${next.label}</strong>
+        <p>강의를 다시 보고, 이 부분을 신경 쓰며 연습해 보세요.</p>
+        <a href="#/skill/${s.skillId}/${next.lessonNo}">강의 ${next.lessonNo}편 다시 보기</a></div>`}
+      <div class="actions">
+        ${!s.review ? html`<button class="secondary" data-action="review" data-id="${s.id}">코치 리뷰 ${won(catalog.review.price)} (모의 결제)</button>`
+          : s.review.comment ? html`<p class="card"><strong>${s.review.coachName}</strong>: ${s.review.comment}</p>`
+          : html`<span class="badge">코치 리뷰 대기 중 (${catalog.review.hours}시간 안)</span>`}
+        <a class="button" href="#/skill/${s.skillId}">다시 도전하기</a>
+      </div>
+    </div>`;
+  },
+
+  async skill(id, lesson) {
     const skill = skillById(id);
     if (!skill) return html`<p>기술을 찾을 수 없습니다.</p>`;
     const profile = me.user?.role === 'member' ? currentProfile() : null;
@@ -133,10 +164,11 @@ const views = {
       <h2>1. 보고 배우기</h2>
       ${skill.lessons.map((l) => {
         const open = l.no === 1 || allLessons;
-        return html`<details class="card">
-          <summary>${l.no}. ${l.title} ${done.includes(l.no) ? '✅' : ''} ${!open && '🔒'}</summary>
+        const wanted = String(l.no) === lesson;
+        return html`<details class="card" ${wanted && html`open id="wanted"`}>
+          <summary>${l.no}. ${l.title} ${done.includes(l.no) && html`<span class="chip good">완료</span>`} ${!open && html`<span class="chip">잠김</span>`}</summary>
           ${open ? html`
-            <div class="placeholder">▶ 강의 영상 준비 중</div>
+            <div class="placeholder">강의 영상 준비 중</div>
             <ul>${skill.checkpoints.filter((c) => c.lessonNo === l.no).map((c) => html`<li>체크포인트: ${c.label}</li>`)}</ul>
             ${profile && !done.includes(l.no) && html`<button data-action="complete" data-skill="${id}" data-lesson="${l.no}">학습 완료</button>`}
           ` : html`<p>베이직 이상에서 볼 수 있습니다. <a href="#/pricing">요금제 보기</a></p>`}
@@ -173,7 +205,7 @@ const views = {
 
       <h2>주간 리포트</h2>
       ${dash.weekly
-        ? html`<div class="card">최근 7일: 강의 ${dash.weekly.lessons}편 · 연습 ${dash.weekly.practices}회 · 반복 ${dash.weekly.reps}번</div>`
+        ? html`<div class="card">최근 7일 동안 강의 ${dash.weekly.lessons}편을 보고, ${dash.weekly.practices}번 연습하며 ${dash.weekly.reps}회 반복했어요. 점수 변화는 AI 분석 도입 후 알려 드립니다.</div>`
         : html`<p>주간 리포트는 <a href="#/pricing">프로 요금제</a>에서 제공합니다.</p>`}
       <div class="placeholder">성장 그래프와 영상 비교는 AI 분석 도입 후 제공됩니다.</div>
 
@@ -186,24 +218,17 @@ const views = {
 
       <h2>클럽</h2>
       ${profile.team ? html`<p>소속: <strong>${profile.team}</strong></p>
-        ${dash.assignments.map((a) => html`<div class="card">과제: <a href="#/skill/${a.skillId}">${a.skillName}</a> ${a.submitted ? '✅ 제출' : '· 미제출'}</div>`)}`
+        ${dash.assignments.map((a) => html`<div class="card">과제: <a href="#/skill/${a.skillId}">${a.skillName}</a> <span class="chip ${a.submitted && 'good'}">${a.submitted ? '제출함' : '미제출'}</span></div>`)}`
         : html`<form data-form="join">
           <label>초대 코드<input name="code" required maxlength="6"></label>
           <label class="check"><input type="checkbox" name="shareConsent"> 클럽 코치에게 이름·나이·진도를 공유하는 데 동의합니다.</label>
           <button>팀 참여</button></form>`}
 
       <h2>연습 기록</h2>
-      ${dash.submissions.length ? dash.submissions.map((s) => html`<div class="card">
-        <strong>${s.skillName}</strong> <span class="sub">${s.day} · ${s.reps}회</span>
-        ${s.memo && html`<p>${s.memo}</p>`}
-        <div class="table-wrap"><table><tr><th>체크포인트</th><th>점수</th><th>다시 보기</th></tr>
-          ${s.analysis.checkpoints.map((c) => html`<tr><td>${c.label}</td><td>${c.score ?? '분석 준비 중'}</td><td><a href="#/skill/${s.skillId}">강의 ${c.lessonNo}편</a></td></tr>`)}
-        </table></div>
-        <p>${!s.review ? html`<button data-action="review" data-id="${s.id}">코치 리뷰 신청 (${won(catalog.review.price)}, 모의 결제)</button>`
-          : s.review.comment ? html`<strong>${s.review.coachName}</strong>: ${s.review.comment}`
-          : html`<span class="badge">코치 리뷰 대기 중 (${catalog.review.hours}시간 안)</span>`}</p>
-        ${videoBlock(s)}
-      </div>`) : html`<p class="sub">연습 기록이 없습니다.</p>`}
+      ${dash.submissions.length ? dash.submissions.map((s) => html`<a class="card link-card" href="#/report/${s.id}">
+        <strong>${s.skillName}</strong><span class="sub">${s.day} · ${s.reps}회</span>
+        <span>${s.review?.comment ? '코치 코멘트 도착' : s.review ? '코치 리뷰 대기 중' : '리포트 보기'}</span>
+      </a>`) : html`<p class="sub">연습 기록이 없습니다.</p>`}
 
       ${me.profiles.length < limit && html`<h2>프로필 추가</h2>${profileForm}`}`;
   },
@@ -218,9 +243,9 @@ const views = {
     return html`
       <h1>요금제</h1>
       <p class="notice">시험 버전입니다. 요금제를 바꿔도 실제 결제는 일어나지 않습니다.</p>
-      <div class="grid">${Object.entries(catalog.plans).map(([id, p]) => html`
-        <div class="card">
-          <h2>${p.name}</h2>
+      <div class="grid three">${Object.entries(catalog.plans).map(([id, p]) => html`
+        <div class="card plan ${id === 'pro' && 'featured'}">
+          <h2>${p.name} ${id === 'pro' && html`<span class="badge">추천</span>`}</h2>
           <p><strong>월 ${won(p.monthly)}</strong>${catalog.yearly[id] && html`<br><span class="sub">연 ${won(catalog.yearly[id])} (2개월 할인)</span>`}</p>
           <ul>${features(p).map((f) => html`<li>${f}</li>`)}</ul>
           ${me.user?.role === 'member' && (me.user.plan === id
@@ -237,7 +262,7 @@ const views = {
     return html`
       <h1>계정 관리</h1>
       <div class="card">${me.user.name}<br><span class="sub">${me.user.email} · ${catalog.plans[me.user.plan].name} 요금제</span></div>
-      <p><a href="#/privacy">개인정보처리방침</a></p>
+      <p><a href="#/pricing">요금제 보기</a> · <a href="#/privacy">개인정보처리방침</a></p>
       <h2>학습자 프로필과 동의</h2>
       ${me.profiles.length ? me.profiles.map((p) => html`<div class="card">
         <strong>${p.name}</strong> <span class="sub">만 ${p.age}세</span>
@@ -310,6 +335,7 @@ const views = {
 
   login() {
     return html`
+      ${globalThis.formupApi && html`<p class="notice">데모 코치·클럽 계정: coach.basketball@demo.kr, club@demo.kr (비밀번호 demo1234)</p>`}
       <div class="grid">
         <form data-form="login" class="card">
           <strong>로그인</strong>
@@ -338,7 +364,7 @@ const views = {
         <strong>${r.skillName}</strong> <span class="sub">만 ${r.age}세 · ${r.reps}회 · 기한 ${new Date(r.dueAt).toLocaleString('ko-KR')}</span>
         <p>${r.memo || '(메모 없음)'}</p>
         ${r.hasVideo ? videoPlayer(r.submissionId) : html`<p class="sub">올린 영상이 없습니다.</p>`}
-        ${r.comment ? html`<p>✅ ${r.comment} <span class="sub">정산 ${won(r.payout)}</span></p>`
+        ${r.comment ? html`<p><span class="chip good">답변 완료</span> ${r.comment} <span class="sub">정산 ${won(r.payout)}</span></p>`
           : html`<form data-form="answer" data-id="${r.id}"><textarea name="comment" rows="3" maxlength="1000" required aria-label="코멘트"></textarea><button>코멘트 보내기</button></form>`}
       </div>`) : html`<p class="sub">대기 중인 리뷰가 없습니다.</p>`}`;
   },
@@ -363,15 +389,24 @@ const views = {
 };
 
 let renderCount = 0;
+let shown = '';
 async function route() {
   const current = ++renderCount;
-  const [, name = '', arg] = location.hash.split('/');
+  const [, name = '', ...args] = location.hash.split('/');
   const view = Object.hasOwn(views, name) ? views[name] : views.home;
   try {
     me = await api('/me');
     drawNav();
-    const content = await view(arg);
-    if (current === renderCount) $app.innerHTML = render(content);
+    const content = await view(...args);
+    if (current !== renderCount) return;
+    $app.innerHTML = render(content);
+    // 다른 화면으로 옮기면 맨 위(또는 다시 볼 강의)부터 보여 준다.
+    if (shown !== location.hash) {
+      shown = location.hash;
+      const wanted = document.getElementById('wanted');
+      if (wanted) wanted.scrollIntoView();
+      else window.scrollTo(0, 0);
+    }
   } catch (err) {
     notify(err.message);
   }
@@ -385,7 +420,7 @@ const go = (hash) => {
 const forms = {
   async login(data) {
     const { user } = await api('/login', data);
-    go({ coach: '#/coach', club: '#/club' }[user.role] ?? '#/my');
+    go({ coach: '#/coach', club: '#/club' }[user.role] ?? '#/');
   },
   async signup(data) {
     await api('/signup', { ...data, adult: data.adult === 'on' });
@@ -412,9 +447,9 @@ const forms = {
     route();
   },
   async practice(data, form) {
-    await api('/submissions', { profileId: currentProfile().id, skillId: form.dataset.skill, reps: Number(data.reps), memo: data.memo });
+    const { submission } = await api('/submissions', { profileId: currentProfile().id, skillId: form.dataset.skill, reps: Number(data.reps), memo: data.memo });
     notify('연습을 기록했습니다.');
-    go('#/my');
+    go(`#/report/${submission.id}`);
   },
   async join(data) {
     await api('/teams/join', { profileId: currentProfile().id, code: data.code, shareConsent: data.shareConsent === 'on' });
@@ -448,6 +483,10 @@ const forms = {
 };
 
 const actions = {
+  sample() {
+    document.getElementById('sample').scrollIntoView({ behavior: 'smooth' });
+    document.querySelector('[data-action=sample]').disabled = false;
+  },
   async deleteVideo({ id }) {
     if (confirm('영상을 삭제할까요?')) {
       await api(`/submissions/${id}/video/delete`, {});

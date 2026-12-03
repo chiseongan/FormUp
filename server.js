@@ -17,6 +17,8 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const STATIC = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/ui.js': ['ui.js', 'text/javascript'],
+  '/fonts/fonts.css': ['fonts/fonts.css', 'text/css'],
   '/style.css': ['style.css', 'text/css'],
   '/sw.js': ['sw.js', 'text/javascript'],
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
@@ -97,6 +99,11 @@ export function createServer(store, { production = false, storage = null, conver
     try {
       const { pathname } = new URL(req.url, 'http://localhost');
       if (!pathname.startsWith('/api/')) {
+        // 폰트 조각은 이름 형식이 맞는 파일만 내준다.
+        const font = /^\/fonts\/(noto-sans-kr-[a-z0-9-]+-wght-normal\.woff2)$/.exec(pathname)?.[1];
+        if (font && fs.existsSync(path.join(root, 'public', 'fonts', font))) {
+          return send(200, 'font/woff2', fs.readFileSync(path.join(root, 'public', 'fonts', font)));
+        }
         const file = Object.hasOwn(STATIC, pathname) && STATIC[pathname];
         if (!file) return send(404, 'text/plain', 'Not found');
         return send(200, file[1], fs.readFileSync(path.join(root, 'public', file[0])));

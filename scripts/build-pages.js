@@ -22,6 +22,6 @@ fs.copyFileSync(at('pages', 'demo.js'), path.join(dist, 'demo.js'));
 
 const index = path.join(dist, 'index.html');
 replace(index, '<script type="module" src="./app.js"></script>', '<script type="module" src="./demo.js"></script>\n  <script type="module" src="./app.js"></script>');
-replace(index, '<div id="message"', '<p class="demo-banner">시연용 데모입니다. 데이터는 이 브라우저에만 저장됩니다. 실제 비밀번호나 개인정보를 넣지 마세요.<br>코치·클럽 계정: coach.basketball@demo.kr, club@demo.kr (비밀번호 demo1234)</p>\n  <div id="message"');
+replace(index, '<span>© 폼업 FormUp</span>', '<span>© 폼업 FormUp · 시연용 데모 (데이터는 이 브라우저에만 저장됩니다. 실제 개인정보를 넣지 마세요)</span>');
 replace(path.join(dist, 'sw.js'), "'./icon-192.png'", "'./icon-192.png', './demo.js', './lib/api.js', './lib/crypto.js', './lib/catalog.js', './lib/analysis.js', './lib/time.js', './lib/store-memory.js', './lib/seed.js'");
 console.log('dist/ 생성 완료');

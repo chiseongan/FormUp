@@ -1,6 +1,6 @@
 // 앱 화면 파일만 캐시한다. /api 응답(개인정보)은 캐시하지 않는다.
-const CACHE = 'formup-v2';
-const SHELL = ['./', './app.js', './style.css', './manifest.webmanifest', './icon-192.png'];
+const CACHE = 'formup-v3';
+const SHELL = ['./', './app.js', './ui.js', './fonts/fonts.css', './style.css', './manifest.webmanifest', './icon-192.png'];
 const PATHS = SHELL.map((p) => new URL(p, self.location).pathname);
 
 self.addEventListener('install', (e) => {
