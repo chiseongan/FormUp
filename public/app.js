@@ -90,7 +90,7 @@ const views = {
     const profile = currentProfile();
     if (!profile) return html`<div class="column"><h1>학습자 프로필부터 만들어요</h1><a class="button wide" href="#/my">프로필 만들기</a></div>`;
     const dash = await api(`/profiles/${profile.id}/dashboard`);
-    return memberHome({ catalog, usage: me.usage, profile, dash });
+    return memberHome({ catalog, profile, dash });
   },
 
   lessons() {
@@ -151,7 +151,7 @@ const views = {
     else practice = html`
       <p class="notice">촬영 가이드: ${skill.camera.view}, ${skill.camera.distance}, ${skill.camera.rule}</p>
       <div class="placeholder">영상 업로드와 AI 자세 분석은 준비 중입니다.<br>지금은 연습 기록만 저장되며, 점수는 나오지 않습니다.</div>
-      <p class="sub">이번 달 분석 횟수 ${me.usage.used} / ${me.usage.limit} (기록 1건이 1회로 계산됩니다)</p>
+      <p class="sub">연습 기록은 분석 횟수를 차감하지 않습니다. 하루 20건까지 저장할 수 있습니다.</p>
       <form data-form="practice" data-skill="${id}">
         <label>반복 횟수<input name="reps" type="number" min="1" max="100" value="5" required></label>
         <label>메모 (어려웠던 점)<textarea name="memo" maxlength="500" rows="3"></textarea></label>
@@ -201,7 +201,7 @@ const views = {
     const started = dash.progress.filter((p) => p.done.length);
     return html`
       <h1>${profile.name}의 학습</h1>
-      <p class="sub">${catalog.plans[me.user.plan].name} 요금제 · 이번 달 분석 ${me.usage.used}/${me.usage.limit}</p>
+      <p class="sub">${catalog.plans[me.user.plan].name} 요금제 · AI 분석 준비 중</p>
 
       <h2>주간 리포트</h2>
       ${dash.weekly
@@ -236,7 +236,7 @@ const views = {
   pricing() {
     const features = (p) => [
       p.allLessons ? '전 종목 강의 무제한' : '기술별 첫 강의 1편',
-      `AI 분석 월 ${p.analyses}회`,
+      `AI 분석 월 ${p.analyses}회 (준비 중)`,
       p.report && '성장 리포트',
       p.profiles > 1 && '형제 프로필 1개 추가',
     ].filter(Boolean);
@@ -382,7 +382,7 @@ const views = {
         </table></div>
         <p>배정한 과제: ${t.assignments.map((a) => a.skillName).join(', ') || '없음'}</p>
         <form data-form="assign" data-id="${t.id}">
-          <label>과제 기술<select name="skillId">${catalog.skills.map((s) => html`<option value="${s.id}">${catalog.sports.find((x) => x.id === s.sport).name} · ${s.name}</option>`)}</select></label>
+          <label>과제 기술<select name="skillId">${catalog.skills.filter((s) => s.ai).map((s) => html`<option value="${s.id}">${catalog.sports.find((x) => x.id === s.sport).name} · ${s.name}</option>`)}</select></label>
           <button>과제 배정</button>
         </form>`)}`;
   },

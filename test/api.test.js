@@ -82,9 +82,9 @@ scenario('가입 → 동의 → 학습 → 기록 → 코치 리뷰 → 클럽',
   assert.equal(submission.analysis.status, 'not_implemented');
   assert.ok(submission.analysis.checkpoints.every((c) => c.score === null));
   await parent('/submissions', { ...target, reps: 5 });
-  await parent('/submissions', { ...target, reps: 5 }, 403); // 무료 월 2회
+  await parent('/submissions', { ...target, reps: 5 }); // 분석 미구현: 무료 월 2회를 넘겨도 기록된다
+  assert.equal((await parent('/me')).usage.used, 0);
   await parent('/subscription', { plan: 'basic' });
-  await parent('/submissions', { ...target, reps: 5 });
   await parent('/progress', { ...target, lessonNo: 2 });
 
   const { review } = await parent('/reviews', { submissionId: submission.id });
@@ -102,6 +102,8 @@ scenario('가입 → 동의 → 학습 → 기록 → 코치 리뷰 → 클럽',
   await parent('/teams/join', { profileId: profile.id, code: team.code }, 400); // 공유 동의 없음
   await parent('/teams/join', { profileId: profile.id, code: team.code, shareConsent: true });
   await club('/club/assignments', { teamId: team.id, skillId: target.skillId });
+  const noRecord = SKILLS.find((s) => !s.ai);
+  await club('/club/assignments', { teamId: team.id, skillId: noRecord.id }, 400);
   assert.equal((await club('/club/teams')).teams[0].players[0].practices, 3);
 
   // 다른 계정은 남의 프로필을 볼 수 없다
@@ -179,7 +181,7 @@ scenario('동의 철회, 클럽 탈퇴, 프로필 삭제', async ({ client }) =>
   await parent(`${base}/delete`, { password: 'password1' });
   const after = await parent('/me');
   assert.equal(after.profiles.length, 0);
-  assert.equal(after.usage.used, 1); // 지웠다 다시 만들어도 한도는 유지
+  assert.equal(after.usage.used, 0);
 });
 
 scenario('동시 요청에도 한도를 지키고, 이상한 입력은 서버 오류를 내지 않는다', async ({ client }) => {
@@ -193,9 +195,9 @@ scenario('동시 요청에도 한도를 지키고, 이상한 입력은 서버 �
   const [profile] = (await parent('/me')).profiles;
 
   const target = { profileId: profile.id, skillId: 'basketball.jump_shot', reps: 5 };
-  const subs = await Promise.all([1, 2, 3, 4, 5].map(() => attempt('/submissions', target)));
-  assert.equal(subs.filter((r) => r === 'ok').length, 2);
-  assert.equal((await parent(`/profiles/${profile.id}/dashboard`)).submissions.length, 2);
+  const subs = await Promise.all(Array.from({ length: 23 }, () => attempt('/submissions', target)));
+  assert.equal(subs.filter((r) => r === 'ok').length, 20); // 하루 기록 상한
+  assert.equal((await parent(`/profiles/${profile.id}/dashboard`)).submissions.length, 20);
 
   await parent('/profiles/not-a-uuid/dashboard', undefined, 404);
   await parent('/reviews', { submissionId: { a: 1 } }, 404);

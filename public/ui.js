@@ -118,7 +118,7 @@ export const landing = (catalog) => html`
 // 한국 날짜(YYYY-MM-DD)
 const kstDay = (ago = 0) => new Date(Date.now() + 9 * 3600e3 - ago * 24 * 3600e3).toISOString().slice(0, 10);
 
-export function memberHome({ catalog, usage, profile, dash }) {
+export function memberHome({ catalog, profile, dash }) {
   const days = new Set(dash.submissions.map((s) => s.day));
   // 오늘 아직 연습하지 않았으면 어제까지의 연속 기록을 보여 준다.
   let streak = 0;
@@ -134,7 +134,7 @@ export function memberHome({ catalog, usage, profile, dash }) {
   return html`<div class="column">
     <div class="card greet">
       <h1>${streak ? `${profile.name}, ${streak}일 연속 연습 중!` : `${profile.name}, 오늘 연습해 볼까요?`}</h1>
-      <p>이번 달 분석 ${usage.used} / ${usage.limit}회 사용</p>
+      <p>AI 분석 준비 중 · 연습 기록은 횟수를 차감하지 않아요</p>
       <ol class="week" aria-label="최근 7일 연습">${[6, 5, 4, 3, 2, 1, 0].map((ago) => html`
         <li class="${days.has(kstDay(ago)) && 'on'}"><span>${'일월화수목금토'[new Date(kstDay(ago)).getUTCDay()]}</span><span class="sr">${days.has(kstDay(ago)) ? '연습함' : '쉼'}</span></li>`)}</ol>
     </div>
