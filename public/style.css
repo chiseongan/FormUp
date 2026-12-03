@@ -1,5 +1,6 @@
 :root { --brand: #1E6B42; --brand-dark: #144C2F; --tint: #EAF3EC; --ink: #15261D; --body: #3F4C44; --sub: #5B685F; --line: #E3E7E2; --line-strong: #C3D2C6; --track: #EDF0EC; --bg: #F7F8F5; --orange: #F07A3A; --orange-text: #B0450F; --orange-bg: #FFF3EA; --green: #2F5E0A; --green-bg: #E6F7D2; --peach: #FFB48A; }
 * { box-sizing: border-box; }
+html { background: #fff; }
 body { margin: 0; font-family: "Noto Sans KR Variable", "Malgun Gothic", system-ui, sans-serif; color: var(--body); background: var(--bg); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
 h1, h2, h3, strong, .logo { color: var(--ink); }
 h1, h2, h3 { font-weight: 900; letter-spacing: -0.02em; line-height: 1.3; }
