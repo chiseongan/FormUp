@@ -96,43 +96,105 @@ export const planFeatures = (p) => html`
   <p class="when">출시 예정</p>
   <ul class="sub"><li>${p.allLessons ? '강의 영상 6편' : '첫 강의 영상'}</li><li>AI 분석 월 ${p.analyses}회</li></ul>`;
 
-// 로그인 전 첫 화면: 서비스 이름 → 기술 띠 → 고민 → 사용법 세 장 → 종목 → 요금제와 가입
+// 로그인 전 첫 화면: 소개 → 기술 띠 → 고민 → 사용법 → 약속 → 종목 → 질문 → 요금제와 가입
 export const landing = (catalog) => {
-  const worries = ['레슨 시간에 맞춰 다니기 어려울 때', '레슨비가 부담스러울 때', '처음부터 누군가 앞에서 배우기 망설여질 때'];
+  const worries = [
+    ['레슨 시간에 맞춰 다니기 어려워요', '원하는 시간에 강의 목록을 열고 연습해요.'],
+    ['레슨비가 부담스러워요', '무료로 시작하고, 필요할 때 요금제를 골라요.'],
+    ['누군가 앞에서 배우기 망설여져요', '혼자 편한 곳에서 동작을 확인하며 익혀요.'],
+  ];
   const names = catalog.skills.map((s) => html`<span>${s.name}</span>`);
-  const steps = [
-    ['baseball.overhand_throw', '강의를 보며 배워요', '전문 기술을 확인할 동작으로 나눠, 하나씩 강의로 설명해요.'],
-    ['soccer.inside_pass', '내가 편한 곳에서 따라 해요', '휴대폰을 어디에 두고 어느 쪽으로 서야 하는지 알려 드려요.'],
-    ['basketball.jump_shot', '기록하고 다시 배워요', '횟수와 어려웠던 점을 남기고, 필요한 강의를 다시 찾아봐요.'],
+  const sample = catalog.skills.find((s) => s.id === 'basketball.jump_shot');
+  const lessonCount = catalog.skills.reduce((n, s) => n + s.lessons.length, 0);
+  const features = [
+    ['강의', '동작을 하나씩 나눠 배워요', '기술마다 확인할 동작을 정하고, 순서대로 강의 목록을 만들었어요.', html`
+      <ol class="mock-list">${sample.lessons.slice(0, 4).map((l) => html`<li><b>${l.no}</b>${l.title}</li>`)}</ol>`],
+    ['연습', '내가 편한 곳에서 따라 해요', '휴대폰을 어디에 두고 어느 쪽으로 서야 하는지 그림으로 알려 드려요.', shootGuide(sample.camera)],
+    ['기록', '기록하고 다시 배워요', '횟수와 어려웠던 점을 남기고, 필요한 강의를 다시 찾아봐요.', html`
+      <dl class="mock-log"><div><dt>기술</dt><dd>${sample.name}</dd></div><div><dt>연습 횟수</dt><dd>20회</dd></div><div><dt>메모</dt><dd>팔꿈치가 자꾸 벌어져요</dd></div></dl>`],
+  ];
+  const faq = [
+    ['운동을 처음 해도 괜찮나요?', '네. 공 잡는 법, 서는 법 같은 기본 동작부터 나눠 놓았어요.'],
+    ['강의 영상을 바로 볼 수 있나요?', '아직이에요. 지금은 강의 제목과 확인할 동작을 볼 수 있고, 영상은 출시 예정이에요. 일부 강의 제목은 코치 검토 전 초안이에요.'],
+    ['AI가 자세를 분석해 주나요?', '아직 준비 중이에요. 분석하지 않은 점수는 보여 드리지 않아요.'],
+    ['누가 가입할 수 있나요?', '만 14세 이상이면 누구나 가입할 수 있고, 가입은 무료예요.'],
+    ['앱으로 설치할 수 있나요?', '휴대폰 브라우저에서 홈 화면에 추가하면 앱처럼 쓸 수 있어요.'],
   ];
   return html`<div class="landing">
   <section class="slide intro">
+    <div class="hero-text">
     <p class="eyebrow">스포츠 기본기 배우기</p>
     <h1>폼업</h1>
     <p class="lead">배워 보고 싶은 스포츠, 기본기부터 동작 하나씩 익혀요.<br>지금은 축구, 야구, 농구를 배울 수 있어요.</p>
     <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a class="button secondary" href="#/lessons">강의 둘러보기</a></div>
     <p class="sub">시험 버전이에요. 강의 영상과 AI 분석은 아직 준비 중이에요.</p>
-    <p class="sub">아래로 넘기며 살펴보세요 ↓</p>
+    </div>
+    <figure class="mock hero-mock">
+      <figcaption>예시 화면</figcaption>
+      ${poseArt(sample.id)}
+      <strong>${sample.name}</strong>
+      <ul>${sample.checkpoints.map((c) => html`<li>${c.label}</li>`)}</ul>
+    </figure>
+    <dl class="numbers">
+      <div><dt>종목</dt><dd>${catalog.sports.length}</dd></div>
+      <div><dt>기술</dt><dd>${catalog.skills.length}</dd></div>
+      <div><dt>강의 목록 (영상 준비 중)</dt><dd>${lessonCount}편</dd></div>
+    </dl>
   </section>
 
   <div class="band" aria-hidden="true"><div>${names}${names}</div></div>
 
   <section class="slide center">
     <h2>제대로 배우고 싶은데,<br>레슨장에 가기는 쉽지 않죠.</h2>
-    <ol class="worries">${worries.map((s, i) => html`<li class="card"><strong>${i + 1}</strong><span>${s}</span></li>`)}</ol>
+    <ol class="worries">${worries.map(([q, a]) => html`<li class="card"><strong>“${q}”</strong><span>${a}</span></li>`)}</ol>
   </section>
 
-  ${steps.map(([id, title, text], i) => html`<section class="slide center step">
-    <p class="eyebrow">사용법 0${i + 1}</p>
-    <h2>${title}</h2>
-    <p>${text}</p>
-    ${poseArt(id)}
-  </section>`)}
+  <section class="block">
+    <p class="eyebrow">사용법</p>
+    <h2>보고, 따라 하고, 기록해요</h2>
+    ${features.map(([tag, title, text, mock], i) => html`
+    <div class="feature">
+      <div><p class="eyebrow">0${i + 1} · ${tag}</p><h3>${title}</h3><p>${text}</p></div>
+      <figure class="mock"><figcaption>예시 화면</figcaption>${mock}</figure>
+    </div>`)}
+  </section>
+
+  <section class="block">
+    <h2>폼업이 지키는 것</h2>
+    <div class="promise">
+      <div class="card yes"><h3>이렇게 해요</h3><ul>
+        <li>기술을 확인할 동작으로 나눠 보여 드려요</li>
+        <li>아직 안 되는 기능은 출시 예정이라고 알려요</li>
+        <li>던지기처럼 조심할 기술에는 안전 안내를 붙여요</li>
+      </ul></div>
+      <div class="card no"><h3>이런 건 안 해요</h3><ul>
+        <li>분석하지 않은 점수를 보여 주지 않아요</li>
+        <li>동의 없이 영상을 서버에 올리지 않아요</li>
+        <li>올린 영상을 ${catalog.video?.days ?? 90}일 넘게 보관하지 않아요</li>
+      </ul></div>
+    </div>
+  </section>
 
   <section class="slide center">
     <h2>이런 종목들을 배울 수 있어요!</h2>
     <p>지금은 ${catalog.sports.length}개 종목, 기술 ${catalog.skills.length}가지예요. 종목은 하나씩 늘려 갈게요.</p>
     <div class="floating">${catalog.sports.map((s) => html`<a href="#/lessons">${s.name}</a>`)}</div>
+  </section>
+
+  <section class="block courses">
+    <h2>종목별 기술</h2>
+    <div class="course-cards">${catalog.sports.map((sport) => html`
+      <div class="card ${sport.id}">
+        <h3>${icon(sport.id)} ${sport.name}</h3>
+        <ul>${catalog.skills.filter((s) => s.sport === sport.id).map((s) => html`
+          <li><a href="#/skill/${s.id}"><strong>${s.name}</strong><span>${s.hook}</span></a></li>`)}</ul>
+      </div>`)}
+    </div>
+  </section>
+
+  <section class="block faq">
+    <h2>자주 묻는 질문</h2>
+    ${faq.map(([q, a]) => html`<details class="card"><summary>${q}</summary><p>${a}</p></details>`)}
   </section>
 
   <section class="slide center pricing">

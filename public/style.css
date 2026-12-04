@@ -433,9 +433,7 @@ body:has(.landing) { overflow-x: clip; }
 @keyframes band { to { transform: translateX(-50%); } }
 .worries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 720px; margin: 16px 0 0; padding: 0; list-style: none; text-align: left; }
 .worries li { margin: 0; }
-.worries strong { display: block; font-size: 28px; color: var(--orange-text); }
-.step p { max-width: 420px; }
-.step .pose { width: min(100%, 420px); margin-top: 16px; }
+.worries strong { display: block; margin-bottom: 8px; font-size: 17px; line-height: 1.45; }
 @media (max-width: 720px) {
   .intro h1 { font-size: 68px; }
   .slide h2 { font-size: 26px; }
@@ -518,3 +516,55 @@ html:has(dialog.detail[open]) { overflow: hidden; }
 dialog.detail h2 { margin: 0 0 4px; }
 dialog.detail .when { margin: 12px 0 0; font-size: 13px; font-weight: 700; color: var(--ink); }
 dialog.detail ul { margin: 4px 0 0; padding-left: 20px; }
+
+/* 첫 화면: 소개 옆에 예시 화면, 아래에 숫자 */
+.slide.intro { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 32px 48px; align-content: center; align-items: center; }
+.mock { margin: 0; width: 100%; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 20px 48px rgb(30 107 66 / 12%); text-align: left; }
+.mock figcaption { margin-bottom: 10px; font-size: 12px; font-weight: 700; color: var(--sub); }
+.mock ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+.hero-mock .pose { margin: 0 0 12px; }
+.numbers { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; text-align: center; }
+.numbers div { padding: 14px 8px; border-radius: 16px; background: var(--tint); }
+.numbers dd { color: var(--brand); font-size: 30px; }
+
+/* 이어지는 소개 구역 */
+.block { padding: 64px 4px; text-align: center; }
+.block h2 { margin: 8px 0 28px; font-size: 32px; }
+.feature { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 48px; align-items: center; max-width: 920px; margin: 0 auto 48px; text-align: left; }
+.feature h3 { margin: 8px 0; font-size: 24px; }
+.feature:nth-of-type(even) > div { order: 2; }
+.mock .setup { margin: 0 0 12px; }
+.mock .frame { margin: 0; }
+.mock-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.mock-list li { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 12px; background: var(--bg); font-size: 14px; }
+.mock-list b { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--tint); color: var(--brand); }
+.mock-log { margin: 0; }
+.mock-log div { padding: 10px 0; border-bottom: 1px solid var(--track); }
+.mock-log dd { font-size: 17px; }
+.promise { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 920px; margin: 0 auto; text-align: left; }
+.promise .card { margin: 0; }
+.promise .yes { background: var(--tint); border-color: var(--line-strong); }
+.promise ul { margin: 0; padding-left: 20px; }
+.promise li { margin-bottom: 8px; }
+.course-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 960px; margin: 0 auto; text-align: left; }
+.course-cards .card { margin: 0; border-top: 6px solid var(--sport); }
+.course-cards h3 { color: var(--sport); }
+.course-cards ul { list-style: none; margin: 0; padding: 0; }
+.course-cards a { display: block; padding: 10px 0; border-top: 1px solid var(--track); color: inherit; text-decoration: none; }
+.course-cards strong, .course-cards span { display: block; }
+.course-cards span { font-size: 13px; color: var(--sub); }
+.course-cards a:hover strong { color: var(--brand); }
+.faq { max-width: 720px; margin: 0 auto; }
+.faq details { margin: 0 0 8px; padding: 8px 20px; text-align: left; }
+.faq details p { margin: 4px 0 12px; }
+@media (max-width: 720px) {
+  .slide.intro { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .numbers dd { font-size: 24px; }
+  .numbers dt { font-size: 12px; }
+  .block { padding: 40px 0; }
+  .block h2 { margin-bottom: 20px; font-size: 26px; }
+  .feature, .promise, .course-cards { grid-template-columns: minmax(0, 1fr); }
+  .feature { margin-bottom: 32px; }
+  .feature:nth-of-type(even) > div { order: 0; }
+  .feature h3 { font-size: 20px; }
+}
