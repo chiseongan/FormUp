@@ -585,3 +585,13 @@ body:has(.landing) > footer { background: transparent; }
 @media (max-width: 720px) {
   html:has(.landing) main { padding-bottom: 0; }
 }
+
+/* 구역은 아주 옅은 색으로만 나눈다. 위아래는 번지듯 이어지고 양옆은 화면 끝까지 채운다. */
+.landing > .slide:nth-of-type(2), .landing > .block:has(.promise), .landing > .block.courses, .landing > .slide.pricing { --wash: #E9F2E8; }
+.landing > .slide:has(.floating), .landing > .block.faq { --wash: #F6F2E6; }
+.landing > .intro { --wash: #EEF6EC; }
+.landing > .slide, .landing > .block { border-image: linear-gradient(transparent, var(--wash, transparent) 140px, var(--wash, transparent) calc(100% - 140px), transparent) fill 0 / / 0 100vmax; }
+.landing > .slide.pricing { border-image-source: linear-gradient(transparent, var(--wash) 140px); }
+.promise .yes, .floating a, .floating a:nth-child(3n), .floating a:nth-child(3n+2) { background: #DCEDDF; }
+body:has(.landing) > footer { background: #E9F2E8; }
+html:has(.landing) main { padding-bottom: 0; }
