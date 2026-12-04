@@ -569,58 +569,51 @@ dialog.detail ul { margin: 4px 0 0; padding-left: 20px; }
   .feature h3 { font-size: 20px; }
 }
 
-/* 첫 화면 색: 구역마다 바탕색을 바꾸고 화면 양끝까지 채운다. */
-.landing > .slide, .landing > .block { box-shadow: 0 0 0 100vmax var(--band-bg, transparent); background: var(--band-bg, transparent); clip-path: inset(0 -100vmax); }
-.landing > .intro { --band-bg: #E3F2E6; margin-top: -20px; }
-.landing > .intro + .band { background: var(--orange); color: #2B1203; }
-.landing .band span::after { color: #fff; }
-.numbers div { background: var(--sport-bg, var(--brand)); }
-.numbers dt, .numbers dd { color: #fff; }
-.numbers div:nth-child(2) { --sport-bg: #1D5F7A; }
-.numbers div:nth-child(3) { --sport-bg: #B0450F; }
+/* 첫 화면 색: 짙은 먹녹색, 흰색, 옅은 회색에 라임 포인트 하나만 쓴다. */
+.landing { --night: #0F1D16; --lime: #C9F26B; --mist: #F3F4F1; }
+.landing > .slide, .landing > .block { box-shadow: 0 0 0 100vmax var(--band-bg, #fff); background: var(--band-bg, #fff); clip-path: inset(0 -100vmax); }
+.landing > .intro { --band-bg: var(--night); margin-top: -20px; color: #B9C6BE; }
+.intro h1, .intro .eyebrow { color: var(--lime); }
+.intro .sub { color: #8FA096; }
+.intro .mock { color: var(--body); border: 0; box-shadow: none; }
+.intro .mock .sub, .intro .mock figcaption { color: var(--sub); }
+.intro .actions .button { background: var(--lime); border-color: var(--lime); color: var(--night); }
+.intro .actions .secondary { background: transparent; border-color: #4A5D51; color: #fff; }
+.numbers { gap: 0; border-top: 1px solid #2B3D33; }
+.numbers div { padding: 20px 8px 0; border-radius: 0; background: none; }
+.numbers div + div { border-left: 1px solid #2B3D33; }
+.numbers dt { color: #8FA096; }
+.numbers dd { color: #fff; }
+.landing .band { background: var(--lime); color: var(--night); }
+.landing .band span::after { color: var(--night); }
 
-.landing > .slide:nth-of-type(2) { --band-bg: #144C2F; }
-.landing > .slide:nth-of-type(2) > h2 { color: #fff; }
-.worries li { border: 0; border-top: 8px solid #F2C14E; }
-.worries li:nth-child(2) { border-top-color: var(--orange); }
-.worries li:nth-child(3) { border-top-color: #5FB3D4; }
+.landing > .slide:nth-of-type(2), .landing > .block:has(.promise), .landing > .block.courses { --band-bg: var(--mist); }
+.landing .card { border-color: #E4E7E2; border-radius: 16px; }
+.feature .eyebrow { color: var(--sub); }
+.feature .mock { background: var(--mist); border: 0; box-shadow: none; }
+.feature .mock-list li, .feature .mock-log { background: #fff; }
+.feature .mock-log { padding: 4px 16px; border-radius: 12px; }
+.mock-list b { background: var(--night); color: var(--lime); }
+.promise .card { background: #fff; }
+.promise .yes { background: var(--night); border-color: var(--night); color: #D3DDD6; }
+.promise .yes h3 { color: var(--lime); }
+.floating a, .floating a:nth-child(3n), .floating a:nth-child(3n+2) { background: var(--night); box-shadow: none; }
+.floating a:nth-child(3n+2) { background: var(--brand); }
+.floating a:nth-child(3n) { background: var(--lime); color: var(--night); }
+.course-cards .card { border-top: 1px solid #E4E7E2; }
+.course-cards h3 { color: var(--ink); }
+.course-cards h3 .icon { color: var(--sport); }
 
-.landing > .block { --band-bg: #fff; }
-.feature { --c: #1D5F7A; --c-bg: #E2F1F7; }
-.feature:nth-of-type(2) { --c: #8A3B2E; --c-bg: #FBE9E4; }
-.feature:nth-of-type(3) { --c: #8A5A12; --c-bg: #FCF0D6; }
-.feature .eyebrow { display: inline-block; padding: 2px 14px; border-radius: 99px; background: var(--c); color: #fff; font-size: 14px; }
-.feature .mock { background: var(--c-bg); border-color: transparent; box-shadow: 12px 12px 0 var(--c); }
-.feature .mock-list li, .feature .mock-log, .feature .setup li { background: #fff; }
-.feature .mock-list b { background: var(--c); color: #fff; }
-.feature .mock-log { padding: 4px 16px; border-radius: 14px; }
-
-.landing > .block:has(.promise) { --band-bg: #FFF1DC; }
-.promise .card { border: 0; }
-.promise .yes { background: var(--brand); color: #fff; }
-.promise .no { background: #B0450F; color: #fff; }
-.promise h3 { color: #fff; }
-
-.landing > .slide:has(.floating) { --band-bg: #DFF0F8; }
-.floating a { background: #1D5F7A; }
-.floating a:nth-child(3n+2) { background: #8A3B2E; }
-.floating a:nth-child(3n) { background: #8A5A12; }
-
-.course-cards .card { overflow: hidden; border: 0; padding: 0 0 8px; background: #fff; box-shadow: 0 12px 28px rgb(21 38 29 / 12%); }
-.course-cards h3 { margin: 0 0 4px; padding: 18px 20px; background: var(--sport); color: #fff; }
-.course-cards ul { padding: 0 20px; }
-
-.landing > .block.faq { --band-bg: #E3F2E6; }
-.landing > .slide.pricing { --band-bg: #144C2F; }
+.landing > .slide.pricing { --band-bg: var(--night); }
 .slide.pricing h2, .landing .slide.pricing > p { color: #fff; }
-.slide.pricing .soon { color: #CFE3D5 !important; }
-.price-cards .card { border: 0; border-left: 10px solid #5FB3D4; }
-.price-cards .card:nth-child(2) { border-left-color: var(--orange); }
-.price-cards .card:nth-child(3) { border-left-color: #F2C14E; }
-.slide.pricing .actions .button:not(.secondary) { background: var(--orange); border-color: var(--orange); color: #2B1203; }
+.landing .slide.pricing > p { border-top-color: #2B3D33; }
+.landing .slide.pricing > .soon { color: #8FA096; }
+.slide.pricing .price-cards .card { border: 0; }
+.slide.pricing .actions .button:not(.secondary) { background: var(--lime); border-color: var(--lime); color: var(--night); }
 html:has(.landing) main { padding-bottom: 0; }
 @media (max-width: 720px) {
   .landing > .intro { margin-top: -16px; }
   .slide.pricing { padding-bottom: 8px; }
-  .feature .mock { box-shadow: 8px 8px 0 var(--c); }
 }
+.intro .actions .button:hover { background: #fff; border-color: #fff; color: var(--night); }
+.slide.pricing .actions .button:not(.secondary):hover { background: #fff; border-color: #fff; }
