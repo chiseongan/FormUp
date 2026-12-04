@@ -586,12 +586,17 @@ body:has(.landing) > footer { background: transparent; }
   html:has(.landing) main { padding-bottom: 0; }
 }
 
-/* 구역은 아주 옅은 색으로만 나눈다. 위아래는 번지듯 이어지고 양옆은 화면 끝까지 채운다. */
-.landing > .slide:nth-of-type(2), .landing > .block:has(.promise), .landing > .block.courses, .landing > .slide.pricing { --wash: #E9F2E8; }
-.landing > .slide:has(.floating), .landing > .block.faq { --wash: #F6F2E6; }
+/* 구역마다 서로 다른 아주 옅은 색을 한 번씩만 쓴다. 위아래는 번지듯 이어지고 양옆은 화면 끝까지 채운다. */
 .landing > .intro { --wash: #EEF6EC; }
+.landing > .slide:nth-of-type(2) { --wash: #E9F1F8; }
+.landing > .block:has(.promise) { --wash: #F8F3E1; }
+.landing > .slide:has(.floating) { --wash: #FAEDE7; }
+.landing > .block.courses { --wash: #F1EEF7; }
+.landing > .block.faq { --wash: #E5F3F1; }
+.landing > .slide.pricing { --wash: #EFEFE4; }
 .landing > .slide, .landing > .block { border-image: linear-gradient(transparent, var(--wash, transparent) 140px, var(--wash, transparent) calc(100% - 140px), transparent) fill 0 / / 0 100vmax; }
 .landing > .slide.pricing { border-image-source: linear-gradient(transparent, var(--wash) 140px); }
 .promise .yes, .floating a, .floating a:nth-child(3n), .floating a:nth-child(3n+2) { background: #DCEDDF; }
-body:has(.landing) > footer { background: #E9F2E8; }
+.floating a, .floating a:nth-child(3n), .floating a:nth-child(3n+2) { background: #fff; }
+body:has(.landing) > footer { background: #EFEFE4; }
 html:has(.landing) main { padding-bottom: 0; }
