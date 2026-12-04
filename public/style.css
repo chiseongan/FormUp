@@ -568,3 +568,59 @@ dialog.detail ul { margin: 4px 0 0; padding-left: 20px; }
   .feature:nth-of-type(even) > div { order: 0; }
   .feature h3 { font-size: 20px; }
 }
+
+/* 첫 화면 색: 구역마다 바탕색을 바꾸고 화면 양끝까지 채운다. */
+.landing > .slide, .landing > .block { box-shadow: 0 0 0 100vmax var(--band-bg, transparent); background: var(--band-bg, transparent); clip-path: inset(0 -100vmax); }
+.landing > .intro { --band-bg: #E3F2E6; margin-top: -20px; }
+.landing > .intro + .band { background: var(--orange); color: #2B1203; }
+.landing .band span::after { color: #fff; }
+.numbers div { background: var(--sport-bg, var(--brand)); }
+.numbers dt, .numbers dd { color: #fff; }
+.numbers div:nth-child(2) { --sport-bg: #1D5F7A; }
+.numbers div:nth-child(3) { --sport-bg: #B0450F; }
+
+.landing > .slide:nth-of-type(2) { --band-bg: #144C2F; }
+.landing > .slide:nth-of-type(2) > h2 { color: #fff; }
+.worries li { border: 0; border-top: 8px solid #F2C14E; }
+.worries li:nth-child(2) { border-top-color: var(--orange); }
+.worries li:nth-child(3) { border-top-color: #5FB3D4; }
+
+.landing > .block { --band-bg: #fff; }
+.feature { --c: #1D5F7A; --c-bg: #E2F1F7; }
+.feature:nth-of-type(2) { --c: #8A3B2E; --c-bg: #FBE9E4; }
+.feature:nth-of-type(3) { --c: #8A5A12; --c-bg: #FCF0D6; }
+.feature .eyebrow { display: inline-block; padding: 2px 14px; border-radius: 99px; background: var(--c); color: #fff; font-size: 14px; }
+.feature .mock { background: var(--c-bg); border-color: transparent; box-shadow: 12px 12px 0 var(--c); }
+.feature .mock-list li, .feature .mock-log, .feature .setup li { background: #fff; }
+.feature .mock-list b { background: var(--c); color: #fff; }
+.feature .mock-log { padding: 4px 16px; border-radius: 14px; }
+
+.landing > .block:has(.promise) { --band-bg: #FFF1DC; }
+.promise .card { border: 0; }
+.promise .yes { background: var(--brand); color: #fff; }
+.promise .no { background: #B0450F; color: #fff; }
+.promise h3 { color: #fff; }
+
+.landing > .slide:has(.floating) { --band-bg: #DFF0F8; }
+.floating a { background: #1D5F7A; }
+.floating a:nth-child(3n+2) { background: #8A3B2E; }
+.floating a:nth-child(3n) { background: #8A5A12; }
+
+.course-cards .card { overflow: hidden; border: 0; padding: 0 0 8px; background: #fff; box-shadow: 0 12px 28px rgb(21 38 29 / 12%); }
+.course-cards h3 { margin: 0 0 4px; padding: 18px 20px; background: var(--sport); color: #fff; }
+.course-cards ul { padding: 0 20px; }
+
+.landing > .block.faq { --band-bg: #E3F2E6; }
+.landing > .slide.pricing { --band-bg: #144C2F; }
+.slide.pricing h2, .landing .slide.pricing > p { color: #fff; }
+.slide.pricing .soon { color: #CFE3D5 !important; }
+.price-cards .card { border: 0; border-left: 10px solid #5FB3D4; }
+.price-cards .card:nth-child(2) { border-left-color: var(--orange); }
+.price-cards .card:nth-child(3) { border-left-color: #F2C14E; }
+.slide.pricing .actions .button:not(.secondary) { background: var(--orange); border-color: var(--orange); color: #2B1203; }
+html:has(.landing) main { padding-bottom: 0; }
+@media (max-width: 720px) {
+  .landing > .intro { margin-top: -16px; }
+  .slide.pricing { padding-bottom: 8px; }
+  .feature .mock { box-shadow: 8px 8px 0 var(--c); }
+}
