@@ -569,51 +569,19 @@ dialog.detail ul { margin: 4px 0 0; padding-left: 20px; }
   .feature h3 { font-size: 20px; }
 }
 
-/* 첫 화면 색: 짙은 먹녹색, 흰색, 옅은 회색에 라임 포인트 하나만 쓴다. */
-.landing { --night: #0F1D16; --lime: #C9F26B; --mist: #F3F4F1; }
-.landing > .slide, .landing > .block { box-shadow: 0 0 0 100vmax var(--band-bg, #fff); background: var(--band-bg, #fff); clip-path: inset(0 -100vmax); }
-.landing > .intro { --band-bg: var(--night); margin-top: -20px; color: #B9C6BE; }
-.intro h1, .intro .eyebrow { color: var(--lime); }
-.intro .sub { color: #8FA096; }
-.intro .mock { color: var(--body); border: 0; box-shadow: none; }
-.intro .mock .sub, .intro .mock figcaption { color: var(--sub); }
-.intro .actions .button { background: var(--lime); border-color: var(--lime); color: var(--night); }
-.intro .actions .secondary { background: transparent; border-color: #4A5D51; color: #fff; }
-.numbers { gap: 0; border-top: 1px solid #2B3D33; }
-.numbers div { padding: 20px 8px 0; border-radius: 0; background: none; }
-.numbers div + div { border-left: 1px solid #2B3D33; }
-.numbers dt { color: #8FA096; }
-.numbers dd { color: #fff; }
-.landing .band { background: var(--lime); color: var(--night); }
-.landing .band span::after { color: var(--night); }
-
-.landing > .slide:nth-of-type(2), .landing > .block:has(.promise), .landing > .block.courses { --band-bg: var(--mist); }
-.landing .card { border-color: #E4E7E2; border-radius: 16px; }
-.feature .eyebrow { color: var(--sub); }
-.feature .mock { background: var(--mist); border: 0; box-shadow: none; }
-.feature .mock-list li, .feature .mock-log { background: #fff; }
-.feature .mock-log { padding: 4px 16px; border-radius: 12px; }
-.mock-list b { background: var(--night); color: var(--lime); }
-.promise .card { background: #fff; }
-.promise .yes { background: var(--night); border-color: var(--night); color: #D3DDD6; }
-.promise .yes h3 { color: var(--lime); }
-.floating a, .floating a:nth-child(3n), .floating a:nth-child(3n+2) { background: var(--night); box-shadow: none; }
-.floating a:nth-child(3n+2) { background: var(--brand); }
-.floating a:nth-child(3n) { background: var(--lime); color: var(--night); }
-.course-cards .card { border-top: 1px solid #E4E7E2; }
+/* 첫 화면 색: 처음부터 끝까지 같은 바탕에 흰 카드와 풀색만 쓴다. 구역 사이에 경계선을 두지 않는다. */
+body:has(.landing) { background: linear-gradient(180deg, #fff 0, var(--bg) 600px); }
+body:has(.landing) > footer { background: transparent; }
+.landing .card, .landing .mock { border-color: #E8ECE6; box-shadow: 0 8px 28px rgb(30 107 66 / 7%); }
+.landing .mock .setup li, .landing .mock-list li { box-shadow: none; }
+.numbers div { background: none; }
+.landing .band { background: none; color: var(--sub); -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+.landing .band span::after { color: var(--line-strong); }
+.promise .yes { background: var(--tint); }
+.floating a, .floating a:nth-child(3n), .floating a:nth-child(3n+2) { background: var(--tint); color: var(--brand-dark); box-shadow: 0 16px 32px rgb(30 107 66 / 12%); }
+.course-cards .card { border-top: 1px solid #E8ECE6; }
 .course-cards h3 { color: var(--ink); }
-.course-cards h3 .icon { color: var(--sport); }
-
-.landing > .slide.pricing { --band-bg: var(--night); }
-.slide.pricing h2, .landing .slide.pricing > p { color: #fff; }
-.landing .slide.pricing > p { border-top-color: #2B3D33; }
-.landing .slide.pricing > .soon { color: #8FA096; }
-.slide.pricing .price-cards .card { border: 0; }
-.slide.pricing .actions .button:not(.secondary) { background: var(--lime); border-color: var(--lime); color: var(--night); }
-html:has(.landing) main { padding-bottom: 0; }
+.course-cards h3 .icon { color: var(--brand); }
 @media (max-width: 720px) {
-  .landing > .intro { margin-top: -16px; }
-  .slide.pricing { padding-bottom: 8px; }
+  html:has(.landing) main { padding-bottom: 0; }
 }
-.intro .actions .button:hover { background: #fff; border-color: #fff; color: var(--night); }
-.slide.pricing .actions .button:not(.secondary):hover { background: #fff; border-color: #fff; }
