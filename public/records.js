@@ -278,3 +278,44 @@ export function homeSummary({ catalog, profile, dash }) {
     <section class="card"><div class="row"><h2>배지 ${earned.length}개</h2><a href="#/my">전체 보기</a></div>
       ${earned.length ? badgeGrid(earned.slice(-4)) : html`<p class="sub">첫 연습을 하면 첫 배지를 받아요.</p>`}</section>`;
 }
+
+// 단톡방에 올리는 공유 카드. 이름과 메모는 넣지 않고, 점수도 만들지 않는다.
+export async function shareCard({ skill, sport, day, reps }) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1080;
+  const c = canvas.getContext('2d');
+  const font = (weight, size) => `${weight} ${size}px "Pretendard Variable", sans-serif`;
+  await document.fonts.load(font(900, 80), `폼업 연습 기록 ${skill}${sport}회0123456789`);
+  const write = (text, y, weight, size, color) => {
+    c.font = font(weight, size);
+    c.fillStyle = color;
+    c.fillText(text, 90, y, 900);
+  };
+  c.fillStyle = '#14213D';
+  c.fillRect(0, 0, 1080, 1080);
+  c.fillStyle = '#2457E6';
+  c.fillRect(90, 90, 120, 12);
+  write('폼업', 200, 900, 64, '#fff');
+  write(`${sport} 연습 기록`, 330, 700, 40, '#93B0F5');
+  write(skill, 440, 900, 88, '#fff');
+  write(`${reps}회`, 750, 900, 240, '#fff');
+  write('연습했어요', 840, 700, 48, '#D3D9E8');
+  write(day, 980, 500, 36, '#9FB0D6');
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  const file = new File([blob], `formup-${day}.png`, { type: 'image/png' });
+  // 공유 창이 있는 기기에서는 바로 보내고, 없으면 파일로 저장한다.
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return '';
+    } catch (e) {
+      if (e.name === 'AbortError') return '';
+    }
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  return '공유 카드 이미지를 저장했어요.';
+}

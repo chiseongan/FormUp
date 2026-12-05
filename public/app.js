@@ -1,5 +1,5 @@
 import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
-import { recordsView, myView, homeSummary, weekMeter, setGoal } from './records.js';
+import { recordsView, myView, homeSummary, weekMeter, setGoal, shareCard } from './records.js';
 
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
@@ -160,6 +160,7 @@ const views = {
             ${skill.checkpoints.map((c) => html`<a class="row recent" href="#/skill/${skill.id}/${c.lessonNo}"><strong>${c.label}</strong><span>강의 ${c.lessonNo}편 보기</span></a>`)}</section>
           <div class="actions">
             <a class="button" href="#/shoot/${s.skillId}">다시 연습하러 가기</a>
+            <button class="secondary" data-action="shareCard" data-skill="${s.skillName}" data-sport="${catalog.sports.find((x) => x.id === skill.sport).name}" data-day="${s.day}" data-reps="${s.reps}">공유 카드 만들기</button>
             ${!s.review && html`<button class="secondary" data-action="review" data-id="${s.id}" data-sport="${catalog.sports.find((x) => x.id === skill.sport).name}">코치 리뷰 신청 ${won(catalog.review.price)}</button>`}
           </div>
           <p><button class="link" data-action="deleteRecord" data-id="${s.id}">이 기록 삭제</button></p>
@@ -645,6 +646,11 @@ const actions = {
   async sendVerification() {
     await api('/email/send-verification', {});
     notify('인증 메일을 보냈어요.');
+  },
+  async shareCard(data) {
+    const done = await shareCard(data);
+    if (done) notify(done);
+    document.querySelector('[data-action=shareCard]').disabled = false;
   },
   async deleteRecord({ id }) {
     if (!confirm('이 연습 기록을 삭제할까요? 신청한 코치 리뷰와 올린 영상도 함께 지워지며 되돌릴 수 없어요.')) return route();
