@@ -186,11 +186,23 @@ export function recordsView({ catalog, profile, dash, sport = 'all', period = 'a
 
 const SECTIONS = [['profile', '프로필'], ['plan', '요금제'], ['club', '클럽'], ['privacy', '개인정보·동의'], ['security', '계정 보안']];
 
+// 클럽 참여와 과제 제출 현황. 마이 화면과 앱의 팀 탭이 함께 쓴다.
+export const clubCard = (profile, dash) => {
+  const submitted = dash.assignments.filter((a) => a.submitted).length;
+  return html`<section class="card" id="my-club"><h2>클럽</h2>
+        ${profile.team ? html`<p><strong>${profile.team}</strong></p>
+          ${dash.assignments.length > 0 && meter('과제 제출', submitted, dash.assignments.length)}
+          <p class="sub">클럽 코치에게 이름, 나이, 완료 강의 수, 연습 기록 수가 보여요.</p>
+          <button class="secondary" data-action="leaveTeam" data-id="${profile.id}" data-team="${profile.team}">클럽 탈퇴</button>`
+          : html`<form data-form="join">
+            <div class="inline"><label>초대 코드<input name="code" required maxlength="6"></label><button>팀 참여</button></div>
+            <label class="check"><input type="checkbox" name="shareConsent"> 클럽 코치에게 이름·나이·진도를 공유하는 데 동의합니다.</label></form>`}</section>`;
+};
+
 export function myView({ catalog, me, profile, dash, usage, passwordForm, profileForm }) {
   const plan = catalog.plans[me.user.plan];
   const canAdd = me.profiles.length < plan.profiles;
   const sports = new Set(dash?.submissions.map((s) => s.skillId.split('.')[0]));
-  const submitted = dash?.assignments.filter((a) => a.submitted).length;
 
   return html`<div class="side-layout">
     <nav class="card side" aria-label="마이 메뉴">
@@ -219,14 +231,7 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
           <a class="button secondary" href="#/pricing">요금제 변경</a></section>
       </div>
 
-      ${profile && html`<section class="card" id="my-club"><h2>클럽</h2>
-        ${profile.team ? html`<p><strong>${profile.team}</strong></p>
-          ${dash.assignments.length > 0 && meter('과제 제출', submitted, dash.assignments.length)}
-          <p class="sub">클럽 코치에게 이름, 나이, 완료 강의 수, 연습 기록 수가 보여요.</p>
-          <button class="secondary" data-action="leaveTeam" data-id="${profile.id}" data-team="${profile.team}">클럽 탈퇴</button>`
-          : html`<form data-form="join">
-            <div class="inline"><label>초대 코드<input name="code" required maxlength="6"></label><button>팀 참여</button></div>
-            <label class="check"><input type="checkbox" name="shareConsent"> 클럽 코치에게 이름·나이·진도를 공유하는 데 동의합니다.</label></form>`}</section>`}
+      ${profile && clubCard(profile, dash)}
 
       <div class="dash even">
         <section class="card" id="my-privacy"><h2>개인정보·동의</h2>

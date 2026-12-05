@@ -642,3 +642,14 @@ main button:not(.link, .small), main .button:not(.small) { min-height: 48px; }
   .floating a, .floating a:nth-child(3n), .floating a:nth-child(3n+2) { background: var(--tint); color: var(--ink); }
 }
 @media (prefers-color-scheme: dark) { .guide-art { stroke: var(--brand); } }
+
+/* 설치한 앱: 설명 영역을 빼고 한 줄로 배치한다. */
+.is-app .auth-intro { display: none; }
+.is-app .auth-layout, .is-app .split, .is-app .side-layout, .is-app .dash.even, .is-app .dash.two-one { grid-template-columns: minmax(0, 1fr); }
+.is-app .side { display: none; }
+.is-app a.card.recent { color: inherit; text-decoration: none; }
+.is-app main .sticky-cta .button { min-height: 56px; font-size: 18px; }
+.onboard { text-align: center; }
+.onboard .pose { margin-bottom: 12px; }
+.is-app a.card.recent { padding: 16px 20px; }
+.onboard .wide { width: 100%; }

@@ -1,5 +1,5 @@
-import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
-import { recordsView, myView, homeSummary, weekMeter, setGoal, shareCard } from './records.js';
+import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome, onboarding, appHome, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
+import { recordsView, myView, homeSummary, weekMeter, setGoal, shareCard, clubCard } from './records.js';
 
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
@@ -58,6 +58,12 @@ function currentProfile() {
   return list.find((p) => p.id === localStorage.getItem('profileId')) ?? list[0] ?? null;
 }
 
+// 설치해서 연 휴대폰 앱인지 확인한다. 주소에 ?app 을 붙이면 브라우저에서도 앱 화면을 볼 수 있다.
+if (new URLSearchParams(location.search).has('app')) sessionStorage.setItem('app', '1');
+const isApp = Boolean(globalThis.Capacitor) || sessionStorage.getItem('app') === '1'
+  || (matchMedia('(display-mode: standalone)').matches && matchMedia('(max-width: 900px)').matches);
+document.documentElement.classList.toggle('is-app', isApp);
+
 // 설치 가능한 브라우저(Android·PC Chrome/Edge)에서만 설치 버튼을 보여 준다.
 let installPrompt = null;
 
@@ -67,7 +73,15 @@ function drawNav() {
   const profile = user?.role === 'member' ? currentProfile() : null;
   const link = (name, symbol, label, extra) => html`<a class="${extra}" href="#/${name}" ${here === name ? html`aria-current="page"` : ''}>${icon(symbol)}<span>${label}</span></a>`;
   const member = user?.role === 'member';
-  $nav.innerHTML = render(html`
+  // 앱: 아래 탭은 홈 · 강의 · 촬영 · 기록 · 팀. 로그인 전에는 소개와 요금제를 두지 않는다.
+  $nav.innerHTML = render(isApp && (member || !user) ? html`
+    ${link('', 'home', member ? '홈' : '시작')}
+    ${link('lessons', 'play', '강의')}
+    ${member && link('record', 'camera', '촬영', 'center')}
+    ${member && link('my', 'chart', '기록')}
+    ${member && link('team', 'team', '팀')}
+    ${!user && link('login', 'user', '로그인')}
+  ` : html`
     ${link('', 'home', '홈')}
     ${link('lessons', 'play', '강의')}
     ${member && link('record', 'camera', '연습', 'center')}
@@ -107,10 +121,14 @@ const authIntro = () => html`<aside class="auth-intro">
 
 const views = {
   async home() {
-    if (me.user?.role !== 'member') return landing(catalog);
+    if (me.user?.role !== 'member') {
+      if (!isApp || me.user) return landing(catalog);
+      return localStorage.getItem('onboarded') ? views.login() : onboarding();
+    }
     const profile = currentProfile();
     if (!profile) return html`<div class="column"><h1>내 정보부터 입력해 주세요</h1><a class="button wide" href="#/my">프로필 만들기</a></div>`;
     const dash = await api(`/profiles/${profile.id}/dashboard`);
+    if (isApp) return appHome({ catalog, profile, dash });
     return memberHome({ catalog, profile, dash, summary: homeSummary({ catalog, profile, dash }) });
   },
 
@@ -236,11 +254,16 @@ const views = {
     const skill = skillById(id);
     if (!skill?.ai) return html`<p>연습 기록을 남길 수 없는 기술이에요. <a href="#/lessons">강의 목록</a></p>`;
     const profile = me.user?.role === 'member' ? currentProfile() : null;
+    // 앱에서는 촬영 안내를 처음 한 번만 펼치고, 이후에는 ? 버튼으로 연다.
+    const seen = isApp && localStorage.getItem('guideSeen');
+    if (isApp) localStorage.setItem('guideSeen', '1');
     return html`
       <p><a href="#/skill/${id}">‹ ${skill.name} 강의</a></p>
-      <h1>이렇게 찍을 준비를 해요</h1>
+      <h1>${seen ? skill.name : '이렇게 찍을 준비를 해요'}</h1>
+      ${seen && html`<button class="secondary small" data-action="openDetail" data-target="guide" aria-haspopup="dialog">? 촬영 방법</button>
+        <dialog id="guide" class="detail" aria-label="촬영 방법">${shootGuide(skill.camera)}<button class="wide" data-action="closeDetail" data-target="guide">닫기</button></dialog>`}
       <div class="split">
-      <div>${shootGuide(skill.camera)}</div>
+      <div>${!seen && shootGuide(skill.camera)}</div>
       <div>
       <p>연습을 마치면 횟수와 어려웠던 점을 남겨요.</p>
       ${profile ? html`<form data-form="practice" data-skill="${id}" class="card">
@@ -261,7 +284,27 @@ const views = {
     return recordsView({ catalog, profile, dash: { ...dash, plan: me.user.plan }, sport, period });
   },
 
+  async team() {
+    if (me.user?.role !== 'member') return views.login();
+    const profile = currentProfile();
+    if (!profile) return html`<div class="column"><h1>팀</h1><a class="button wide" href="#/my">프로필 만들기</a></div>`;
+    const dash = await api(`/profiles/${profile.id}/dashboard`);
+    return html`<div class="column"><h1>팀</h1>
+      ${clubCard(profile, dash)}
+      ${dash.assignments.length > 0 && html`<section class="card"><h2>클럽 과제</h2>${dash.assignments.map((a) => html`<div class="row task"><span>${a.skillName}</span><a class="button" href="#/shoot/${a.skillId}">연습하기</a></div>`)}</section>`}
+    </div>`;
+  },
+
   pricing() {
+    // 앱에서는 지금 요금제와 사용량만 보여 주고, 변경은 웹에서 한다.
+    if (isApp) {
+      const member = me.user?.role === 'member';
+      return html`<div class="column"><h1>요금제</h1>
+        ${member && html`<div class="plan-now"><span>현재 요금제</span><strong>${catalog.plans[me.user.plan].name}</strong></div>
+          <div class="card"><p>AI 분석은 아직 제공하지 않아요.</p><p class="sub">제공을 시작하면 이 요금제는 한 달에 ${me.usage.limit}번 쓸 수 있어요.</p></div>`}
+        <p class="notice">요금제는 웹에서 바꿀 수 있어요. 인터넷 브라우저에서 아래 주소를 열어 주세요.<br><strong>${location.host}${location.pathname}</strong></p>
+      </div>`;
+    }
     return html`
       <h1>요금제</h1>
       <p class="notice">지금은 시험 운영 중이라 요금제를 골라도 돈이 청구되지 않아요. 강의 영상과 AI 분석은 아직 제공하지 않아요.</p>
@@ -487,7 +530,7 @@ async function route() {
     if (current !== renderCount) return;
     // 인증하지 않은 회원에게는 안내를 함께 보여 준다.
     const unverified = catalog.mail && me.user?.role === 'member' && !me.user.emailVerified
-      && ['', 'my', 'report', 'account'].includes(name);
+      && ['', 'my', 'report', 'account', 'team'].includes(name);
     $app.innerHTML = render([unverified && html`<div class="notice">이메일 인증 전에는 코치 리뷰 신청과 클럽 참여를 할 수 없어요. 받은 메일함을 확인해 주세요.
       <button class="secondary" data-action="sendVerification">인증 메일 다시 받기</button></div>`, content]);
     // 다른 화면으로 옮기면 맨 위(또는 다시 볼 강의)부터 보여 준다.
@@ -646,6 +689,16 @@ const actions = {
   async sendVerification() {
     await api('/email/send-verification', {});
     notify('인증 메일을 보냈어요.');
+  },
+  intro({ next }) {
+    for (const el of document.querySelectorAll('.onboard > section')) {
+      el.hidden = el.id !== `intro-${next}`;
+      el.querySelector('button').disabled = false;
+    }
+  },
+  introDone({ to }) {
+    localStorage.setItem('onboarded', '1');
+    go(to);
   },
   async shareCard(data) {
     const done = await shareCard(data);

@@ -287,3 +287,46 @@ export function memberHome({ catalog, profile, dash, summary }) {
     <div>${summary}</div>
   </div>`;
 }
+
+// 여기부터는 설치한 앱에서만 쓰는 화면. 설명을 빼고 할 일 위주로 보여 준다.
+const INTRO = [
+  ['basketball.jump_shot', '동작을 하나씩 배워요', '기술마다 확인할 동작을 나눠 놓았어요. 강의 영상은 출시 예정이에요.'],
+  ['soccer.inside_pass', '편한 곳에서 따라 해요', '휴대폰을 어디에 두고 어떻게 서는지 알려 드려요.'],
+  ['baseball.overhand_throw', '횟수를 남겨요', '연습한 횟수와 어려웠던 점을 기록하고 주별로 봐요.'],
+];
+export const onboarding = () => html`<div class="column onboard">${INTRO.map(([id, title, text], i) => html`
+  <section id="intro-${i}" ${i ? 'hidden' : ''}>
+    ${poseArt(id)}
+    <p class="sub">${i + 1} / ${INTRO.length}</p>
+    <h1>${title}</h1>
+    <p>${text}</p>
+    ${i < INTRO.length - 1
+      ? html`<button class="wide" data-action="intro" data-next="${i + 1}">다음</button>
+        <button class="secondary wide" data-action="introDone" data-to="#/login">건너뛰기</button>`
+      : html`<button class="wide" data-action="introDone" data-to="#/signup">회원가입</button>
+        <button class="secondary wide" data-action="introDone" data-to="#/login">로그인</button>`}
+  </section>`)}</div>`;
+
+export function appHome({ catalog, profile, dash }) {
+  const byId = (id) => catalog.skills.find((s) => s.id === id);
+  const mission = dash.assignments.find((a) => !a.submitted);
+  const recent = [...dash.submissions].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const learning = dash.progress.find((p) => p.done.length && p.done.length < byId(p.skillId).lessons.length);
+  const candidate = byId(mission?.skillId ?? recent?.skillId ?? learning?.skillId ?? catalog.skills[0].id);
+  const skill = candidate.ai ? candidate : catalog.skills[0];
+  const watching = learning ? byId(learning.skillId) : skill;
+  const next = watching.lessons.find((l) => !learning?.done.includes(l.no)) ?? watching.lessons[0];
+  const count = (from, to) => dash.submissions.filter((s) => s.day >= kstDay(from) && s.day <= kstDay(to)).length;
+
+  return html`<div class="column">
+    <h1>${profile.name}님</h1>
+    <div class="card today">
+      ${poseArt(skill.id)}
+      <span class="label">${mission ? '클럽 과제' : '오늘의 10분 미션'}</span>
+      <h2>${skill.name}</h2>
+    </div>
+    <a class="card row recent" href="#/skill/${watching.id}/${next.no}"><span><strong>이어 볼 강의</strong><br><span class="sub">${watching.name} ${next.no}편. ${next.title}</span></span><span>›</span></a>
+    <a class="card row recent" href="#/my"><span><strong>최근 7일 연습 ${count(6, 0)}번</strong><br><span class="sub">그 전 7일은 ${count(13, 7)}번</span></span><span>›</span></a>
+    <div class="sticky-cta"><a class="button" href="#/shoot/${skill.id}">${icon('camera')} 촬영하러 가기</a></div>
+  </div>`;
+}
