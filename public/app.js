@@ -72,7 +72,6 @@ function drawNav() {
     ${link('lessons', 'play', '강의')}
     ${member && link('record', 'camera', '연습', 'center')}
     ${member && link('my', 'chart', '기록')}
-    ${member && link('account', 'user', '마이')}
     ${user?.role === 'coach' && link('coach', 'pen', '리뷰 관리')}
     ${user?.role === 'club' && link('club', 'team', '클럽')}
     ${!member && link('pricing', 'card', '요금제')}
@@ -85,6 +84,7 @@ function drawNav() {
       ${me.profiles.map((p) => html`<option value="${p.id}" ${p.id === profile.id ? 'selected' : ''}>${p.name}</option>`)}
     </select>`}
     ${!user && html`<a class="button ${!here && 'home-signup'}" href="#/signup">무료로 시작</a>`}
+    ${member && html`<a class="me" href="#/account" aria-label="마이" ${here === 'account' ? html`aria-current="page"` : ''}>${icon('user')}</a>`}
     ${user && html`<button class="link ${user.role === 'member' && 'member-logout'}" data-action="logout">로그아웃</button>`}
   `);
 }

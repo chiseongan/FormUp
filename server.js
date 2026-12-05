@@ -134,7 +134,7 @@ export function createServer(store, { production = false, storage = null, conver
       const { pathname } = new URL(req.url, 'http://localhost');
       if (!pathname.startsWith('/api/')) {
         // 폰트 조각은 이름 형식이 맞는 파일만 내준다.
-        const font = /^\/fonts\/(noto-sans-kr-[a-z0-9-]+-wght-normal\.woff2)$/.exec(pathname)?.[1];
+        const font = /^\/fonts\/(PretendardVariable\.subset\.[0-9]+\.woff2)$/.exec(pathname)?.[1];
         if (font && fs.existsSync(path.join(root, 'public', 'fonts', font))) {
           return sendFile(path.join('fonts', font), 'font/woff2', 'public, max-age=2592000');
         }

@@ -53,21 +53,21 @@ const POSES = {
 export const poseArt = (skillId) => {
   const { head: [hx, hy], body, balls, prop = '', path = '' } = POSES[skillId];
   return new Html(`<svg class="pose" viewBox="0 0 320 180" aria-hidden="true">
-  <rect width="320" height="180" fill="#173A29"/><path d="M0 160H320" stroke="#4C7A5E" stroke-width="2"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${prop}" stroke="#9DBBA8" stroke-width="3"/><path d="${path}" stroke="#F2C14E" stroke-width="3" stroke-dasharray="5 7"/><path d="${body}" stroke="#fff" stroke-width="5"/></g>
+  <rect width="320" height="180" fill="#14213D"/><path d="M0 160H320" stroke="#46598A" stroke-width="2"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${prop}" stroke="#9FB0D6" stroke-width="3"/><path d="${path}" stroke="#F2C14E" stroke-width="3" stroke-dasharray="5 7"/><path d="${body}" stroke="#fff" stroke-width="5"/></g>
   <circle cx="${hx}" cy="${hy}" r="11" fill="#fff"/>${balls.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#F07A3A"/>`).join('')}
 </svg>`);
 };
 
 // 촬영 준비 3단계와 화면 구도 그림
-const step = (body) => new Html(`<svg class="guide-art" viewBox="0 0 120 80" fill="none" stroke="#1E6B42" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`);
+const step = (body) => new Html(`<svg class="guide-art" viewBox="0 0 120 80" fill="none" stroke="#2457E6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`);
 export const shootGuide = (camera) => html`<ol class="setup">
   <li class="card">${step('<rect x="48" y="14" width="24" height="42" rx="4"/><path d="M60 56v14M44 70h32"/>')}<strong>1. 휴대폰 세우기</strong><span>흔들리지 않게 고정해요</span></li>
   <li class="card">${step('<rect x="8" y="24" width="14" height="26" rx="3"/><circle cx="102" cy="22" r="7"/><path d="M102 31v22l-8 16M102 53l8 16"/><path d="M30 62h56" stroke-dasharray="4 8"/>')}<strong>2. ${camera.distance} 떨어지기</strong><span>${camera.rule} 들어와요</span></li>
   <li class="card">${step('<circle cx="60" cy="14" r="8"/><path d="M60 24v26l-6 24M60 50l12 22M60 32l16 12"/>')}<strong>3. ${camera.view}으로 서기</strong><span>몸의 옆이 보이게 서요</span></li>
 </ol>
 <figure class="frame">
-  ${new Html('<svg viewBox="0 0 320 180" role="img" aria-label="화면 안에 머리부터 발끝까지 들어오게 옆으로 선 예"><rect width="320" height="180" fill="#173A29"/><path d="M24 44V24h30M266 24h30v20M296 136v20h-30M54 156H24v-20" fill="none" stroke="#fff" stroke-width="3"/><g fill="none" stroke="#8FC6A2" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="158" cy="38" r="13" fill="#8FC6A2" stroke="none"/><path d="M168 34l9 6-9 4z" fill="#8FC6A2" stroke="none"/><path d="M156 58l-2 44M156 66l10 24 20 10M154 102l16 28-2 26h16M154 102l-10 30-12 24h16"/></g></svg>')}
+  ${new Html('<svg viewBox="0 0 320 180" role="img" aria-label="화면 안에 머리부터 발끝까지 들어오게 옆으로 선 예"><rect width="320" height="180" fill="#14213D"/><path d="M24 44V24h30M266 24h30v20M296 136v20h-30M54 156H24v-20" fill="none" stroke="#fff" stroke-width="3"/><g fill="none" stroke="#93B0F5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="158" cy="38" r="13" fill="#93B0F5" stroke="none"/><path d="M168 34l9 6-9 4z" fill="#93B0F5" stroke="none"/><path d="M156 58l-2 44M156 66l10 24 20 10M154 102l16 28-2 26h16M154 102l-10 30-12 24h16"/></g></svg>')}
   <figcaption>이렇게 머리부터 발끝까지 보이면 좋아요</figcaption>
 </figure>`;
 
