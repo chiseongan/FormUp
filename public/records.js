@@ -296,9 +296,9 @@ export async function shareCard({ skill, sport, day, reps }) {
     c.fillStyle = color;
     c.fillText(text, 90, y, 900);
   };
-  c.fillStyle = '#14213D';
+  c.fillStyle = '#1D1640';
   c.fillRect(0, 0, 1080, 1080);
-  c.fillStyle = '#2457E6';
+  c.fillStyle = '#5B3DF5';
   c.fillRect(90, 90, 120, 12);
   write('폼업', 200, 900, 64, '#fff');
   write(`${sport} 연습 기록`, 330, 700, 40, '#93B0F5');
