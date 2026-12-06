@@ -247,7 +247,7 @@ export function settingsView({ me, passwordForm }) {
     <div class="side-main">
       <h1>설정</h1>
       <section class="card" id="my-theme"><h2>화면 모드</h2>
-        <div class="segment" role="group" aria-label="화면 모드">${[['auto', '기기 설정'], ['light', '라이트'], ['dark', '다크']].map(([id, name]) => html`
+        <div class="segment" role="group" aria-label="화면 모드">${[['light', '라이트'], ['dark', '다크'], ['auto', '기기 설정']].map(([id, name]) => html`
           <button class="pill" data-action="theme" data-value="${id}" ${globalThis.formupTheme.get() === id ? html`aria-current="true"` : ''}>${name}</button>`)}</div>
         <p class="sub">기기 설정은 휴대폰·컴퓨터의 라이트/다크 설정을 따라가요.</p></section>
 
