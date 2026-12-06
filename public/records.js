@@ -1,5 +1,5 @@
 // 기록·마이 화면(대시보드). 모든 숫자는 실제 연습 기록에서 계산한다. 점수는 AI 채점 전이라 만들지 않는다.
-import { html, won, icon, poseArt, shootGuide, streakOf, kstDay, hasVideo } from './ui.js';
+import { html, won, icon, poseArt, shootGuide, streakOf, kstDay, hasVideo, levelFields } from './ui.js';
 
 const PERIODS = [['week', '이번 주', 7], ['month', '한 달', 30], ['quarter', '3개월', 90], ['all', '전체', Infinity]];
 const WEEKDAYS = '일월화수목금토';
@@ -184,7 +184,10 @@ export function recordsView({ catalog, profile, dash, sport = 'all', period = 'a
     </div>`;
 }
 
-const SECTIONS = [['profile', '프로필'], ['plan', '요금제'], ['club', '클럽'], ['privacy', '개인정보·동의'], ['security', '계정 보안']];
+const INFO_SECTIONS = [['profile', '프로필'], ['plan', '요금제'], ['club', '클럽']];
+const SETTING_SECTIONS = [['theme', '화면 모드'], ['privacy', '개인정보·동의'], ['security', '계정 보안']];
+const sideNav = (list, label) => html`<nav class="card side" aria-label="${label}">
+      ${list.map(([id, name]) => html`<button data-action="jump" data-target="my-${id}">${name}</button>`)}</nav>`;
 
 // 클럽 참여와 과제 제출 현황. 마이 화면과 앱의 팀 탭이 함께 쓴다.
 export const clubCard = (profile, dash) => {
@@ -199,21 +202,20 @@ export const clubCard = (profile, dash) => {
             <label class="check"><input type="checkbox" name="shareConsent"> 클럽 코치에게 이름·나이·진도를 공유하는 데 동의합니다.</label></form>`}</section>`;
 };
 
-export function myView({ catalog, me, profile, dash, usage, passwordForm, profileForm }) {
+export function infoView({ catalog, me, profile, dash, usage, passwordForm, profileForm }) {
   const plan = catalog.plans[me.user.plan];
   const canAdd = me.profiles.length < plan.profiles;
   const sports = new Set(dash?.submissions.map((s) => s.skillId.split('.')[0]));
 
   return html`<div class="side-layout">
-    <nav class="card side" aria-label="마이 메뉴">
-      ${SECTIONS.filter(([id]) => profile || ['plan', 'privacy', 'security'].includes(id)).map(([id, name]) => html`
-        <button data-action="jump" data-target="my-${id}">${name}</button>`)}
-    </nav>
+    ${sideNav(INFO_SECTIONS.filter(([id]) => profile || id === 'plan'), '내 정보 메뉴')}
     <div class="side-main">
-      <h1 class="sr">마이</h1>
+      <h1>내 정보</h1>
       ${profile && html`<section class="card" id="my-profile">
         <div class="identity"><div><h2>${profile.name} <span class="badge">${plan.name}</span></h2>
             <p class="sub">만 ${profile.age}세${sports.size > 0 && `, ${catalog.sports.filter((s) => sports.has(s.id)).map((s) => s.name).join(', ')}`}${profile.team && `, ${profile.team}`}</p></div></div>
+        <details><summary>내 수준 고치기</summary>
+          <form data-form="level" data-id="${profile.id}">${levelFields(catalog, profile)}<button>저장</button></form></details>
       </section>`}
 
       ${(!profile || me.profiles.length > 1 || canAdd) && html`<section class="card"><h2>${profile ? '프로필' : '내 정보 입력하기'}</h2>
@@ -231,12 +233,23 @@ export function myView({ catalog, me, profile, dash, usage, passwordForm, profil
           <a class="button secondary" href="#/pricing">요금제 변경</a></section>
       </div>
 
+            ${profile && clubCard(profile, dash)}
+
+
+      <p class="settings-link"><a class="button secondary" href="#/settings">설정 열기</a></p>
+    </div>
+  </div>`;
+}
+
+export function settingsView({ me, passwordForm }) {
+  return html`<div class="side-layout">
+    ${sideNav(SETTING_SECTIONS, '설정 메뉴')}
+    <div class="side-main">
+      <h1>설정</h1>
       <section class="card" id="my-theme"><h2>화면 모드</h2>
         <div class="segment" role="group" aria-label="화면 모드">${[['auto', '기기 설정'], ['light', '라이트'], ['dark', '다크']].map(([id, name]) => html`
           <button class="pill" data-action="theme" data-value="${id}" ${globalThis.formupTheme.get() === id ? html`aria-current="true"` : ''}>${name}</button>`)}</div>
         <p class="sub">기기 설정은 휴대폰·컴퓨터의 라이트/다크 설정을 따라가요.</p></section>
-
-      ${profile && clubCard(profile, dash)}
 
       <div class="dash even">
         <section class="card" id="my-privacy"><h2>개인정보·동의</h2>

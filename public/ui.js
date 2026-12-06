@@ -22,6 +22,7 @@ const PATHS = {
   team: '<circle cx="9" cy="8" r="3.500"/><path d="M2 20c1-4 3-6 7-6s6 2 7 6M16 5a3.500 3.500 0 010 6M18 14c2 1 3 3 4 6"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>',
   video: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.200 4.200l2.100 2.100M17.700 17.700l2.100 2.100M2 12h3M19 12h3M4.200 19.800l2.100-2.100M17.700 6.300l2.100-2.100"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
   repeat: '<path d="M4 11a8 8 0 0114-4l2 2M20 4v5h-5M20 13a8 8 0 01-14 4l-2-2M4 20v-5h5"/>',
   soccer: '<circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.500 4.500h-5L8 11zM12 8V3M16 11l4.500-2M14.500 15.500L17 20M9.500 15.500L7 20M8 11L3.500 9"/>',
@@ -339,7 +340,6 @@ export function appHome({ catalog, profile, dash }) {
     ${levelDetails({ catalog, level: dash.level })}
     <a class="card row recent" href="#/skill/${watching.id}/${next.no}"><span><strong>이어 볼 강의</strong><br><span class="sub">${watching.name} ${next.no}편. ${next.title}</span></span><span>›</span></a>
     <a class="card row recent" href="#/my"><span><strong>최근 7일 연습 ${count(6, 0)}번</strong><br><span class="sub">그 전 7일은 ${count(13, 7)}번</span></span><span>›</span></a>
-    <div class="sticky-cta"><a class="button" href="#/shoot/${skill.id}">${icon('camera')} 촬영하러 가기</a></div>
   </div>`;
 }
 

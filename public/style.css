@@ -716,3 +716,5 @@ label:not(.check) :is(input, select, textarea) { width: 100%; min-width: 0; }
 #my-theme .segment { display: flex; width: 100%; margin: 8px 0; }
 #my-theme .segment .pill { flex: 1; color: var(--body); font-weight: 500; }
 #my-theme .segment .pill[aria-current] { color: var(--brand); font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / 12%); }
+.settings-link { margin: 16px 0 0; }
+.settings-link .button { width: 100%; }

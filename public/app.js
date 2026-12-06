@@ -1,5 +1,5 @@
 import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome, onboarding, appHome, levelFields, levelCard, levelDetails, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
-import { recordsView, myView, homeSummary, weekMeter, setGoal, shareCard, clubCard } from './records.js';
+import { recordsView, infoView, settingsView, homeSummary, weekMeter, setGoal, shareCard, clubCard } from './records.js';
 
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
@@ -98,10 +98,19 @@ function drawNav() {
       ${me.profiles.map((p) => html`<option value="${p.id}" ${p.id === profile.id ? 'selected' : ''}>${p.name}</option>`)}
     </select>`}
     ${!user && html`<a class="button ${!here && 'home-signup'}" href="#/signup">무료로 시작</a>`}
-    ${member && html`<a class="me" href="#/account" aria-label="마이" ${here === 'account' ? html`aria-current="page"` : ''}>${icon('user')}</a>`}
+    ${member && html`<a class="me" href="#/settings" aria-label="설정" ${here === 'settings' ? html`aria-current="page"` : ''}>${icon('gear')}</a>
+      <a class="me" href="#/account" aria-label="내 정보" ${here === 'account' ? html`aria-current="page"` : ''}>${icon('user')}</a>`}
     ${user && html`<button class="link ${user.role === 'member' && 'member-logout'}" data-action="logout">로그아웃</button>`}
   `);
 }
+
+const passwordForm = html`
+    <p class="sub">바꾸면 다른 기기에서는 로그아웃돼요.</p>
+    <form data-form="password">
+      <label>현재 비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+      <label>새 비밀번호 (8자 이상)<input name="newPassword" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></label>
+      <button>비밀번호 바꾸기</button>
+    </form>`;
 
 const profileForm = () => html`
       <form data-form="profile" class="card">
@@ -241,7 +250,7 @@ const views = {
               <a class="button secondary" href="#/${member ? `shoot/${id}` : 'login'}">${member ? '첫 기록 남기기' : '로그인하고 기록하기'}</a>`}</div>
         </section>
       </div>
-      ${skill.ai ? html`<div class="sticky-cta"><a class="button" href="#/shoot/${id}">${icon('camera')} 이 기술 연습하러 가기</a></div>`
+      ${skill.ai ? (!isApp && html`<div class="sticky-cta"><a class="button" href="#/shoot/${id}">${icon('camera')} 이 기술 연습하러 가기</a></div>`)
         : html`<p class="sub">이 기술은 강의로 배워요. 연습 기록과 AI 분석은 아직 지원하지 않아요.</p>`}
       <dialog class="sheet" id="upsell" aria-label="요금제 안내">
         <h2>이 강의는 베이직부터 볼 수 있어요</h2>
@@ -340,17 +349,15 @@ const views = {
 
   async account() {
     if (!me.user) return views.login();
-    const passwordForm = html`
-      <p class="sub">바꾸면 다른 기기에서는 로그아웃돼요.</p>
-      <form data-form="password">
-        <label>현재 비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
-        <label>새 비밀번호 (8자 이상)<input name="newPassword" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></label>
-        <button>비밀번호 바꾸기</button>
-      </form>`;
     if (me.user.role !== 'member') return html`<div class="column"><h1>계정 관리</h1><div class="card">${me.user.name}<br><span class="sub">${me.user.email}</span></div><h2>비밀번호 변경</h2>${passwordForm}</div>`;
     const profile = currentProfile();
     const dash = profile && await api(`/profiles/${profile.id}/dashboard`);
-    return myView({ catalog, me, profile, dash, usage: me.usage, passwordForm, profileForm: profileForm() });
+    return infoView({ catalog, me, profile, dash, usage: me.usage, passwordForm, profileForm: profileForm() });
+  },
+
+  settings() {
+    if (me.user?.role !== 'member') return views.account();
+    return settingsView({ me, passwordForm });
   },
 
   privacy() {
@@ -398,12 +405,12 @@ const views = {
       <ul>
         <li>영상: 올린 날부터 90일이 지나면 삭제합니다. 그 전에도 해당 연습 기록 화면에서 직접 삭제할 수 있습니다.</li>
         <li>연습 기록: 직접 삭제할 때까지 보관합니다. 해당 연습 기록 화면에서 삭제할 수 있으며, 딸린 코치 리뷰와 영상도 함께 지워집니다.</li>
-        <li>계정, 프로필, 강의 진도: 직접 삭제할 때까지 보관합니다. <a href="#/account">계정 관리</a>에서 프로필이나 계정을 삭제하면 해당 정보가 바로 지워집니다.</li>
+        <li>계정, 프로필, 강의 진도: 직접 삭제할 때까지 보관합니다. <a href="#/settings">설정</a>에서 프로필이나 계정을 삭제하면 해당 정보가 바로 지워집니다.</li>
         <li>프로필만 삭제한 경우, 요금제 한도 확인을 위한 월간 사용 횟수는 계정에 남습니다.</li>
       </ul>
 
       <h2 id="p5">5. 동의 철회와 클럽 탈퇴</h2>
-      <p><a href="#/account">계정 관리</a>에서 언제든 할 수 있습니다.</p>
+      <p><a href="#/settings">설정</a>에서 언제든 할 수 있습니다.</p>
       <ul>
         <li>학습 데이터 활용 동의(선택)는 철회해도 서비스를 그대로 이용할 수 있습니다.</li>
         <li>클럽을 탈퇴하면 클럽 코치에게 하던 정보 공유가 바로 중단됩니다.</li>
@@ -414,7 +421,7 @@ const views = {
 
       <h2 id="p7">7. 운영자와 문의처</h2>
       <p>개인정보 문의: <a href="mailto:formup.support@gmail.com">formup.support@gmail.com</a></p>
-      <p>시험 운영 중입니다. 정보 삭제와 동의 철회는 <a href="#/account">계정 관리</a>에서 직접 할 수 있습니다.</p>
+      <p>시험 운영 중입니다. 정보 삭제와 동의 철회는 <a href="#/settings">설정</a>에서 직접 할 수 있습니다.</p>
       </article>`;
   },
 
