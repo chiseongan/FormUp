@@ -608,40 +608,75 @@ main button:not(.link, .small), main .button:not(.small) { min-height: 48px; }
 #account .me[aria-current] { background: var(--brand); color: #fff; }
 
 /* 다크 모드: 기기 설정을 따른다. 저녁 운동장과 실내 체육관용 */
+/* 다크 모드: 기기 설정을 따르고, 마이에서 라이트·다크를 직접 고를 수 있다. */
+html[data-theme=light] { color-scheme: light; }
+html[data-theme=dark] { color-scheme: dark; }
 @media (prefers-color-scheme: dark) {
-  :root { --surface: #1A1533; --bg: #110E24; --ink: #F3F1FF; --body: #D2CEEE; --sub: #A39EC8; --line: #2E2858; --line-strong: #453D7A; --track: #2A2450; --tint: #2A2152; --brand: #A99BFF; --brand-dark: #CBC2FF; --orange-text: #FFA66B; --orange-bg: #33231A; --green: #B5E08F; --green-bg: #22331A; }
-  html { background: var(--surface); }
-  button:not(.secondary, .link, .danger, :disabled, [aria-selected]), .button:not(.secondary), .pill[aria-current], nav a.center .icon, #account .me[aria-current] { background: #5B3DF5; border-color: #5B3DF5; color: #fff; }
-  .tabs button, .side button { background: none; border-color: transparent; color: var(--body); }
-  .tabs button[aria-selected=true] { border-bottom-color: var(--brand); color: var(--brand); }
-  .playlist button, .learner { background: var(--surface); color: var(--body); border-color: transparent; }
-  .playlist button[aria-current] { background: var(--tint); border-color: var(--brand); }
-  .segment .pill, .segment .pill[aria-current] { border: 0; }
-  .segment .pill { background: transparent; }
-  .segment .pill[aria-current] { background: var(--surface); color: var(--brand); }
-  .segment, .chip, .tag { background: var(--track); }
-  a.chip { background: var(--surface); }
-  button:disabled { background: var(--track); border-color: var(--track); color: var(--sub); }
-  .next { color: var(--body); }
-  .mission, .plan-now, #message:not(:empty) { background: #2E2858; border-color: #2E2858; color: #fff; }
-  .bone { background-color: var(--track); background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 8%), transparent); }
-  .calendar .l1 { fill: #2C4486; }
-  .soccer { --sport: #1D5F7A; }
-  .shelf h3, .pick > h3 { color: var(--body); }
-  .sheet, dialog.detail { background: var(--surface); }
-  .landing .card, .landing .mock, .course-cards .card { border-color: var(--line); }
-  .landing > .intro { --wash: #121C33; }
-  .landing > .slide:nth-of-type(2) { --wash: #111F22; }
-  .landing > .block:has(.promise) { --wash: #1C1B18; }
-  .landing > .slide:has(.floating) { --wash: #201A1E; }
-  .landing > .block.courses { --wash: #191A2E; }
-  .landing > .block.faq { --wash: #0F2026; }
-  .landing > .slide.pricing { --wash: #16132B; }
-  body:has(.landing) > footer { background: #16132B; }
-  .promise .yes { background: var(--tint); }
-  .floating a, .floating a:nth-child(3n), .floating a:nth-child(3n+2) { background: var(--tint); color: var(--ink); }
+  html:not([data-theme=light]) { --surface: #1A1533; --bg: #110E24; --ink: #F3F1FF; --body: #D2CEEE; --sub: #A39EC8; --line: #2E2858; --line-strong: #453D7A; --track: #2A2450; --tint: #2A2152; --brand: #A99BFF; --brand-dark: #CBC2FF; --orange-text: #FFA66B; --orange-bg: #33231A; --green: #B5E08F; --green-bg: #22331A; }
+  html:not([data-theme=light]) { background: var(--surface); }
+  html:not([data-theme=light]) button:not(.secondary, .link, .danger, :disabled, [aria-selected]), html:not([data-theme=light]) .button:not(.secondary), html:not([data-theme=light]) .pill[aria-current], html:not([data-theme=light]) nav a.center .icon, html:not([data-theme=light]) #account .me[aria-current] { background: #5B3DF5; border-color: #5B3DF5; color: #fff; }
+  html:not([data-theme=light]) .tabs button, html:not([data-theme=light]) .side button { background: none; border-color: transparent; color: var(--body); }
+  html:not([data-theme=light]) .tabs button[aria-selected=true] { border-bottom-color: var(--brand); color: var(--brand); }
+  html:not([data-theme=light]) .playlist button, html:not([data-theme=light]) .learner { background: var(--surface); color: var(--body); border-color: transparent; }
+  html:not([data-theme=light]) .playlist button[aria-current] { background: var(--tint); border-color: var(--brand); }
+  html:not([data-theme=light]) .segment .pill, html:not([data-theme=light]) .segment .pill[aria-current] { border: 0; }
+  html:not([data-theme=light]) .segment .pill { background: transparent; }
+  html:not([data-theme=light]) .segment .pill[aria-current] { background: var(--surface); color: var(--brand); }
+  html:not([data-theme=light]) .segment, html:not([data-theme=light]) .chip, html:not([data-theme=light]) .tag { background: var(--track); }
+  html:not([data-theme=light]) a.chip { background: var(--surface); }
+  html:not([data-theme=light]) button:disabled { background: var(--track); border-color: var(--track); color: var(--sub); }
+  html:not([data-theme=light]) .next { color: var(--body); }
+  html:not([data-theme=light]) .mission, html:not([data-theme=light]) .plan-now, html:not([data-theme=light]) #message:not(:empty) { background: #2E2858; border-color: #2E2858; color: #fff; }
+  html:not([data-theme=light]) .bone { background-color: var(--track); background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 8%), transparent); }
+  html:not([data-theme=light]) .calendar .l1 { fill: #2C4486; }
+  html:not([data-theme=light]) .soccer { --sport: #1D5F7A; }
+  html:not([data-theme=light]) .shelf h3, html:not([data-theme=light]) .pick > h3 { color: var(--body); }
+  html:not([data-theme=light]) .sheet, html:not([data-theme=light]) dialog.detail { background: var(--surface); }
+  html:not([data-theme=light]) .landing .card, html:not([data-theme=light]) .landing .mock, html:not([data-theme=light]) .course-cards .card { border-color: var(--line); }
+  html:not([data-theme=light]) .landing > .intro { --wash: #121C33; }
+  html:not([data-theme=light]) .landing > .slide:nth-of-type(2) { --wash: #111F22; }
+  html:not([data-theme=light]) .landing > .block:has(.promise) { --wash: #1C1B18; }
+  html:not([data-theme=light]) .landing > .slide:has(.floating) { --wash: #201A1E; }
+  html:not([data-theme=light]) .landing > .block.courses { --wash: #191A2E; }
+  html:not([data-theme=light]) .landing > .block.faq { --wash: #0F2026; }
+  html:not([data-theme=light]) .landing > .slide.pricing { --wash: #16132B; }
+  html:not([data-theme=light]) body:has(.landing) > footer { background: #16132B; }
+  html:not([data-theme=light]) .promise .yes { background: var(--tint); }
+  html:not([data-theme=light]) .floating a, html:not([data-theme=light]) .floating a:nth-child(3n), html:not([data-theme=light]) .floating a:nth-child(3n+2) { background: var(--tint); color: var(--ink); }
+  html:not([data-theme=light]) .guide-art { stroke: var(--brand); }
 }
-@media (prefers-color-scheme: dark) { .guide-art { stroke: var(--brand); } }
+html[data-theme=dark] { --surface: #1A1533; --bg: #110E24; --ink: #F3F1FF; --body: #D2CEEE; --sub: #A39EC8; --line: #2E2858; --line-strong: #453D7A; --track: #2A2450; --tint: #2A2152; --brand: #A99BFF; --brand-dark: #CBC2FF; --orange-text: #FFA66B; --orange-bg: #33231A; --green: #B5E08F; --green-bg: #22331A; }
+html[data-theme=dark] { background: var(--surface); }
+html[data-theme=dark] button:not(.secondary, .link, .danger, :disabled, [aria-selected]), html[data-theme=dark] .button:not(.secondary), html[data-theme=dark] .pill[aria-current], html[data-theme=dark] nav a.center .icon, html[data-theme=dark] #account .me[aria-current] { background: #5B3DF5; border-color: #5B3DF5; color: #fff; }
+html[data-theme=dark] .tabs button, html[data-theme=dark] .side button { background: none; border-color: transparent; color: var(--body); }
+html[data-theme=dark] .tabs button[aria-selected=true] { border-bottom-color: var(--brand); color: var(--brand); }
+html[data-theme=dark] .playlist button, html[data-theme=dark] .learner { background: var(--surface); color: var(--body); border-color: transparent; }
+html[data-theme=dark] .playlist button[aria-current] { background: var(--tint); border-color: var(--brand); }
+html[data-theme=dark] .segment .pill, html[data-theme=dark] .segment .pill[aria-current] { border: 0; }
+html[data-theme=dark] .segment .pill { background: transparent; }
+html[data-theme=dark] .segment .pill[aria-current] { background: var(--surface); color: var(--brand); }
+html[data-theme=dark] .segment, html[data-theme=dark] .chip, html[data-theme=dark] .tag { background: var(--track); }
+html[data-theme=dark] a.chip { background: var(--surface); }
+html[data-theme=dark] button:disabled { background: var(--track); border-color: var(--track); color: var(--sub); }
+html[data-theme=dark] .next { color: var(--body); }
+html[data-theme=dark] .mission, html[data-theme=dark] .plan-now, html[data-theme=dark] #message:not(:empty) { background: #2E2858; border-color: #2E2858; color: #fff; }
+html[data-theme=dark] .bone { background-color: var(--track); background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 8%), transparent); }
+html[data-theme=dark] .calendar .l1 { fill: #2C4486; }
+html[data-theme=dark] .soccer { --sport: #1D5F7A; }
+html[data-theme=dark] .shelf h3, html[data-theme=dark] .pick > h3 { color: var(--body); }
+html[data-theme=dark] .sheet, html[data-theme=dark] dialog.detail { background: var(--surface); }
+html[data-theme=dark] .landing .card, html[data-theme=dark] .landing .mock, html[data-theme=dark] .course-cards .card { border-color: var(--line); }
+html[data-theme=dark] .landing > .intro { --wash: #121C33; }
+html[data-theme=dark] .landing > .slide:nth-of-type(2) { --wash: #111F22; }
+html[data-theme=dark] .landing > .block:has(.promise) { --wash: #1C1B18; }
+html[data-theme=dark] .landing > .slide:has(.floating) { --wash: #201A1E; }
+html[data-theme=dark] .landing > .block.courses { --wash: #191A2E; }
+html[data-theme=dark] .landing > .block.faq { --wash: #0F2026; }
+html[data-theme=dark] .landing > .slide.pricing { --wash: #16132B; }
+html[data-theme=dark] body:has(.landing) > footer { background: #16132B; }
+html[data-theme=dark] .promise .yes { background: var(--tint); }
+html[data-theme=dark] .floating a, html[data-theme=dark] .floating a:nth-child(3n), html[data-theme=dark] .floating a:nth-child(3n+2) { background: var(--tint); color: var(--ink); }
+html[data-theme=dark] .guide-art { stroke: var(--brand); }
 
 /* 설치한 앱: 설명 영역을 빼고 한 줄로 배치한다. */
 .is-app .auth-intro { display: none; }
@@ -678,3 +713,6 @@ label:not(.check) :is(input, select, textarea) { width: 100%; min-width: 0; }
 .level .lv.vet { background: #fff; color: #4527D6; }
 .level .lv.placing { background: rgb(255 255 255 / 20%); color: #fff; font-weight: 500; }
 .level .act-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+#my-theme .segment { display: flex; width: 100%; margin: 8px 0; }
+#my-theme .segment .pill { flex: 1; color: var(--body); font-weight: 500; }
+#my-theme .segment .pill[aria-current] { color: var(--brand); font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / 12%); }

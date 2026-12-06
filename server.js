@@ -20,6 +20,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const STATIC = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/theme.js': ['theme.js', 'text/javascript'],
   '/ui.js': ['ui.js', 'text/javascript'],
   '/records.js': ['records.js', 'text/javascript'],
   '/fonts/fonts.css': ['fonts/fonts.css', 'text/css'],

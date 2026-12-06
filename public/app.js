@@ -647,6 +647,10 @@ const actions = {
   retry() {
     return catalog ? route() : location.reload();
   },
+  theme({ value }) {
+    globalThis.formupTheme.set(value);
+    return route();
+  },
   goal({ id, value }) {
     setGoal(id, Number(value));
     return route();
