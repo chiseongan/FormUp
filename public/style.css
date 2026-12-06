@@ -1,4 +1,4 @@
-:root { --surface: #fff; color-scheme: light dark; --brand: #5B3DF5; --brand-dark: #4527D6; --tint: #EFEBFF; --ink: #1D1640; --body: #3B3560; --sub: #5F5983; --line: #E4E1F5; --line-strong: #C9C3E8; --track: #ECEAF7; --bg: #F4F3FF; --orange: #FFB020; --orange-text: #B0450F; --orange-bg: #FFF3EA; --green: #2F5E0A; --green-bg: #E6F7D2; --peach: #FFB48A; }
+:root { --surface: #fff; color-scheme: light dark; --brand: #5B3DF5; --brand-dark: #4527D6; --tint: #EFEBFF; --ink: #1D1640; --body: #3B3560; --sub: #5F5983; --line: #E4E1F5; --line-strong: #C9C3E8; --track: #ECEAF7; --bg: #FFFFFF; --orange: #FFB020; --orange-text: #B0450F; --orange-bg: #FFF3EA; --green: #2F5E0A; --green-bg: #E6F7D2; --peach: #FFB48A; }
 * { box-sizing: border-box; }
 html { background: var(--surface); scrollbar-gutter: stable; }
 body { margin: 0; font-family: "Pretendard Variable", "Malgun Gothic", system-ui, sans-serif; color: var(--body); background: var(--bg); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
