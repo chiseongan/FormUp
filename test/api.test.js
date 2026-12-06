@@ -104,6 +104,43 @@ test('만 14세 이상만 가입하고, 생년월일을 받으면 본인 프로�
   assert.deepEqual((await me('/me')).profiles.map((p) => p.name), ['본인']);
 });
 
+test('가입할 때 적은 수준으로 시작 레벨이 정해지고, 연습과 강의 기록으로 오른다', async (t) => {
+  const { client } = await setup(t, createMemoryStore());
+  const me = client();
+  const form = { email: 'l@test.kr', password: 'password1', name: '본인', ageConfirmed: true, birthDate: '1990-01-01' };
+  await me('/signup', { ...form, sport: 'tennis', career: 'none' }, 400); // 없는 종목
+  await me('/signup', { ...form, sport: 'soccer', career: 'pro' }, 400); // 없는 경험
+  await me('/signup', { ...form, sport: 'soccer', career: 'high', years: -1 }, 400);
+  await me('/signup', { ...form, sport: 'soccer', career: 'high', years: 3 });
+  const [profile] = (await me('/me')).profiles;
+  assert.equal(profile.career, 'high');
+  const first = (await me(`/profiles/${profile.id}/dashboard`)).level;
+  assert.equal(first.startXp, 790); // 700 + 3년 × 30
+  assert.equal(first.level, 4);
+  assert.equal(first.name, '기초 2');
+  assert.deepEqual(first.skills.map((k) => k.mastery), [0, 0, 0, 0, 0]); // 축구 기술만, 기록이 없으면 0
+
+  await me('/progress', { profileId: profile.id, skillId: 'soccer.inside_pass', lessonNo: 1 });
+  await me('/progress', { profileId: profile.id, skillId: 'basketball.layup', lessonNo: 1 }); // 다른 종목은 세지 않는다
+  await me('/submissions', { profileId: profile.id, skillId: 'soccer.inside_pass', reps: 10 });
+  const after = (await me(`/profiles/${profile.id}/dashboard`)).level;
+  assert.equal(after.earnedXp, 35);
+  assert.equal(after.week.practiceXp, 20);
+  assert.equal(after.week.lessonXp, 15);
+  assert.ok(after.skills.find((k) => k.skillId === 'soccer.inside_pass').mastery > 0);
+
+  // 경험을 다시 적으면 시작 점수만 바뀌고 쌓은 기록은 그대로다.
+  await me(`/profiles/${profile.id}/level`, { sport: 'soccer', career: 'none', years: 9 });
+  const reset = (await me(`/profiles/${profile.id}/dashboard`)).level;
+  assert.equal(reset.startXp, 0);
+  assert.equal(reset.earnedXp, 35);
+  // 수준을 안 적은 프로필은 레벨이 없다.
+  const plain = client();
+  await plain('/signup', { ...form, email: 'n@test.kr' });
+  const [bare] = (await plain('/me')).profiles;
+  assert.equal((await plain(`/profiles/${bare.id}/dashboard`)).level, null);
+});
+
 test('계획서의 MVP 범위: 15개 기술, AI 분석 9개', () => {
   assert.equal(SKILLS.length, 15);
   assert.equal(SKILLS.filter((s) => s.ai).length, 9);
@@ -402,7 +439,7 @@ test('production 에서는 Secure 쿠키를 쓰고, 프록시가 알려 준 IP�
 
 test('마이그레이션: 처음 만든 DB도 이어서 올리고, 다시 실행하면 바꾸지 않는다', async () => {
   const store = await openEmbedded();
-  assert.deepEqual(await store.migrate(), ['001_init.sql', '002_rate_limits.sql', '003_videos.sql', '004_email.sql']);
+  assert.deepEqual(await store.migrate(), ['001_init.sql', '002_rate_limits.sql', '003_videos.sql', '004_email.sql', '005_level.sql']);
   assert.deepEqual(await store.migrate(), []);
   await store.close();
 });

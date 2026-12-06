@@ -1,4 +1,4 @@
-import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome, onboarding, appHome, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
+import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome, onboarding, appHome, levelFields, levelCard, levelDetails, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
 import { recordsView, myView, homeSummary, weekMeter, setGoal, shareCard, clubCard } from './records.js';
 
 const $app = document.getElementById('app');
@@ -107,6 +107,7 @@ const profileForm = () => html`
       <form data-form="profile" class="card">
         <label>이름<input name="name" maxlength="20" required></label>
         <label>생년월일<input name="birthDate" type="date" required></label>
+        ${levelFields(catalog)}
         <label class="check"><input type="checkbox" name="trainingDataConsent"> (선택) 분석 정확도 개선을 위한 학습 데이터 활용에 동의합니다.</label>
         <a class="button secondary small" href="#/privacy" target="_blank">개인정보처리방침 보기</a>
         <button>프로필 만들기</button>
@@ -129,7 +130,8 @@ const views = {
     if (!profile) return html`<div class="column"><h1>내 정보부터 입력해 주세요</h1><a class="button wide" href="#/my">프로필 만들기</a></div>`;
     const dash = await api(`/profiles/${profile.id}/dashboard`);
     if (isApp) return appHome({ catalog, profile, dash });
-    return memberHome({ catalog, profile, dash, summary: homeSummary({ catalog, profile, dash }) });
+    return html`<div class="column">${levelCard({ catalog, profile, level: dash.level })}${levelDetails({ catalog, level: dash.level })}</div>
+      ${memberHome({ catalog, profile, dash, summary: homeSummary({ catalog, profile, dash }) })}`;
   },
 
   lessons() {
@@ -374,6 +376,7 @@ const views = {
         <tr><th>항목</th><th>목적</th></tr>
         <tr><td>이름, 이메일, 비밀번호(암호화 저장)</td><td>가입과 로그인</td></tr>
         <tr><td>생년월일</td><td>이용 대상(만 14세 이상) 확인</td></tr>
+        <tr><td>종목·운동 경험·경험 기간</td><td>나에게 맞는 시작 레벨 정하기</td></tr>
         <tr><td>학습 데이터 활용 동의 여부</td><td>동의 이력 관리</td></tr>
         <tr><td>가입·로그인 등을 시도한 이메일과 접속 IP(알아볼 수 없게 변환해 최대 1시간 보관)</td><td>비밀번호 추측과 계정 대량 생성 방지</td></tr>
         <tr><td>강의 진도, 연습 횟수와 메모, 코치 코멘트, 요금제, 클럽 소속</td><td>서비스 제공</td></tr>
@@ -435,9 +438,10 @@ const views = {
         <h1>회원가입</h1>
         <label>이름<input name="name" maxlength="20" autocomplete="name" required></label>
         <label>생년월일<input name="birthDate" type="date" autocomplete="bday" required></label>
+        ${levelFields(catalog)}
         <label>이메일<input name="email" type="email" autocomplete="username" required></label>
         <label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
-        <label class="check"><input type="checkbox" required> <span>(필수) 이름, 이메일, 생년월일 수집·이용에 동의합니다.</span></label>
+        <label class="check"><input type="checkbox" required> <span>(필수) 이름, 이메일, 생년월일, 운동 경험 수집·이용에 동의합니다.</span></label>
         <a class="button secondary small" href="#/privacy" target="_blank">개인정보처리방침 보기</a>
         <button>가입하기</button>
       </form>
@@ -589,6 +593,10 @@ const forms = {
   async deleteProfile(data, form) {
     await api(`/profiles/${form.dataset.id}/delete`, { password: data.password });
     notify('프로필을 삭제했어요.');
+    route();
+  },
+  async level(data, form) {
+    await api(`/profiles/${form.dataset.id}/level`, data);
     route();
   },
   async profile(data) {

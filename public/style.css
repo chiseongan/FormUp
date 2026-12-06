@@ -657,3 +657,20 @@ main button:not(.link, .small), main .button:not(.small) { min-height: 48px; }
 /* 글씨를 크게 설정한 휴대폰에서도 입력칸과 버튼이 폼 밖으로 나가지 않게 한다. */
 form, label:not(.check) { grid-template-columns: minmax(0, 1fr); }
 label:not(.check) :is(input, select, textarea) { width: 100%; min-width: 0; }
+
+/* 레벨 카드 */
+.level { background: #2457E6; border-color: #2457E6; color: #fff; position: relative; overflow: hidden; }
+.level::after { content: ""; position: absolute; right: -36px; top: -36px; width: 150px; height: 150px; border-radius: 50%; border: 22px solid rgb(255 255 255 / 9%); }
+.level .sub, .level p { color: #DCE6FF; margin: 0; }
+.level .lv-row { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 10px; }
+.level .lv-name { color: #fff; font-size: 34px; font-weight: 900; letter-spacing: -0.03em; }
+.level .lv { background: #FFC857; color: #131B2E; border-radius: 6px; padding: 1px 8px; font-size: 13px; font-weight: 700; }
+.level progress { margin-top: 8px; background: rgb(255 255 255 / 22%); }
+.level progress::-webkit-progress-bar { background: rgb(255 255 255 / 22%); }
+.level progress::-webkit-progress-value { background: #FFC857; }
+.level progress::-moz-progress-bar { background: #FFC857; }
+.level-ask form { margin: 0; }
+.xp-list { list-style: none; margin: 0; padding: 0; }
+.xp-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.xp-list li:first-child { border-top: 0; }
+.xp-list strong { color: var(--brand); }
