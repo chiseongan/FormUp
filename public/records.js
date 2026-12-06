@@ -199,7 +199,38 @@ export const clubCard = (profile, dash) => {
           <button class="secondary" data-action="leaveTeam" data-id="${profile.id}" data-team="${profile.team}">클럽 탈퇴</button>`
           : html`<form data-form="join">
             <div class="inline"><label>초대 코드<input name="code" required maxlength="6"></label><button>팀 참여</button></div>
-            <label class="check"><input type="checkbox" name="shareConsent"> 클럽 코치에게 이름·나이·진도를 공유하는 데 동의합니다.</label></form>`}</section>`;
+            <label class="check"><input type="checkbox" name="shareConsent"> 같은 팀 사람에게 내 이름과 연습 횟수가 보이는 데 동의합니다. (클럽 코치가 만든 팀이면 코치에게 나이와 완료 강의 수도 보여요.)</label></form>`}</section>`;
+};
+
+const CONSENT = '같은 팀 사람에게 내 이름과 연습 횟수가 보이는 데 동의합니다. (클럽 코치가 만든 팀이면 코치에게 나이와 완료 강의 수도 보여요.)';
+// 팀 탭. 팀이 없으면 만들거나 참여하고, 있으면 초대와 팀원 연습 현황을 보여 준다.
+export const teamPage = ({ profile, dash, info }) => {
+  const t = info.team;
+  const submitted = dash.assignments.filter((a) => a.submitted).length;
+  if (!t) {
+    return html`<div class="column"><h1>팀</h1>
+      <section class="card"><h2>새 팀 만들기</h2>
+        <p class="sub">동호회나 친구끼리 팀을 만들고 초대 링크를 단톡방에 보내세요. 서로 얼마나 연습했는지 볼 수 있어요.</p>
+        <form data-form="createTeam"><label>팀 이름<input name="name" maxlength="30" required placeholder="예: 새벽 조기축구회"></label>
+          <label class="check"><input type="checkbox" name="shareConsent"> ${CONSENT}</label>
+          <button>팀 만들기</button></form></section>
+      <section class="card"><h2>초대 코드로 참여</h2>
+        <form data-form="join"><div class="inline"><label>초대 코드<input name="code" required maxlength="6"></label><button>팀 참여</button></div>
+          <label class="check"><input type="checkbox" name="shareConsent"> ${CONSENT}</label></form></section></div>`;
+  }
+  return html`<div class="column"><h1>${t.name}</h1>
+    <p class="sub">팀원 ${t.members}/${t.seats}명</p>
+    ${t.code && html`<section class="card"><h2>팀원 초대</h2>
+      <p class="sub">링크를 단톡방에 보내세요. 링크를 열고 로그인하면 바로 참여할 수 있어요.</p>
+      <p>초대 코드 <span class="badge">${t.code}</span></p>
+      <button class="wide" data-action="shareTeam" data-code="${t.code}" data-team="${t.name}">초대 링크 보내기</button></section>`}
+    ${t.peerRun ? html`<section class="card"><h2>팀원 연습 현황</h2>
+      <ul class="xp-list">${t.roster.map((m) => html`<li><span>${m.name}${m.me && ' (나)'}</span><strong>이번 주 ${m.weekPractices}번 · 전체 ${m.practices}번</strong></li>`)}</ul>
+      <p class="sub">같은 팀 사람에게는 이름과 연습 횟수만 보여요.</p></section>`
+      : html`<p class="sub">클럽 코치가 이름, 나이, 완료 강의 수, 연습 기록 수를 볼 수 있어요.</p>`}
+    ${dash.assignments.length > 0 && html`<section class="card"><h2>클럽 과제</h2>${meter('과제 제출', submitted, dash.assignments.length)}
+      ${dash.assignments.map((a) => html`<div class="row task"><span>${a.skillName}</span><a class="button" href="#/shoot/${a.skillId}">연습하기</a></div>`)}</section>`}
+    <button class="secondary" data-action="leaveTeam" data-id="${profile.id}" data-team="${t.name}">팀 탈퇴</button></div>`;
 };
 
 export function infoView({ catalog, me, profile, dash, usage, passwordForm, profileForm }) {

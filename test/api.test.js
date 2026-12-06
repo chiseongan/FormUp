@@ -151,6 +151,42 @@ test('계획서의 MVP 범위: 15개 기술, AI 분석 9개', () => {
   assert.equal(SKILLS.filter((s) => s.ai).length, 9);
 });
 
+test('동호인이 직접 팀을 만들고 초대 코드로 부르면 서로 연습 현황을 본다', async (t) => {
+  const { client } = await setup(t, createMemoryStore());
+  const mk = async (email, name) => {
+    const c = client();
+    await c('/signup', { email, password: 'password1', name, ageConfirmed: true, birthDate: '1990-01-01' });
+    const profile = (await c('/me')).profiles[0];
+    return { c, profile };
+  };
+  const a = await mk('a@test.kr', '팀장');
+  const b = await mk('b@test.kr', '팀원');
+  const out = await mk('c@test.kr', '외부인');
+  await a.c('/teams', { profileId: a.profile.id, name: '새벽 FC' }, 400); // 공유 동의 없음
+  const { team } = await a.c('/teams', { profileId: a.profile.id, name: '새벽 FC', shareConsent: true });
+  const mine = (await a.c(`/profiles/${a.profile.id}/team`)).team;
+  assert.equal(mine.isOwner, true);
+  assert.equal(mine.members, 1);
+  assert.equal(mine.code.length, 6);
+  // 초대 링크를 연 사람은 팀 이름과 인원만 본다.
+  assert.deepEqual(Object.keys((await b.c('/teams/lookup', { code: mine.code.toLowerCase() })).team).sort(), ['members', 'name', 'seats']);
+  await b.c('/teams/lookup', { code: 'ZZZZZZ' }, 404);
+  await b.c('/teams/join', { profileId: b.profile.id, code: mine.code, shareConsent: true });
+  await b.c('/submissions', { profileId: b.profile.id, skillId: 'basketball.jump_shot', reps: 5 });
+  const view = (await a.c(`/profiles/${a.profile.id}/team`)).team;
+  assert.equal(view.members, 2);
+  assert.deepEqual(view.roster.map((m) => [m.name, m.practices]), [['팀장', 0], ['팀원', 1]]);
+  assert.ok(view.roster.every((m) => !('age' in m)));
+  const seen = (await b.c(`/profiles/${b.profile.id}/team`)).team;
+  assert.equal(seen.code, null); // 팀원에게 초대 코드는 보이지 않는다
+  assert.equal(seen.name, team.name);
+  assert.equal((await out.c(`/profiles/${out.profile.id}/team`)).team, null);
+  await out.c(`/profiles/${a.profile.id}/team`, undefined, 404); // 남의 프로필
+  await a.c('/teams', { profileId: a.profile.id, name: '둘째', shareConsent: true });
+  await a.c('/teams', { profileId: a.profile.id, name: '셋째', shareConsent: true });
+  await a.c('/teams', { profileId: a.profile.id, name: '넷째', shareConsent: true }, 403); // 팀은 3개까지
+});
+
 scenario('가입 → 동의 → 학습 → 기록 → 코치 리뷰 → 클럽', async ({ base, client }) => {
   const parent = client();
 

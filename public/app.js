@@ -1,5 +1,5 @@
 import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome, onboarding, appHome, levelFields, levelCard, levelDetails, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
-import { recordsView, infoView, settingsView, homeSummary, weekMeter, setGoal, shareCard, clubCard } from './records.js';
+import { recordsView, infoView, settingsView, homeSummary, weekMeter, setGoal, shareCard, clubCard, teamPage } from './records.js';
 
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
@@ -299,11 +299,25 @@ const views = {
     if (me.user?.role !== 'member') return views.login();
     const profile = currentProfile();
     if (!profile) return html`<div class="column"><h1>팀</h1><a class="button wide" href="#/my">프로필 만들기</a></div>`;
-    const dash = await api(`/profiles/${profile.id}/dashboard`);
-    return html`<div class="column"><h1>팀</h1>
-      ${clubCard(profile, dash)}
-      ${dash.assignments.length > 0 && html`<section class="card"><h2>클럽 과제</h2>${dash.assignments.map((a) => html`<div class="row task"><span>${a.skillName}</span><a class="button" href="#/shoot/${a.skillId}">연습하기</a></div>`)}</section>`}
-    </div>`;
+    const [dash, info] = await Promise.all([api(`/profiles/${profile.id}/dashboard`), api(`/profiles/${profile.id}/team`)]);
+    return teamPage({ profile, dash, info });
+  },
+
+  // 단톡방에서 받은 초대 링크. 로그인하지 않았으면 로그인한 뒤 이 화면으로 돌아온다.
+  async join(code = '') {
+    if (me.user?.role !== 'member') {
+      sessionStorage.setItem('joinCode', code);
+      return html`<div class="column"><p class="notice">팀 초대를 받았어요. 로그인하거나 가입하면 바로 참여할 수 있어요.</p>
+        <a class="button wide" href="#/login">로그인</a><a class="button secondary wide" href="#/signup">회원가입</a></div>`;
+    }
+    const profile = currentProfile();
+    if (!profile) return html`<div class="column"><h1>내 정보부터 입력해 주세요</h1><a class="button wide" href="#/my">프로필 만들기</a></div>`;
+    const { team } = await api('/teams/lookup', { code });
+    return html`<div class="column"><h1>${team.name}</h1>
+      <p class="sub">팀원 ${team.members}/${team.seats}명. 참여할까요?</p>
+      <form data-form="join" data-back="#/team"><input type="hidden" name="code" value="${code.toUpperCase()}">
+        <label class="check"><input type="checkbox" name="shareConsent"> ${CONSENT_TEXT}</label>
+        <button>팀 참여하기</button></form></div>`;
   },
 
   pricing() {
@@ -399,6 +413,7 @@ const views = {
       <ul>
         <li>코치 리뷰를 신청하면 담당 종목 코치에게 나이, 기술, 반복 횟수, 메모와 올린 영상이 보입니다. 클럽 코치에게는 영상이 보이지 않습니다.</li>
         <li>동의하고 클럽에 참여하면 클럽 코치에게 이름, 나이, 완료 강의 수, 연습 기록 수가 보입니다.</li>
+        <li>동의하고 팀원이 만든 팀에 참여하면 같은 팀 사람에게 이름과 연습 횟수가 보입니다. 나이와 영상은 보이지 않습니다.</li>
       </ul>
 
       <h2 id="p4">4. 보관 기간과 삭제</h2>
@@ -568,14 +583,22 @@ const go = (hash) => {
   else location.hash = hash;
 };
 
+// 초대 링크를 먼저 열었다면 로그인한 뒤 그 팀 참여 화면으로 보낸다.
+const CONSENT_TEXT = '같은 팀 사람에게 내 이름과 연습 횟수가 보이는 데 동의합니다.';
+const takeJoin = () => {
+  const code = sessionStorage.getItem('joinCode');
+  sessionStorage.removeItem('joinCode');
+  return code ? `#/join/${code}` : null;
+};
+
 const forms = {
   async login(data) {
     const { user } = await api('/login', data);
-    go({ coach: '#/coach', club: '#/club' }[user.role] ?? '#/');
+    go(takeJoin() ?? { coach: '#/coach', club: '#/club' }[user.role] ?? '#/');
   },
   async signup(data) {
     await api('/signup', { ...data, ageConfirmed: true });
-    go('#/');
+    go(takeJoin() ?? '#/');
   },
   async password(data, form) {
     await api('/account/password', data);
@@ -620,8 +643,14 @@ const forms = {
     notify('연습을 기록했어요.');
     go(`#/report/${submission.id}`);
   },
-  async join(data) {
+  async join(data, form) {
     await api('/teams/join', { profileId: currentProfile().id, code: data.code, shareConsent: data.shareConsent === 'on' });
+    if (form.dataset.back) go(form.dataset.back);
+    else route();
+  },
+  async createTeam(data) {
+    await api('/teams', { profileId: currentProfile().id, name: data.name, shareConsent: data.shareConsent === 'on' });
+    notify('팀을 만들었어요. 초대 링크를 보내 보세요.');
     route();
   },
   async video(data, form) {
@@ -748,11 +777,25 @@ const actions = {
     notify(value === 'true' ? '동의했어요.' : '동의를 철회했어요.');
     route();
   },
+  async shareTeam({ code, team }) {
+    const url = `${location.origin}${location.pathname}#/join/${code}`;
+    const text = `${team} 팀에 들어와서 같이 연습해요.`;
+    try {
+      if (navigator.share) await navigator.share({ title: '폼업 팀 초대', text, url });
+      else {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        notify('초대 링크를 복사했어요. 단톡방에 붙여 넣어 주세요.');
+      }
+    } catch (err) {
+      if (err?.name !== 'AbortError') notify('링크를 보내지 못했어요. 초대 코드를 직접 알려 주세요.');
+    }
+    document.querySelector('[data-action=shareTeam]').disabled = false;
+  },
   async leaveTeam({ id, team }) {
     // 취소하면 버튼을 다시 쓸 수 있게 화면을 새로 그린다.
     if (confirm(`${team}에서 탈퇴할까요? 다시 참여하려면 초대 코드가 필요해요.`)) {
       await api(`/profiles/${id}/leave-team`, {});
-      notify('클럽에서 탈퇴했어요.');
+      notify('팀에서 탈퇴했어요.');
     }
     route();
   },
