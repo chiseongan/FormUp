@@ -674,3 +674,7 @@ label:not(.check) :is(input, select, textarea) { width: 100%; min-width: 0; }
 .xp-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .xp-list li:first-child { border-top: 0; }
 .xp-list strong { color: var(--brand); }
+.level .lv-row { flex-wrap: wrap; }
+.level .lv.vet { background: #fff; color: #4527D6; }
+.level .lv.placing { background: rgb(255 255 255 / 20%); color: #fff; font-weight: 500; }
+.level .act-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; }

@@ -345,7 +345,7 @@ export function appHome({ catalog, profile, dash }) {
 
 // 가입할 때 적는 본인 수준. 종목, 경험, 기간.
 export const CAREER_NAMES = {
-  none: '처음 배워요', hobby: '취미로 해 왔어요', elementary: '초등학교 선수 출신', middle: '중학교 선수 출신', high: '고등학교 선수 출신',
+  none: '처음 배워요', hobby: '취미로 해 왔어요', elementary: '초등학교 선수 출신', middle: '중학교 선수 출신', high: '고등학교 선수 출신', college: '대학·실업·프로 선수 출신',
 };
 export const levelFields = (catalog, now = {}) => html`
   <label>배우고 싶은 종목<select name="sport" required>
@@ -355,7 +355,7 @@ export const levelFields = (catalog, now = {}) => html`
     <option value="" ${now.career ? '' : 'selected'} disabled>고르기</option>
     ${Object.entries(CAREER_NAMES).map(([id, name]) => html`<option value="${id}" ${id === now.career ? 'selected' : ''}>${name}</option>`)}</select></label>
   <label>경험 기간 (년, 처음이면 0)<input name="years" type="number" min="0" max="50" step="1" inputmode="numeric" value="${now.years ?? 0}" required></label>
-  <p class="sub">적은 수준에서 시작해요. 레벨은 연습과 강의 기록에 따라 달라져요.</p>`;
+  <p class="sub">적은 경험으로 임시 등급을 정해요. 등급은 앞으로 AI 측정 점수로 확정되고, 활동 레벨은 연습과 강의로 올라요.</p>`;
 
 export function levelCard({ catalog, profile, level }) {
   if (!level) {
@@ -364,11 +364,14 @@ export function levelCard({ catalog, profile, level }) {
       <form data-form="level" data-id="${profile.id}">${levelFields(catalog, profile)}<button>레벨 시작하기</button></form></section>`;
   }
   const sport = catalog.sports.find((x) => x.id === level.sport).name;
-  return html`<section class="card level" aria-label="내 레벨">
+  return html`<section class="card level" aria-label="내 등급과 레벨">
     <p class="sub">${sport} · ${CAREER_NAMES[level.career]}${level.career !== 'none' && ` ${level.years}년`}</p>
-    <div class="lv-row"><span class="lv-name">${level.name}</span><span class="lv">Lv.${level.level}</span></div>
-    ${level.toNext === null ? html`<p class="sub">가장 높은 레벨이에요.</p>`
-      : html`<p class="sub">다음 레벨까지 ${level.toNext} XP</p><progress value="${level.pct}" max="100" aria-label="다음 레벨까지"></progress>`}
+    <div class="lv-row"><span class="lv-name">${level.grade.name}</span>
+      ${level.grade.veteran && html`<span class="lv vet">선출</span>`}
+      ${level.grade.placing && html`<span class="lv placing">배치 중</span>`}</div>
+    ${level.grade.placing && html`<p class="sub">적은 경험으로 정한 임시 등급이에요. AI 자세 측정이 열리면 측정 점수로 확정해요.</p>`}
+    <div class="act-row"><span class="lv">Lv.${level.level}</span><span class="sub">활동 레벨 · 다음까지 ${level.toNext} XP</span></div>
+    <progress value="${level.pct}" max="100" aria-label="다음 활동 레벨까지"></progress>
   </section>`;
 }
 
@@ -380,6 +383,7 @@ export function levelDetails({ catalog, level }) {
   const lines = [
     level.week.practices > 0 && ['연습 기록', `${level.week.practices}번`, level.week.practiceXp],
     level.week.lessons > 0 && ['강의 완료', `${level.week.lessons}편`, level.week.lessonXp],
+    level.week.streakXp > 0 && ['7일 연속 연습', '보너스', level.week.streakXp],
   ].filter(Boolean);
   return html`<section class="card" aria-label="기술별 연습 진행도"><h2>기술별 연습 진행도</h2>
     ${level.skills.map((k) => html`<div class="meter"><div class="row"><span>${name(k.skillId)}</span><strong>${k.mastery}</strong></div>
@@ -389,6 +393,6 @@ export function levelDetails({ catalog, level }) {
   </section>
   <section class="card" aria-label="이번 주 받은 XP"><h2>이번 주 받은 XP</h2>
     ${lines.length ? html`<ul class="xp-list">${lines.map(([label, count, xp]) => html`<li><span>${label} ${count}</span><strong>+${xp} XP</strong></li>`)}</ul>`
-      : html`<p class="sub">이번 주에는 아직 없어요. 연습을 기록하면 하나에 20 XP, 강의를 마치면 15 XP를 받아요.</p>`}
+      : html`<p class="sub">이번 주에는 아직 없어요. 연습을 기록하면 20 XP, 강의를 마치면 15 XP, 7일 연속 연습하면 50 XP를 더 받아요. 하루에 받는 XP는 120까지예요.</p>`}
   </section>`;
 }

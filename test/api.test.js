@@ -115,25 +115,30 @@ test('가입할 때 적은 수준으로 시작 레벨이 정해지고, 연습과
   const [profile] = (await me('/me')).profiles;
   assert.equal(profile.career, 'high');
   const first = (await me(`/profiles/${profile.id}/dashboard`)).level;
-  assert.equal(first.startXp, 790); // 700 + 3년 × 30
-  assert.equal(first.level, 4);
-  assert.equal(first.name, '기초 2');
+  // 등급은 경력으로 정한 임시 등급, 활동 레벨은 기록이 없으면 Lv.1
+  assert.deepEqual(first.grade, { index: 9, name: '세미프로 1', placing: true, veteran: true });
+  assert.equal(first.level, 1);
+  assert.equal(first.xp, 0);
   assert.deepEqual(first.skills.map((k) => k.mastery), [0, 0, 0, 0, 0]); // 축구 기술만, 기록이 없으면 0
 
   await me('/progress', { profileId: profile.id, skillId: 'soccer.inside_pass', lessonNo: 1 });
   await me('/progress', { profileId: profile.id, skillId: 'basketball.layup', lessonNo: 1 }); // 다른 종목은 세지 않는다
   await me('/submissions', { profileId: profile.id, skillId: 'soccer.inside_pass', reps: 10 });
   const after = (await me(`/profiles/${profile.id}/dashboard`)).level;
-  assert.equal(after.earnedXp, 35);
+  assert.equal(after.xp, 35);
   assert.equal(after.week.practiceXp, 20);
   assert.equal(after.week.lessonXp, 15);
+  assert.equal(after.grade.name, '세미프로 1'); // 활동으로 등급이 오르지 않는다
   assert.ok(after.skills.find((k) => k.skillId === 'soccer.inside_pass').mastery > 0);
 
-  // 경험을 다시 적으면 시작 점수만 바뀌고 쌓은 기록은 그대로다.
+  // 경험을 다시 적으면 임시 등급만 바뀌고 쌓은 XP는 그대로다.
   await me(`/profiles/${profile.id}/level`, { sport: 'soccer', career: 'none', years: 9 });
   const reset = (await me(`/profiles/${profile.id}/dashboard`)).level;
-  assert.equal(reset.startXp, 0);
-  assert.equal(reset.earnedXp, 35);
+  assert.equal(reset.grade.name, '루키 1');
+  assert.equal(reset.grade.veteran, false);
+  assert.equal(reset.xp, 35);
+  await me(`/profiles/${profile.id}/level`, { sport: 'soccer', career: 'college', years: 2 });
+  assert.equal((await me(`/profiles/${profile.id}/dashboard`)).level.grade.name, '세미프로 3');
   // 수준을 안 적은 프로필은 레벨이 없다.
   const plain = client();
   await plain('/signup', { ...form, email: 'n@test.kr' });
@@ -439,7 +444,7 @@ test('production 에서는 Secure 쿠키를 쓰고, 프록시가 알려 준 IP�
 
 test('마이그레이션: 처음 만든 DB도 이어서 올리고, 다시 실행하면 바꾸지 않는다', async () => {
   const store = await openEmbedded();
-  assert.deepEqual(await store.migrate(), ['001_init.sql', '002_rate_limits.sql', '003_videos.sql', '004_email.sql', '005_level.sql']);
+  assert.deepEqual(await store.migrate(), ['001_init.sql', '002_rate_limits.sql', '003_videos.sql', '004_email.sql', '005_level.sql', '006_career_college.sql']);
   assert.deepEqual(await store.migrate(), []);
   await store.close();
 });
@@ -655,4 +660,22 @@ test('ffmpeg 변환: H.264 로 줄이고 위치 정보와 소리를 지운다', 
 
   await assert.rejects(convert(Buffer.from('not a video at all'), 'video/mp4'));
   assert.ok(convertArgs('a', 'b', 'video/mp4').includes('-protocol_whitelist'));
+});
+
+test('활동 XP: 하루 120 상한, 7일 연속 보너스, 레벨 기준', async () => {
+  const { levelOf, xpFor } = await import('../lib/level.js');
+  assert.deepEqual([2, 3, 4].map(xpFor), [120, 260, 420]); // 100 + 레벨 × 20 씩 늘어난다
+  const skills = SKILLS.filter((k) => k.sport === 'soccer');
+  const profile = { sport: 'soccer', career: 'none', years: 0 };
+  const today = Date.now();
+  const day = (n) => new Date(today - n * 864e5 + 9 * 3600e3).toISOString().slice(0, 10);
+  const sub = (d) => ({ skillId: 'soccer.inside_pass', day: d });
+  // 하루에 10번 찍어도 120 XP까지
+  assert.equal(levelOf(profile, Array.from({ length: 10 }, () => sub(day(0))), [], skills).xp, 120);
+  // 7일 연속이면 연습 7번(140) + 보너스 50
+  const week = levelOf(profile, [0, 1, 2, 3, 4, 5, 6].map((n) => sub(day(n))), [], skills);
+  assert.equal(week.xp, 190);
+  assert.equal(week.week.streakXp, 50);
+  // 하루 건너뛰면 연속이 끊긴다
+  assert.equal(levelOf(profile, [0, 1, 2, 3, 4, 5, 7].map((n) => sub(day(n))), [], skills).xp, 140);
 });
