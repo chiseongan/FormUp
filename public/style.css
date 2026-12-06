@@ -653,3 +653,7 @@ main button:not(.link, .small), main .button:not(.small) { min-height: 48px; }
 .onboard .pose { margin-bottom: 12px; }
 .is-app a.card.recent { padding: 16px 20px; }
 .onboard .wide { width: 100%; }
+
+/* 글씨를 크게 설정한 휴대폰에서도 입력칸과 버튼이 폼 밖으로 나가지 않게 한다. */
+form, label:not(.check) { grid-template-columns: minmax(0, 1fr); }
+label:not(.check) :is(input, select, textarea) { width: 100%; min-width: 0; }
