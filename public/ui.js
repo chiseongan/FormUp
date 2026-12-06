@@ -235,13 +235,21 @@ export function streakOf(days, today = kstDay) {
   return count;
 }
 
+// 가입할 때 적은 종목이 있으면 그 종목의 기술을 먼저 권한다.
+const ownSkills = (catalog, dash) => {
+  const mine = catalog.skills.filter((k) => !dash.level || k.sport === dash.level.sport);
+  return { mine, start: mine.find((k) => k.ai) ?? mine[0] };
+};
+
 export function memberHome({ catalog, profile, dash, summary }) {
   const days = new Set(dash.submissions.map((s) => s.day));
   const streak = streakOf(days);
   const byId = (id) => catalog.skills.find((s) => s.id === id);
   const mission = dash.assignments.find((a) => !a.submitted);
-  const recent = [...dash.submissions].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  const learning = dash.progress.find((p) => p.done.length && p.done.length < byId(p.skillId).lessons.length);
+  const { mine, start } = ownSkills(catalog, dash);
+  const own = (id) => mine.some((k) => k.id === id);
+  const recent = [...dash.submissions].filter((x) => own(x.skillId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const learning = dash.progress.find((p) => own(p.skillId) && p.done.length && p.done.length < byId(p.skillId).lessons.length);
 
   // 오늘 할 일은 하나만: 클럽 과제 → 보던 강의 → 최근 연습한 기술 → 첫 기술
   let todo;
@@ -251,11 +259,11 @@ export function memberHome({ catalog, profile, dash, summary }) {
     const next = skill.lessons.find((l) => !learning.done.includes(l.no));
     todo = { skill, label: `이어서 하기: ${next.no}편 ${next.title}`, href: `#/skill/${skill.id}/${next.no}`, action: '이어서 보기', progress: learning.done.length };
   } else if (recent) todo = { skill: byId(recent.skillId), label: '다시 연습하기', href: `#/shoot/${recent.skillId}`, action: '연습하러 가기' };
-  else todo = { skill: catalog.skills[0], label: '첫 강의', href: `#/skill/${catalog.skills[0].id}`, action: '보러 가기' };
+  else todo = { skill: start, label: '첫 강의', href: `#/skill/${start.id}`, action: '보러 가기' };
 
   // 첫 연습 전에는 할 일 하나만 보여 준다.
   const started = dash.submissions.length > 0;
-  const first = todo.skill.ai ? todo.skill : catalog.skills[0];
+  const first = todo.skill.ai ? todo.skill : start;
   if (!started) return html`<div class="column"><h1>${profile.name}님, 첫 연습을 해 볼까요?</h1>
     <div class="card today">
       ${poseArt(first.id)}
@@ -310,10 +318,12 @@ export const onboarding = () => html`<div class="column onboard">${INTRO.map(([i
 export function appHome({ catalog, profile, dash }) {
   const byId = (id) => catalog.skills.find((s) => s.id === id);
   const mission = dash.assignments.find((a) => !a.submitted);
-  const recent = [...dash.submissions].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  const learning = dash.progress.find((p) => p.done.length && p.done.length < byId(p.skillId).lessons.length);
-  const candidate = byId(mission?.skillId ?? recent?.skillId ?? learning?.skillId ?? catalog.skills[0].id);
-  const skill = candidate.ai ? candidate : catalog.skills[0];
+  const { mine, start } = ownSkills(catalog, dash);
+  const own = (id) => mine.some((k) => k.id === id);
+  const recent = [...dash.submissions].filter((x) => own(x.skillId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const learning = dash.progress.find((p) => own(p.skillId) && p.done.length && p.done.length < byId(p.skillId).lessons.length);
+  const candidate = byId(mission?.skillId ?? recent?.skillId ?? learning?.skillId ?? start.id);
+  const skill = candidate.ai ? candidate : start;
   const watching = learning ? byId(learning.skillId) : skill;
   const next = watching.lessons.find((l) => !learning?.done.includes(l.no)) ?? watching.lessons[0];
   const count = (from, to) => dash.submissions.filter((s) => s.day >= kstDay(from) && s.day <= kstDay(to)).length;
