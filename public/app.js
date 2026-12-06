@@ -77,7 +77,7 @@ function drawNav() {
   $nav.innerHTML = render(isApp && (member || !user) ? html`
     ${link('', 'home', member ? '홈' : '시작')}
     ${link('lessons', 'play', '강의')}
-    ${member && link('record', 'camera', '촬영', 'center')}
+    ${member && link('record', 'camera', '연습 기록', 'center')}
     ${member && link('my', 'chart', '기록')}
     ${member && link('team', 'team', '팀')}
     ${!user && link('login', 'user', '로그인')}
@@ -313,7 +313,7 @@ const views = {
       return html`<div class="column"><h1>요금제</h1>
         ${member && html`<div class="plan-now"><span>현재 요금제</span><strong>${catalog.plans[me.user.plan].name}</strong></div>
           <div class="card"><p>AI 분석은 아직 제공하지 않아요.</p><p class="sub">제공을 시작하면 이 요금제는 한 달에 ${me.usage.limit}번 쓸 수 있어요.</p></div>`}
-        <p class="notice">요금제는 웹에서 바꿀 수 있어요. 인터넷 브라우저에서 아래 주소를 열어 주세요.<br><strong>${location.host}${location.pathname}</strong></p>
+        <p class="notice">요금제는 웹에서 바꿀 수 있어요. 인터넷 브라우저에서 아래 주소를 열어 주세요.<br><a class="button wide" href="${location.origin}${location.pathname}" target="_blank" rel="noopener">웹 브라우저에서 열기</a></p>
       </div>`;
     }
     return html`
@@ -541,9 +541,10 @@ async function route() {
     if (current !== renderCount) return;
     // 인증하지 않은 회원에게는 안내를 함께 보여 준다.
     const unverified = catalog.mail && me.user?.role === 'member' && !me.user.emailVerified
-      && ['', 'my', 'report', 'account', 'team'].includes(name);
+      && ['', 'my', 'report', 'account', 'team'].includes(name) && localStorage.getItem('verifyHidden') !== new Date().toDateString();
     $app.innerHTML = render([unverified && html`<div class="notice">이메일 인증 전에는 코치 리뷰 신청과 클럽 참여를 할 수 없어요. 받은 메일함을 확인해 주세요.
-      <button class="secondary" data-action="sendVerification">인증 메일 다시 받기</button></div>`, content]);
+      <button class="secondary" data-action="sendVerification">인증 메일 다시 받기</button>
+      <button class="link" data-action="hideVerify">오늘은 닫기</button></div>`, content]);
     // 다른 화면으로 옮기면 맨 위(또는 다시 볼 강의)부터 보여 준다.
     const filtering = name === 'my' && shown.startsWith('#/my');
     if (shown !== location.hash && !filtering) {
@@ -705,6 +706,11 @@ const actions = {
     notify('이메일을 인증했어요.');
     go('#/');
   },
+  hideVerify() {
+    localStorage.setItem('verifyHidden', new Date().toDateString());
+    route();
+  },
+
   async sendVerification() {
     await api('/email/send-verification', {});
     notify('인증 메일을 보냈어요.');

@@ -75,9 +75,9 @@ export const shootGuide = (camera) => html`<ol class="setup">
 export const sportRows = (catalog) => html`${catalog.sports.map((sport) => html`
   <section class="shelf ${sport.id}">
     <h3>${icon(sport.id)} ${sport.name}</h3>
-    <div class="row-scroll">${catalog.skills.filter((s) => s.sport === sport.id).map((s) => html`
-      <a class="skill-card" href="#/skill/${s.id}">${poseArt(s.id)}<strong>${s.name}</strong>
-        <span class="sub">${s.hook}</span></a>`)}</div>
+    <div class="row-scroll">${[...catalog.skills.filter((s) => s.sport === sport.id)].sort((a, b) => Number(b.ai) - Number(a.ai)).map((s) => html`
+      <a class="skill-card ${!s.ai && 'soon'}" href="#/skill/${s.id}">${poseArt(s.id)}<strong>${s.name}</strong>
+        <span class="sub">${s.ai ? s.hook : '곧 열려요'}</span></a>`)}</div>
   </section>`)}`;
 
 // 요금제마다 무엇이 다른지. 첫 화면과 요금제 화면이 함께 쓴다.
@@ -332,11 +332,12 @@ export function appHome({ catalog, profile, dash }) {
   return html`<div class="column">
     <h1 class="sr">${profile.name}님</h1>
     ${levelCard({ catalog, profile, level: dash.level })}
-    <div class="card today">
+    <a class="card today" href="#/shoot/${skill.id}">
       ${poseArt(skill.id)}
       <span class="label">${mission ? '클럽 과제' : '오늘의 10분 미션'}</span>
-      <h2>${skill.name}</h2>
-    </div>
+      <h2>${skill.name} <span aria-hidden="true">›</span></h2>
+      <span class="sub">눌러서 연습 기록 남기기</span>
+    </a>
     ${levelDetails({ catalog, level: dash.level })}
     <a class="card row recent" href="#/skill/${watching.id}/${next.no}"><span><strong>이어 볼 강의</strong><br><span class="sub">${watching.name} ${next.no}편. ${next.title}</span></span><span>›</span></a>
     <a class="card row recent" href="#/my"><span><strong>최근 7일 연습 ${count(6, 0)}번</strong><br><span class="sub">그 전 7일은 ${count(13, 7)}번</span></span><span>›</span></a>
@@ -375,7 +376,7 @@ export function levelCard({ catalog, profile, level }) {
   </section>`;
 }
 
-// 기술별 연습 진행도와 이번 주 XP. 자세 점수가 아니라 본 강의와 연습 횟수로 센다.
+// 기술별 연습량과 이번 주 XP. 자세 점수가 아니라 본 강의와 연습 횟수로 센다.
 export function levelDetails({ catalog, level }) {
   if (!level) return '';
   const name = (id) => catalog.skills.find((k) => k.id === id).name;
@@ -385,10 +386,10 @@ export function levelDetails({ catalog, level }) {
     level.week.lessons > 0 && ['강의 완료', `${level.week.lessons}편`, level.week.lessonXp],
     level.week.streakXp > 0 && ['7일 연속 연습', '보너스', level.week.streakXp],
   ].filter(Boolean);
-  return html`<section class="card" aria-label="기술별 연습 진행도"><h2>기술별 연습 진행도</h2>
-    ${level.skills.map((k) => html`<div class="meter"><div class="row"><span>${name(k.skillId)}</span><strong>${k.mastery}</strong></div>
+  return html`<section class="card" aria-label="기술별 연습량"><h2>기술별 연습량</h2>
+    ${level.skills.map((k) => html`<div class="meter"><div class="row"><span>${name(k.skillId)}</span><strong>${k.mastery}%</strong></div>
       <progress class="${k.mastery < 40 && 'fix'}" value="${k.mastery}" max="100" aria-label="${name(k.skillId)}"></progress></div>`)}
-    <p class="sub">본 강의와 연습한 횟수로 계산해요. AI 자세 분석이 열리면 분석 결과도 반영해요.</p>
+    <p class="sub">자세 점수나 등급이 아니라, 본 강의와 연습한 횟수로 계산한 양이에요. AI 자세 분석이 열리면 분석 결과도 반영해요.</p>
     ${weakest && weakest.mastery < 100 && html`<p>먼저 늘려 볼 기술: <strong>${name(weakest.skillId)}</strong> · <a href="#/skill/${weakest.skillId}">강의 보기</a></p>`}
   </section>
   <section class="card" aria-label="이번 주 받은 XP"><h2>이번 주 받은 XP</h2>
