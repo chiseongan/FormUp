@@ -139,8 +139,8 @@ const views = {
     if (!profile) return html`<div class="column"><h1>내 정보부터 입력해 주세요</h1><a class="button wide" href="#/my">프로필 만들기</a></div>`;
     const dash = await api(`/profiles/${profile.id}/dashboard`);
     if (isApp) return appHome({ catalog, profile, dash });
-    return html`<div class="column">${levelCard({ catalog, profile, level: dash.level })}${levelDetails({ catalog, level: dash.level })}</div>
-      ${memberHome({ catalog, profile, dash, summary: homeSummary({ catalog, profile, dash }) })}`;
+    return memberHome({ catalog, profile, dash, summary: homeSummary({ catalog, profile, dash }),
+      levelTop: levelCard({ catalog, profile, level: dash.level }), levelSide: levelDetails({ catalog, level: dash.level }) });
   },
 
   lessons() {

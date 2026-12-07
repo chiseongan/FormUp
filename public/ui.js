@@ -242,7 +242,7 @@ const ownSkills = (catalog, dash) => {
   return { mine, start: mine.find((k) => k.ai) ?? mine[0] };
 };
 
-export function memberHome({ catalog, profile, dash, summary }) {
+export function memberHome({ catalog, profile, dash, summary, levelTop = '', levelSide = '' }) {
   const days = new Set(dash.submissions.map((s) => s.day));
   const streak = streakOf(days);
   const byId = (id) => catalog.skills.find((s) => s.id === id);
@@ -265,18 +265,19 @@ export function memberHome({ catalog, profile, dash, summary }) {
   // 첫 연습 전에는 할 일 하나만 보여 준다.
   const started = dash.submissions.length > 0;
   const first = todo.skill.ai ? todo.skill : start;
-  if (!started) return html`<div class="column"><h1>${profile.name}님, 첫 연습을 해 볼까요?</h1>
+  if (!started) return html`<div class="column">${levelTop}<h1>${profile.name}님, 첫 연습을 해 볼까요?</h1>
     <div class="card today">
       ${poseArt(first.id)}
       <h2>${first.name}</h2>
       <a class="button wide" href="#/shoot/${first.id}">첫 연습 하기</a>
       <a class="button secondary wide" href="#/skill/${first.id}">강의 먼저 보기</a>
-    </div></div>`;
+    </div>${levelSide}</div>`;
   const since = dash.submissions.map((s) => s.day).sort()[0];
 
   return html`<h1>${profile.name}님, 오늘의 연습이에요</h1>
   <div class="home-layout">
     <div>
+    ${levelTop}
     <div class="card today">
       ${poseArt(todo.skill.id)}
       <span class="label">${todo.label}</span>
@@ -293,7 +294,7 @@ export function memberHome({ catalog, profile, dash, summary }) {
     <div class="quick">${catalog.sports.map((sport) => html`
       <a class="${sport.id}" href="#/lessons">${icon(sport.id)}<span>${sport.name}</span></a>`)}</div>
     </div>
-    <div>${summary}</div>
+    <div>${levelSide}${summary}</div>
   </div>`;
 }
 
