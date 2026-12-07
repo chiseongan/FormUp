@@ -1,4 +1,5 @@
 import { html, render, won, icon, poseArt, shootGuide, lessonStage, sportRows, landing, memberHome, onboarding, appHome, levelFields, levelCard, levelDetails, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
+import { clipPlayer, initClip } from './clip.js';
 import { recordsView, infoView, settingsView, homeSummary, weekMeter, setGoal, shareCard, clubCard, teamPage } from './records.js';
 
 const $app = document.getElementById('app');
@@ -211,6 +212,8 @@ const views = {
       ?? skill.lessons.find((l) => canWatch(l) && !done.includes(l.no))
       ?? skill.lessons[0];
     const points = (no) => skill.checkpoints.filter((c) => c.lessonNo === no);
+    const showClip = Boolean(current.clip) && canWatch(current);
+    pendingClip = showClip ? current.clip : null;
     const records = dash?.submissions.filter((s) => s.skillId === id) ?? [];
 
     return html`
@@ -218,12 +221,12 @@ const views = {
       ${skill.notice && html`<p class="notice">${skill.notice}</p>`}
       <div class="lesson-layout">
         <section aria-label="강의 재생">
-          ${lessonStage(skill, current)}
+          ${showClip ? clipPlayer(current.clip) : lessonStage(skill, current)}
           <h2>${current.no}편. ${current.title}</h2>
           ${!canWatch(current) && html`<div class="notice"><p>이 편은 베이직 요금제부터 볼 수 있어요.</p>
             <p><a class="button" href="#/skill/${id}/1">무료 1편 먼저 보기</a> <a class="button secondary" href="#/pricing">요금제 보기</a></p></div>`}
           <div class="chips">${points(current.no).map((c) => html`<span class="chip">${c.label}</span>`)}</div>
-          ${profile && (current.video || current.cards.length > 0) && canWatch(current) && (done.includes(current.no) ? html`<p><span class="chip good">다 봤어요</span></p>`
+          ${profile && (current.video || current.cards.length > 0 || showClip) && canWatch(current) && (done.includes(current.no) ? html`<p><span class="chip good">다 봤어요</span></p>`
             : html`<p><button class="secondary" data-action="complete" data-skill="${id}" data-lesson="${current.no}">다 봤어요</button></p>`)}
         </section>
         <section>
@@ -532,6 +535,7 @@ const skeleton = $app.innerHTML;
 const failed = '<p>화면을 불러오지 못했어요. <button class="secondary" data-action="retry">다시 시도</button></p>';
 
 let renderCount = 0;
+let pendingClip = null;
 let shown = '';
 async function route() {
   const current = ++renderCount;
@@ -560,6 +564,9 @@ async function route() {
     $app.innerHTML = render([unverified && html`<div class="notice">이메일 인증 전에는 코치 리뷰 신청과 클럽 참여를 할 수 없어요. 받은 메일함을 확인해 주세요.
       <button class="secondary" data-action="sendVerification">인증 메일 다시 받기</button>
       <button class="link" data-action="hideVerify">오늘은 닫기</button></div>`, content]);
+    // 시범 클립이 있는 강의는 플레이어를 연결한다.
+    if (pendingClip) initClip(pendingClip);
+    pendingClip = null;
     // 다른 화면으로 옮기면 맨 위(또는 다시 볼 강의)부터 보여 준다.
     const filtering = name === 'my' && shown.startsWith('#/my');
     if (shown !== location.hash && !filtering) {

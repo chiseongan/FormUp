@@ -21,6 +21,7 @@ const STATIC = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
   '/theme.js': ['theme.js', 'text/javascript'],
+  '/clip.js': ['clip.js', 'text/javascript'],
   '/ui.js': ['ui.js', 'text/javascript'],
   '/records.js': ['records.js', 'text/javascript'],
   '/fonts/fonts.css': ['fonts/fonts.css', 'text/css'],
@@ -131,7 +132,7 @@ export function createServer(store, { production = false, storage = null, conver
     || req.socket.remoteAddress;
   const server = http.createServer(async (req, res) => {
     const send = (status, type, payload, headers = {}) => {
-      const contentType = /^(image|font)\//.test(type) ? type : `${type}; charset=utf-8`;
+      const contentType = /^(image|font|video)\//.test(type) ? type : `${type}; charset=utf-8`;
       res.writeHead(status, { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff', ...SECURITY_HEADERS,
         ...(production && { 'Strict-Transport-Security': 'max-age=31536000' }), ...headers });
       res.end(payload);
@@ -157,8 +158,18 @@ export function createServer(store, { production = false, storage = null, conver
           return sendFile(path.join('fonts', font), 'font/woff2', 'public, max-age=2592000');
         }
         // 강의 사진 카드는 이름 형식이 맞는 파일만 내준다.
-        const card = /^\/lessons\/([\w-]+\.(?:webp|jpg|png))$/.exec(pathname)?.[1];
+        const card = /^\/lessons\/([\w-]+\.(?:webp|jpg|png|mp4))$/.exec(pathname)?.[1];
         if (card && fs.existsSync(path.join(root, 'public', 'lessons', card))) {
+          // 영상은 휴대폰에서 구간 이동이 되도록 범위 요청을 받는다.
+          if (card.endsWith('.mp4')) {
+            const file = loadStatic(path.join('lessons', card), 'video/mp4');
+            const range = byteRange(req.headers.range, file.raw.length);
+            const base = { 'Cache-Control': 'no-cache', ETag: file.etag, 'Accept-Ranges': 'bytes' };
+            if (range?.invalid) return send(416, 'text/plain', '', { 'Content-Range': `bytes */${file.raw.length}` });
+            if (!range) return send(200, 'video/mp4', file.raw, { ...base, 'Content-Length': file.raw.length });
+            const part = file.raw.subarray(range.start, range.end + 1);
+            return send(206, 'video/mp4', part, { ...base, 'Content-Length': part.length, 'Content-Range': `bytes ${range.start}-${range.end}/${file.raw.length}` });
+          }
           return sendFile(path.join('lessons', card), card.endsWith('.png') ? 'image/png' : card.endsWith('.jpg') ? 'image/jpeg' : 'image/webp');
         }
         const file = Object.hasOwn(STATIC, pathname) && STATIC[pathname];
