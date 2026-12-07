@@ -647,6 +647,15 @@ for (const [kind, open] of Object.entries(STORES)) {
     assert.equal(await parent.upload(submission.id), 200);
     await parent.json(`/profiles/${profile.id}/delete`, { password: 'password1' });
     assert.equal(storage.files.size, 0);
+
+    // 계정을 지워도 파일이 남지 않는다
+    const again = (await parent.json('/profiles', { name: '다시', birthDate: '1990-03-01' })).profile;
+    const second = (await parent.json('/submissions', { profileId: again.id, skillId: 'basketball.jump_shot', reps: 2 })).submission;
+    await parent.json('/reviews', { submissionId: second.id });
+    assert.equal(await parent.upload(second.id), 200);
+    assert.equal(storage.files.size, 1);
+    await parent.json('/account/delete', { password: 'password1' });
+    assert.equal(storage.files.size, 0);
   });
 
   test(`[${kind}] 만료된 영상은 정리 대상이다`, async () => {
