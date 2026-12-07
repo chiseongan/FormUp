@@ -89,6 +89,22 @@ test('정적 파일은 압축해 보내고, 바뀌지 않았으면 304로 답한
   assert.equal(icon.headers.get('content-encoding'), null);
 });
 
+test('공유 미리보기 태그, robots.txt, 상태 확인 경로', async (t) => {
+  const { base } = await setup(t, createMemoryStore());
+  const page = await (await fetch(`${base}/`)).text();
+  assert.match(page, new RegExp(`<meta property="og:image" content="${base}/og.png">`));
+  assert.match(page, /<meta name="description" content="[^"]+">/);
+  assert.ok(!page.includes('__ORIGIN__'));
+  const image = await fetch(`${base}/og.png`);
+  assert.equal(image.headers.get('content-type'), 'image/png');
+  assert.equal((await image.arrayBuffer()).byteLength > 1000, true);
+  const robots = await fetch(`${base}/robots.txt`);
+  assert.match(await robots.text(), /Disallow: \/api\//);
+  const health = await fetch(`${base}/healthz`);
+  assert.equal(health.status, 200);
+  assert.equal(health.headers.get('cache-control'), 'no-store');
+});
+
 test('기술마다 강의 제목 6개가 따로 있다', () => {
   assert.ok(SKILLS.every((s) => s.lessons.length === 6 && s.lessons.every((l) => l.title)));
   assert.equal(new Set(SKILLS.flatMap((s) => s.lessons.map((l) => l.title))).size, SKILLS.length * 6);

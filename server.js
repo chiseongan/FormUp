@@ -30,6 +30,16 @@ const STATIC = {
   '/icon-180.png': ['icon-180.png', 'image/png'],
   '/icon-192.png': ['icon-192.png', 'image/png'],
   '/icon-512.png': ['icon-512.png', 'image/png'],
+  '/og.png': ['og.png', 'image/png'],
+  '/robots.txt': ['robots.txt', 'text/plain'],
+};
+
+// 공유 미리보기의 그림 주소는 절대 주소여야 한다. APP_URL 이 있으면 그것을, 없으면 요청받은 주소를 쓴다.
+const originOf = (req, production) => {
+  const fixed = process.env.APP_URL?.trim().replace(/\/+$/, '');
+  if (fixed) return fixed;
+  const host = String(req.headers.host ?? '');
+  return /^[\w.-]+(:\d+)?$/.test(host) ? `${production ? 'https' : 'http'}://${host}` : 'http://localhost';
 };
 
 // 이 사이트의 파일만 실행하고, 다른 사이트가 화면을 틀(iframe)에 넣지 못하게 한다.
@@ -42,12 +52,16 @@ const SECURITY_HEADERS = {
 
 // 파일은 바뀌었을 때만 다시 읽고, 압축한 결과를 함께 보관한다.
 const loaded = new Map();
-function loadStatic(name, type) {
+function loadStatic(name, type, origin = '') {
   const full = path.join(root, 'public', name);
   const { mtimeMs } = fs.statSync(full);
-  let entry = loaded.get(full);
+  // 첫 화면(index.html)은 주소를 채워 넣으므로 주소마다 따로 보관한다.
+  const key = name === 'index.html' ? `${full}|${origin}` : full;
+  if (loaded.size > 50) loaded.clear();
+  let entry = loaded.get(key);
   if (entry?.mtimeMs !== mtimeMs) {
-    const raw = fs.readFileSync(full);
+    let raw = fs.readFileSync(full);
+    if (name === 'index.html') raw = Buffer.from(raw.toString('utf8').replaceAll('__ORIGIN__', origin));
     // 글자로 된 파일만 압축한다. 그림과 폰트는 이미 압축된 형식이다.
     const text = /^(text|application)\//.test(type);
     entry = {
@@ -56,7 +70,7 @@ function loadStatic(name, type) {
       gzip: text ? zlib.gzipSync(raw) : null,
       etag: `W/"${createHash('sha1').update(raw).digest('base64url')}"`,
     };
-    loaded.set(full, entry);
+    loaded.set(key, entry);
   }
   return entry;
 }
@@ -124,7 +138,7 @@ export function createServer(store, { production = false, storage = null, conver
     };
     // 앱 파일은 매번 바뀌었는지 확인(바뀌지 않았으면 304), 폰트는 30일 동안 그대로 쓴다.
     const sendFile = (name, type, cache = 'no-cache') => {
-      const file = loadStatic(name, type);
+      const file = loadStatic(name, type, originOf(req, production));
       const headers = { 'Cache-Control': cache, ETag: file.etag, ...(file.br && { Vary: 'Accept-Encoding' }) };
       if (req.headers['if-none-match'] === file.etag) return send(304, type, undefined, headers);
       const accepted = String(req.headers['accept-encoding'] ?? '');
@@ -133,6 +147,8 @@ export function createServer(store, { production = false, storage = null, conver
     };
     try {
       const { pathname } = new URL(req.url, 'http://localhost');
+      // 서버가 살아 있는지 확인하는 경로. 개인 정보와 데이터베이스는 건드리지 않는다.
+      if (pathname === '/healthz') return send(200, 'text/plain', 'ok', { 'Cache-Control': 'no-store' });
       if (!pathname.startsWith('/api/')) {
         // 폰트 조각은 이름 형식이 맞는 파일만 내준다.
         const font = /^\/fonts\/(PretendardVariable\.subset\.[0-9]+\.woff2)$/.exec(pathname)?.[1];
