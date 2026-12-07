@@ -7,7 +7,7 @@ import { seedDemo } from '../lib/seed.js';
 import { createStaff } from '../lib/staff.js';
 import { createMailer } from '../lib/mailer.js';
 import { SKILLS } from '../lib/catalog.js';
-import { streakOf } from '../public/ui.js';
+import { streakOf, lessonStage, render } from '../public/ui.js';
 import { memoryStorage, gcsStorage } from '../lib/video-storage.js';
 import { createConverter, convertArgs } from '../lib/transcode.js';
 import { execFileSync } from 'node:child_process';
@@ -103,6 +103,20 @@ test('공유 미리보기 태그, robots.txt, 상태 확인 경로', async (t) =
   const health = await fetch(`${base}/healthz`);
   assert.equal(health.status, 200);
   assert.equal(health.headers.get('cache-control'), 'no-store');
+});
+
+test('강의 사진 카드가 있으면 넘기는 화면, 없으면 준비 중 표시', () => {
+  const skill = SKILLS[0];
+  const empty = render(lessonStage(skill, skill.lessons[0]));
+  assert.match(empty, /사진 카드 준비 중/);
+  assert.ok(SKILLS.every((s) => s.lessons.every((l) => Array.isArray(l.cards))));
+  const lesson = { no: 1, title: '시험', cards: [{ src: '/lessons/a.webp', caption: '<b>하나</b>' }, { src: '/lessons/b.webp', caption: '둘' }] };
+  const shown = render(lessonStage(skill, lesson));
+  assert.equal(shown.match(/<figure>/g).length, 2);
+  assert.match(shown, /1 \/ 2/);
+  assert.ok(!shown.includes('<b>')); // 설명 글은 이스케이프된다
+  const one = render(lessonStage(skill, { ...lesson, cards: lesson.cards.slice(0, 1) }));
+  assert.ok(!one.includes('cards-nav'));
 });
 
 test('기술마다 강의 제목 6개가 따로 있다', () => {

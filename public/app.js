@@ -1,4 +1,4 @@
-import { html, render, won, icon, poseArt, shootGuide, sportRows, landing, memberHome, onboarding, appHome, levelFields, levelCard, levelDetails, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
+import { html, render, won, icon, poseArt, shootGuide, lessonStage, sportRows, landing, memberHome, onboarding, appHome, levelFields, levelCard, levelDetails, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
 import { recordsView, infoView, settingsView, homeSummary, weekMeter, setGoal, shareCard, clubCard, teamPage } from './records.js';
 
 const $app = document.getElementById('app');
@@ -218,12 +218,12 @@ const views = {
       ${skill.notice && html`<p class="notice">${skill.notice}</p>`}
       <div class="lesson-layout">
         <section aria-label="강의 재생">
-          <div class="player">${poseArt(skill.id)}<span>강의 영상 준비 중</span></div>
+          ${lessonStage(skill, current)}
           <h2>${current.no}편. ${current.title}</h2>
           ${!canWatch(current) && html`<div class="notice"><p>이 편은 베이직 요금제부터 볼 수 있어요.</p>
             <p><a class="button" href="#/skill/${id}/1">무료 1편 먼저 보기</a> <a class="button secondary" href="#/pricing">요금제 보기</a></p></div>`}
           <div class="chips">${points(current.no).map((c) => html`<span class="chip">${c.label}</span>`)}</div>
-          ${profile && current.video && canWatch(current) && (done.includes(current.no) ? html`<p><span class="chip good">다 봤어요</span></p>`
+          ${profile && (current.video || current.cards.length > 0) && canWatch(current) && (done.includes(current.no) ? html`<p><span class="chip good">다 봤어요</span></p>`
             : html`<p><button class="secondary" data-action="complete" data-skill="${id}" data-lesson="${current.no}">다 봤어요</button></p>`)}
         </section>
         <section>
@@ -715,6 +715,13 @@ const actions = {
     for (const row of document.querySelectorAll('tr[data-review=false]')) row.hidden = on;
     button.disabled = false;
   },
+  cardMove({ dir }) {
+    const track = document.querySelector('.cards-track');
+    const last = track.children.length - 1;
+    const to = Math.min(Math.max(Math.round(track.scrollLeft / track.clientWidth) + Number(dir), 0), last);
+    track.scrollTo({ left: to * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    document.querySelector(`[data-action=cardMove][data-dir="${dir}"]`).disabled = false;
+  },
   tab({ tab }) {
     for (const el of document.querySelectorAll('[data-tab]')) {
       el.setAttribute('aria-selected', String(el.dataset.tab === tab));
@@ -853,6 +860,13 @@ document.addEventListener('click', async (e) => {
     el.disabled = false;
   }
 });
+
+// 카드를 넘기면 "2 / 5" 표시를 바꾼다.
+document.addEventListener('scroll', (e) => {
+  if (!e.target.matches?.('.cards-track')) return;
+  const n = Math.round(e.target.scrollLeft / e.target.clientWidth) + 1;
+  document.querySelector('.cards-count').textContent = `${n} / ${e.target.children.length}`;
+}, true);
 
 document.addEventListener('change', (e) => {
   if (e.target.id !== 'profile-select') return;

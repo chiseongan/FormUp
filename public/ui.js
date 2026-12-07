@@ -72,6 +72,20 @@ export const shootGuide = (camera) => html`<ol class="setup">
   <figcaption>이렇게 머리부터 발끝까지 보이면 좋아요</figcaption>
 </figure>`;
 
+// 강의 상세의 본문. 사진 카드가 있으면 옆으로 넘기고, 없으면 준비 중이라고 알린다.
+export const lessonStage = (skill, lesson) => {
+  const cards = lesson.cards ?? [];
+  if (!cards.length) return html`<div class="player">${poseArt(skill.id)}<span>사진 카드 준비 중</span></div>`;
+  return html`<div class="stage" aria-label="${lesson.no}편 사진 카드">
+    <div class="cards-track" tabindex="0">${cards.map((c, i) => html`<figure>
+      <img src="${c.src}" alt="${c.caption}" loading="${i ? 'lazy' : 'eager'}"><figcaption>${c.caption}</figcaption></figure>`)}</div>
+    ${cards.length > 1 && html`<div class="cards-nav">
+      <button class="secondary small" data-action="cardMove" data-dir="-1" aria-label="이전 카드">‹</button>
+      <span class="cards-count" aria-live="polite">1 / ${cards.length}</span>
+      <button class="secondary small" data-action="cardMove" data-dir="1" aria-label="다음 카드">›</button></div>`}
+  </div>`;
+};
+
 export const sportRows = (catalog) => html`${catalog.sports.map((sport) => html`
   <section class="shelf ${sport.id}">
     <h3>${icon(sport.id)} ${sport.name}</h3>

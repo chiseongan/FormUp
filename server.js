@@ -155,6 +155,11 @@ export function createServer(store, { production = false, storage = null, conver
         if (font && fs.existsSync(path.join(root, 'public', 'fonts', font))) {
           return sendFile(path.join('fonts', font), 'font/woff2', 'public, max-age=2592000');
         }
+        // 강의 사진 카드는 이름 형식이 맞는 파일만 내준다.
+        const card = /^\/lessons\/([\w-]+\.(?:webp|jpg|png))$/.exec(pathname)?.[1];
+        if (card && fs.existsSync(path.join(root, 'public', 'lessons', card))) {
+          return sendFile(path.join('lessons', card), card.endsWith('.png') ? 'image/png' : card.endsWith('.jpg') ? 'image/jpeg' : 'image/webp');
+        }
         const file = Object.hasOwn(STATIC, pathname) && STATIC[pathname];
         if (!file) return send(404, 'text/plain', 'Not found');
         return sendFile(file[0], file[1]);
