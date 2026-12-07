@@ -100,9 +100,11 @@ test('공유 미리보기 태그, robots.txt, 상태 확인 경로', async (t) =
   assert.equal((await image.arrayBuffer()).byteLength > 1000, true);
   const robots = await fetch(`${base}/robots.txt`);
   assert.match(await robots.text(), /Disallow: \/api\//);
-  const health = await fetch(`${base}/healthz`);
-  assert.equal(health.status, 200);
-  assert.equal(health.headers.get('cache-control'), 'no-store');
+  for (const route of ['/healthz', '/health']) {
+    const health = await fetch(`${base}${route}`);
+    assert.equal(health.status, 200);
+    assert.equal(health.headers.get('cache-control'), 'no-store');
+  }
 });
 
 test('강의 사진 카드가 있으면 넘기는 화면, 없으면 준비 중 표시', () => {

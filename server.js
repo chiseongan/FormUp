@@ -148,7 +148,8 @@ export function createServer(store, { production = false, storage = null, conver
     try {
       const { pathname } = new URL(req.url, 'http://localhost');
       // 서버가 살아 있는지 확인하는 경로. 개인 정보와 데이터베이스는 건드리지 않는다.
-      if (pathname === '/healthz') return send(200, 'text/plain', 'ok', { 'Cache-Control': 'no-store' });
+      // Cloud Run 은 /healthz 를 앞단에서 가로채므로 /health 도 함께 받는다.
+      if (pathname === '/healthz' || pathname === '/health') return send(200, 'text/plain', 'ok', { 'Cache-Control': 'no-store' });
       if (!pathname.startsWith('/api/')) {
         // 폰트 조각은 이름 형식이 맞는 파일만 내준다.
         const font = /^\/fonts\/(PretendardVariable\.subset\.[0-9]+\.woff2)$/.exec(pathname)?.[1];
