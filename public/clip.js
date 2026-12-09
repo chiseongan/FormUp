@@ -4,14 +4,14 @@ import { html } from './ui.js';
 
 export const clipPlayer = (clip) => html`<div class="clip" data-duration="${clip.duration}">
   <div class="views" role="group" aria-label="보는 방향">
-    <button type="button" class="vw" data-view="side" aria-pressed="true">측면 <small>옆에서</small></button>
+    <button type="button" class="vw" data-view="side" aria-pressed="true">${clip.sideName ?? '측면'} <small>${clip.sideSub ?? '옆에서'}</small></button>
     <button type="button" class="vw" data-view="front" aria-pressed="false">${clip.frontName} <small>${clip.frontSub}</small></button>
   </div>
   <section class="cp paused" aria-label="시범 동작 영상">
     <video data-v="side" src="${clip.side.src}" poster="${clip.side.poster}" muted playsinline loop preload="auto"></video>
     <video data-v="front" src="${clip.front.src}" poster="${clip.front.poster}" muted playsinline loop preload="auto" hidden></video>
     <button type="button" class="tap" aria-label="재생 또는 일시정지"></button>
-    <div class="hud" aria-hidden="true"><span class="tag view-tag">측면</span><span class="tag clock">0.00초</span><span class="tag slow">슬로우</span></div>
+    <div class="hud" aria-hidden="true"><span class="tag view-tag">${clip.sideName ?? '측면'}</span><span class="tag clock">0.00초</span><span class="tag slow">슬로우</span></div>
     <span class="big" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#1D1640"/></svg></span>
   </section>
   <section class="ctl" aria-label="재생 조작">
@@ -34,7 +34,7 @@ export const clipPlayer = (clip) => html`<div class="clip" data-duration="${clip
     <h2 id="pts-title">핵심 포인트 ${clip.points.length}가지</h2>
     <p class="sub">누르면 그 장면에서 멈추고 설명이 펼쳐져요.</p>
     <ol>${clip.points.map((p, i) => html`<li class="pt" data-i="${i}">
-      <button type="button" class="pt-h" data-i="${i}" aria-expanded="false"><span class="num">${i + 1}</span><h3>${p.title}</h3><span class="pt-t">${p.view === 'side' ? '측면' : clip.frontName} ${p.t.toFixed(2).replace(/0$/, '')}초</span></button>
+      <button type="button" class="pt-h" data-i="${i}" aria-expanded="false"><span class="num">${i + 1}</span><h3>${p.title}</h3><span class="pt-t">${p.view === 'side' ? (clip.sideName ?? '측면') : clip.frontName} ${p.t.toFixed(2).replace(/0$/, '')}초</span></button>
       <div class="pt-b"><p>${p.body}</p><div class="miss"><b>자주 하는 실수</b> · ${p.miss}</div></div></li>`)}</ol>
     <small class="note">${clip.note}</small>
   </section>
@@ -91,7 +91,7 @@ export function initClip(clip) {
   const setView = (name) => {
     const next = vids[name];
     root.querySelectorAll('.vw').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.view === name)));
-    $('.view-tag').textContent = name === 'side' ? '측면' : clip.frontName;
+    $('.view-tag').textContent = name === 'side' ? (clip.sideName ?? '측면') : clip.frontName;
     if (next === v) return;
     const t = v.currentTime, playing = !v.paused;
     next.currentTime = t; next.playbackRate = speed; next.loop = v.loop;

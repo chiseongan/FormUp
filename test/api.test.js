@@ -121,10 +121,10 @@ test('강의 사진 카드가 있으면 넘기는 화면, 없으면 준비 중 �
   assert.ok(!one.includes('cards-nav'));
 });
 
-test('강의 시범 클립: 축구 5개 기술의 1편에 있고, 영상은 범위 요청으로 나눠 받는다', async (t) => {
+test('강의 시범 클립: 축구·야구 10개 기술의 1편에 있고, 영상은 범위 요청으로 나눠 받는다', async (t) => {
   const { base } = await setup(t, createMemoryStore());
   const clipped = SKILLS.flatMap((s) => s.lessons.filter((l) => l.clip).map((l) => `${s.id}.${l.no}`));
-  assert.deepEqual(clipped, ['soccer.inside_pass.1', 'soccer.instep_kick.1', 'soccer.inside_trap.1', 'soccer.outside_dribble.1', 'soccer.scissors.1']);
+  assert.deepEqual(clipped, ['soccer.inside_pass.1', 'soccer.instep_kick.1', 'soccer.inside_trap.1', 'soccer.outside_dribble.1', 'soccer.scissors.1', 'baseball.batting.1', 'baseball.overhand_throw.1', 'baseball.pitching.1', 'baseball.grounder.1', 'baseball.fly_ball.1']);
   for (const key of clipped) {
     const [sport, name, no] = key.split('.');
     const clip = SKILLS.find((s) => s.id === `${sport}.${name}`).lessons[Number(no) - 1].clip;
