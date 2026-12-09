@@ -5,7 +5,7 @@ import { html } from './ui.js';
 export const clipPlayer = (clip) => html`<div class="clip" data-duration="${clip.duration}">
   <div class="views" role="group" aria-label="보는 방향">
     <button type="button" class="vw" data-view="side" aria-pressed="true">측면 <small>옆에서</small></button>
-    <button type="button" class="vw" data-view="front" aria-pressed="false">정면 <small>받는 쪽에서</small></button>
+    <button type="button" class="vw" data-view="front" aria-pressed="false">${clip.frontName} <small>${clip.frontSub}</small></button>
   </div>
   <section class="cp paused" aria-label="시범 동작 영상">
     <video data-v="side" src="${clip.side.src}" poster="${clip.side.poster}" muted playsinline loop preload="auto"></video>
@@ -34,7 +34,7 @@ export const clipPlayer = (clip) => html`<div class="clip" data-duration="${clip
     <h2 id="pts-title">핵심 포인트 ${clip.points.length}가지</h2>
     <p class="sub">누르면 그 장면에서 멈추고 설명이 펼쳐져요.</p>
     <ol>${clip.points.map((p, i) => html`<li class="pt" data-i="${i}">
-      <button type="button" class="pt-h" data-i="${i}" aria-expanded="false"><span class="num">${i + 1}</span><h3>${p.title}</h3><span class="pt-t">${p.view === 'side' ? '측면' : '정면'} ${p.t.toFixed(1)}초</span></button>
+      <button type="button" class="pt-h" data-i="${i}" aria-expanded="false"><span class="num">${i + 1}</span><h3>${p.title}</h3><span class="pt-t">${p.view === 'side' ? '측면' : clip.frontName} ${p.t.toFixed(2).replace(/0$/, '')}초</span></button>
       <div class="pt-b"><p>${p.body}</p><div class="miss"><b>자주 하는 실수</b> · ${p.miss}</div></div></li>`)}</ol>
     <small class="note">${clip.note}</small>
   </section>
@@ -91,7 +91,7 @@ export function initClip(clip) {
   const setView = (name) => {
     const next = vids[name];
     root.querySelectorAll('.vw').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.view === name)));
-    $('.view-tag').textContent = name === 'side' ? '측면' : '정면';
+    $('.view-tag').textContent = name === 'side' ? '측면' : clip.frontName;
     if (next === v) return;
     const t = v.currentTime, playing = !v.paused;
     next.currentTime = t; next.playbackRate = speed; next.loop = v.loop;

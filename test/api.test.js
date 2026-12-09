@@ -121,16 +121,28 @@ test('강의 사진 카드가 있으면 넘기는 화면, 없으면 준비 중 �
   assert.ok(!one.includes('cards-nav'));
 });
 
-test('강의 시범 클립: 영상은 범위 요청으로 나눠 받고, 1편에만 클립이 있다', async (t) => {
+test('강의 시범 클립: 축구 5개 기술의 1편에 있고, 영상은 범위 요청으로 나눠 받는다', async (t) => {
   const { base } = await setup(t, createMemoryStore());
   const clipped = SKILLS.flatMap((s) => s.lessons.filter((l) => l.clip).map((l) => `${s.id}.${l.no}`));
-  assert.deepEqual(clipped, ['soccer.inside_pass.1']);
+  assert.deepEqual(clipped, ['soccer.inside_pass.1', 'soccer.instep_kick.1', 'soccer.inside_trap.1', 'soccer.outside_dribble.1', 'soccer.scissors.1']);
+  for (const key of clipped) {
+    const [sport, name, no] = key.split('.');
+    const clip = SKILLS.find((s) => s.id === `${sport}.${name}`).lessons[Number(no) - 1].clip;
+    assert.equal(clip.points.length, 5, key);
+    assert.ok(clip.frontName && clip.frontSub, key);
+    assert.ok(clip.points.every((p) => ['side', 'front'].includes(p.view) && p.t > 0 && p.t < clip.duration && p.title && p.body && p.miss), key);
+    assert.ok(clip.marks.length >= 3 && clip.marks.every((m) => m.t > 0 && m.t < clip.duration && m.label), key);
+    for (const view of [clip.side, clip.front]) {
+      const video = await fetch(`${base}${view.src}`);
+      assert.equal(video.status, 200, view.src);
+      assert.equal(video.headers.get('content-type'), 'video/mp4');
+      assert.ok((await video.arrayBuffer()).byteLength > 100_000, view.src);
+      const poster = await fetch(`${base}${view.poster}`);
+      assert.equal(poster.headers.get('content-type'), 'image/jpeg', view.poster);
+    }
+  }
   const clip = SKILLS[0].lessons[0].clip;
-  assert.equal(clip.points.length, 5);
-  assert.ok(clip.points.every((p) => ['side', 'front'].includes(p.view) && p.t > 0 && p.t < clip.duration));
   const full = await fetch(`${base}${clip.side.src}`);
-  assert.equal(full.status, 200);
-  assert.equal(full.headers.get('content-type'), 'video/mp4');
   assert.equal(full.headers.get('accept-ranges'), 'bytes');
   const size = (await full.arrayBuffer()).byteLength;
   const part = await fetch(`${base}${clip.front.src}`, { headers: { Range: 'bytes=0-99' } });
@@ -138,7 +150,6 @@ test('강의 시범 클립: 영상은 범위 요청으로 나눠 받고, 1편에
   assert.match(part.headers.get('content-range'), /^bytes 0-99\/\d+$/);
   assert.equal((await part.arrayBuffer()).byteLength, 100);
   assert.equal((await fetch(`${base}${clip.side.src}`, { headers: { Range: `bytes=${size + 10}-` } })).status, 416);
-  assert.equal((await fetch(`${base}${clip.side.poster}`)).headers.get('content-type'), 'image/jpeg');
   assert.equal((await fetch(`${base}/lessons/none.mp4`)).status, 404);
   assert.equal((await fetch(`${base}/lessons/..%2Fserver.js`)).status, 404);
 });

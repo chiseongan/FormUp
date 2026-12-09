@@ -86,12 +86,14 @@ export const lessonStage = (skill, lesson) => {
   </div>`;
 };
 
+// 연습 기록을 남길 수 있거나 시범 클립이 있는 기술은 열린 것으로 본다.
+const isOpen = (s) => s.ai || s.lessons.some((l) => l.clip);
 export const sportRows = (catalog) => html`${catalog.sports.map((sport) => html`
   <section class="shelf ${sport.id}">
     <h3>${icon(sport.id)} ${sport.name}</h3>
-    <div class="row-scroll">${[...catalog.skills.filter((s) => s.sport === sport.id)].sort((a, b) => Number(b.ai) - Number(a.ai)).map((s) => html`
-      <a class="skill-card ${!s.ai && 'soon'}" href="#/skill/${s.id}">${poseArt(s.id)}<strong>${s.name}</strong>
-        <span class="sub">${s.ai ? s.hook : '곧 열려요'}</span></a>`)}</div>
+    <div class="row-scroll">${[...catalog.skills.filter((s) => s.sport === sport.id)].sort((a, b) => Number(isOpen(b)) - Number(isOpen(a))).map((s) => html`
+      <a class="skill-card ${!isOpen(s) && 'soon'}" href="#/skill/${s.id}">${poseArt(s.id)}<strong>${s.name}</strong>
+        <span class="sub">${isOpen(s) ? s.hook : '곧 열려요'}</span></a>`)}</div>
   </section>`)}`;
 
 // 요금제마다 무엇이 다른지. 첫 화면과 요금제 화면이 함께 쓴다.
