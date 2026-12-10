@@ -7,6 +7,8 @@ export const render = (v) => {
   if (v instanceof Html) return v.s;
   return v === null || v === undefined || v === false ? '' : escape(v);
 };
+// 서버가 주는 /lessons/... 주소를 현재 페이지 기준으로 바꾼다. 하위 경로(GitHub Pages)에서도 열리게 한다.
+export const asset = (path) => path.replace(/^\//, './');
 export const html = (strings, ...values) => new Html(strings.reduce((out, s, i) => out + render(values[i - 1]) + s));
 export const won = (n) => `${n.toLocaleString('ko-KR')}원`;
 
@@ -78,7 +80,7 @@ export const lessonStage = (skill, lesson) => {
   if (!cards.length) return html`<div class="player">${poseArt(skill.id)}<span>사진 카드 준비 중</span></div>`;
   return html`<div class="stage" aria-label="${lesson.no}편 사진 카드">
     <div class="cards-track" tabindex="0">${cards.map((c, i) => html`<figure>
-      <img src="${c.src}" alt="${c.caption}" loading="${i ? 'lazy' : 'eager'}"><figcaption>${c.caption}</figcaption></figure>`)}</div>
+      <img src="${asset(c.src)}" alt="${c.caption}" loading="${i ? 'lazy' : 'eager'}"><figcaption>${c.caption}</figcaption></figure>`)}</div>
     ${cards.length > 1 && html`<div class="cards-nav">
       <button class="secondary small" data-action="cardMove" data-dir="-1" aria-label="이전 카드">‹</button>
       <span class="cards-count" aria-live="polite">1 / ${cards.length}</span>
@@ -150,7 +152,7 @@ export const landing = (catalog) => {
     </div>
     <figure class="mock hero-mock">
       <figcaption>예시 화면</figcaption>
-      ${sampleClip ? html`<video class="sample-clip" src="${sampleClip.side.src}" poster="${sampleClip.side.poster}" muted playsinline loop autoplay preload="metadata" aria-label="${sample.name} 시범 클립"></video>` : poseArt(sample.id)}
+      ${sampleClip ? html`<video class="sample-clip" src="${asset(sampleClip.side.src)}" poster="${asset(sampleClip.side.poster)}" muted playsinline loop autoplay preload="metadata" aria-label="${sample.name} 시범 클립"></video>` : poseArt(sample.id)}
       <strong>${sample.name}</strong>
       <ul>${sample.checkpoints.map((c) => html`<li>${c.label}</li>`)}</ul>
     </figure>
