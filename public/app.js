@@ -223,6 +223,7 @@ const views = {
         <section aria-label="강의 재생">
           ${showClip ? clipPlayer(current.clip) : lessonStage(skill, current)}
           <h2>${current.no}편. ${current.title}</h2>
+          ${!me.user && canWatch(current) && html`<p class="sub">로그인하지 않아도 1편은 볼 수 있어요. <a href="#/signup">무료로 가입</a>하면 다 본 강의와 연습 기록이 남아요.</p>`}
           ${!canWatch(current) && html`<div class="notice"><p>이 편은 베이직 요금제부터 볼 수 있어요.</p>
             <p><a class="button" href="#/skill/${id}/1">무료 1편 먼저 보기</a> <a class="button secondary" href="#/pricing">요금제 보기</a></p></div>`}
           <div class="chips">${points(current.no).map((c) => html`<span class="chip">${c.label}</span>`)}</div>
