@@ -29,6 +29,12 @@ gcloud.cmd run deploy formup --source . --region asia-northeast3
 
 `db/migrations/`를 바꿨다면 배포 전에 `npm.cmd run db:migrate`를 먼저 실행합니다.
 
+배포가 끝나면 서버가 저장소와 같은 내용을 내보내는지 확인합니다(앱 캐시 버전, 영상·사진 파일, 영상 구간 요청). 다르면 문제를 적고 종료 코드 1로 끝납니다.
+
+```powershell
+npm.cmd run verify:deploy
+```
+
 ## 코치·클럽 계정 만들기 (배포 서버)
 
 공개 가입으로는 만들 수 없습니다. DB 접속 권한이 있는 관리자가 실행합니다.
