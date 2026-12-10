@@ -335,7 +335,7 @@ const views = {
     }
     return html`
       <h1>요금제</h1>
-      <p class="notice">지금은 시험 운영 중이라 요금제를 골라도 돈이 청구되지 않아요. 강의 영상과 AI 분석은 아직 제공하지 않아요.</p>
+      <p class="notice">지금은 시험 운영 중이라 요금제를 골라도 돈이 청구되지 않아요. 2~6편 강의 영상과 AI 분석은 아직 제공하지 않아요.</p>
       <div class="grid three">${Object.entries(catalog.plans).map(([id, p]) => html`
         <div class="card plan">
           <h2>${p.name}</h2>

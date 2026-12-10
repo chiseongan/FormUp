@@ -107,11 +107,12 @@ export const planFeatures = (p) => html`
   <p class="when">지금 쓸 수 있어요</p>
   <ul>
     <li>${p.allLessons ? '기술마다 6편의' : '기술마다 1편의'} 제목과 확인할 동작</li>
+    <li>기술마다 1편의 시범 클립 (측면·정면, 슬로우)</li>
     <li>연습 횟수와 메모 기록</li>
     ${p.report && html`<li>최근 7일 주간 요약</li>`}
   </ul>
   <p class="when">출시 예정</p>
-  <ul class="sub"><li>${p.allLessons ? '강의 영상 6편' : '첫 강의 영상'}</li><li>AI 분석 월 ${p.analyses}회</li></ul>`;
+  <ul class="sub">${p.allLessons && html`<li>2~6편 강의 영상</li>`}<li>AI 분석 월 ${p.analyses}회</li></ul>`;
 
 // 로그인 전 첫 화면: 소개 → 기술 띠 → 고민 → 사용법 → 약속 → 종목 → 질문 → 요금제와 가입
 export const landing = (catalog) => {
@@ -122,7 +123,8 @@ export const landing = (catalog) => {
   ];
   const names = catalog.skills.map((s) => html`<span>${s.name}</span>`);
   const sample = catalog.skills.find((s) => s.id === 'basketball.jump_shot');
-  const lessonCount = catalog.skills.reduce((n, s) => n + s.lessons.length, 0);
+  const clipCount = catalog.skills.reduce((n, s) => n + s.lessons.filter((l) => l.clip).length, 0);
+  const sampleClip = sample.lessons.find((l) => l.clip)?.clip;
   const features = [
     ['강의', '동작을 하나씩 나눠 배워요', '기술마다 확인할 동작을 정하고, 순서대로 강의 목록을 만들었어요.', html`
       <ol class="mock-list">${sample.lessons.slice(0, 4).map((l) => html`<li><b>${l.no}</b>${l.title}</li>`)}</ol>`],
@@ -132,7 +134,7 @@ export const landing = (catalog) => {
   ];
   const faq = [
     ['운동을 처음 해도 괜찮나요?', '네. 공 잡는 법, 서는 법 같은 기본 동작부터 나눠 놓았어요.'],
-    ['강의 영상을 바로 볼 수 있나요?', '아직이에요. 지금은 강의 제목과 확인할 동작을 볼 수 있고, 영상은 출시 예정이에요. 일부 강의 제목은 코치 검토 전 초안이에요.'],
+    ['강의 영상을 바로 볼 수 있나요?', '기술마다 1편은 5초짜리 시범 클립을 볼 수 있어요. 측면·정면 두 방향이고, 슬로우로 돌려 볼 수 있어요. 2편부터는 제목과 확인할 동작만 있고 영상은 출시 예정이에요. 클립은 시험용 선 그림이고, 강의 내용은 코치 검토 전 초안이에요.'],
     ['AI가 자세를 분석해 주나요?', '아직 준비 중이에요. 분석하지 않은 점수는 보여 드리지 않아요.'],
     ['누가 가입할 수 있나요?', '만 14세 이상이면 누구나 가입할 수 있고, 가입은 무료예요.'],
     ['앱으로 설치할 수 있나요?', '휴대폰 브라우저에서 홈 화면에 추가하면 앱처럼 쓸 수 있어요.'],
@@ -144,18 +146,18 @@ export const landing = (catalog) => {
     <h1>폼업</h1>
     <p class="lead">배워 보고 싶은 스포츠, 기본기부터 동작 하나씩 익혀요.<br>지금은 축구, 야구, 농구를 배울 수 있어요.</p>
     <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a class="button secondary" href="#/lessons">강의 둘러보기</a></div>
-    <p class="sub">시험 버전이에요. 강의 영상과 AI 분석은 아직 준비 중이에요.</p>
+    <p class="sub">시험 버전이에요. 기술마다 1편은 시범 클립을 볼 수 있고, AI 분석은 아직 준비 중이에요.</p>
     </div>
     <figure class="mock hero-mock">
       <figcaption>예시 화면</figcaption>
-      ${poseArt(sample.id)}
+      ${sampleClip ? html`<video class="sample-clip" src="${sampleClip.side.src}" poster="${sampleClip.side.poster}" muted playsinline loop autoplay preload="metadata" aria-label="${sample.name} 시범 클립"></video>` : poseArt(sample.id)}
       <strong>${sample.name}</strong>
       <ul>${sample.checkpoints.map((c) => html`<li>${c.label}</li>`)}</ul>
     </figure>
     <dl class="numbers">
       <div><dt>종목</dt><dd>${catalog.sports.length}</dd></div>
       <div><dt>기술</dt><dd>${catalog.skills.length}</dd></div>
-      <div><dt>강의 목록 (영상 준비 중)</dt><dd>${lessonCount}편</dd></div>
+      <div><dt>시범 클립 (기술마다 1편)</dt><dd>${clipCount}개</dd></div>
     </dl>
   </section>
 
