@@ -124,7 +124,7 @@ test('강의 사진 카드가 있으면 넘기는 화면, 없으면 준비 중 �
 test('강의 시범 클립: 축구·야구·농구 시범 클립이 있고, 영상은 범위 요청으로 나눠 받는다', async (t) => {
   const { base } = await setup(t, createMemoryStore());
   const clipped = SKILLS.flatMap((s) => s.lessons.filter((l) => l.clip).map((l) => `${s.id}.${l.no}`));
-  assert.deepEqual(clipped, ['soccer.inside_pass.1', 'soccer.instep_kick.1', 'soccer.inside_trap.1', 'soccer.outside_dribble.1', 'soccer.scissors.1', 'baseball.batting.1', 'baseball.overhand_throw.1', 'baseball.pitching.1', 'baseball.grounder.1', 'baseball.fly_ball.1', 'basketball.jump_shot.1', 'basketball.layup.1', 'basketball.chest_pass.1', 'basketball.crossover.1', 'basketball.crossover.3']);
+  assert.deepEqual(clipped, ['soccer.inside_pass.1', 'soccer.instep_kick.1', 'soccer.inside_trap.1', 'soccer.outside_dribble.1', 'soccer.scissors.1', 'baseball.batting.1', 'baseball.overhand_throw.1', 'baseball.pitching.1', 'baseball.grounder.1', 'baseball.fly_ball.1', 'basketball.jump_shot.1', 'basketball.layup.1', 'basketball.chest_pass.1', 'basketball.one_hand_dribble.1', 'basketball.two_hand_dribble.1']);
   for (const key of clipped) {
     const [sport, name, no] = key.split('.');
     const clip = SKILLS.find((s) => s.id === `${sport}.${name}`).lessons[Number(no) - 1].clip;
@@ -211,9 +211,9 @@ test('가입할 때 적은 수준으로 시작 레벨이 정해지고, 연습과
   assert.equal((await plain(`/profiles/${bare.id}/dashboard`)).level, null);
 });
 
-test('계획서의 MVP 범위: 15개 기술, AI 분석 9개', () => {
+test('계획서의 MVP 범위: 15개 기술, AI 분석 8개', () => {
   assert.equal(SKILLS.length, 15);
-  assert.equal(SKILLS.filter((s) => s.ai).length, 9);
+  assert.equal(SKILLS.filter((s) => s.ai).length, 8);
 });
 
 test('동호인이 직접 팀을 만들고 초대 코드로 부르면 서로 연습 현황을 본다', async (t) => {

@@ -46,10 +46,10 @@ const POSES = {
   'baseball.grounder': { head: [132, 80], body: 'M140 90l30 22M146 94l32 24 30 22M146 94l-4 34 26 16M170 112l-40 16-8 32M170 112l24 20-4 28', balls: [[236, 150, 7]], prop: 'M204 136q18 2 14 22', path: 'M298 150q-14-26-28 0t-24 0' },
   'baseball.fly_ball': { head: [146, 56], body: 'M144 68l-4 44M144 78l26-18 14-26M144 80l-28 18M140 112l-22 22-4 26M140 112l24 22 8 26', balls: [[216, 20, 7]], prop: 'M178 36q4-16 18-8', path: 'M296 74q-24-66-68-56' },
   'basketball.jump_shot': { head: [150, 46], body: 'M150 58v42M150 68l24 4 6-32M150 68l12-10 14-18M150 100l-12 24 4 24M150 100l16 22-4 26', balls: [[188, 30, 12]], prop: hoop, path: 'M196 18q30-18 46 24' },
-  'basketball.free_throw': { head: [120, 48], body: 'M120 60v50M120 72l28-2 24-30M120 74l22 6 24-30M120 110l-8 26v24M120 110l16 24-2 26', balls: [[198, 26, 12]], prop: hoop + 'M70 160h100', path: 'M212 18q18-6 30 24' },
   'basketball.layup': { head: [176, 40], body: 'M174 52l-12 42M172 62l26-4 20-22M170 64l-30 12M162 94l28 10-4 30M162 94l-26 24-30 6', balls: [[224, 30, 12]], prop: hoop, path: 'M40 160q40-6 62-24' },
   'basketball.chest_pass': { head: [106, 44], body: 'M106 56v48M106 70l18 14 30-8M106 72l10 22 38-12M106 104l-20 28-10 28M106 104l26 24 6 32', balls: [[170, 76, 12]], path: 'M190 76h96M286 76l-12-8M286 76l-12 8' },
-  'basketball.crossover': { head: [140, 62], body: 'M140 74l6 40M142 84l-30 14-10 20M142 84l34 12 12 18M146 114l-40 18-10 28M146 114l40 16 10 30', balls: [[196, 128, 12]], path: 'M196 144l-48 14-50-24M98 134l2 14M98 134l14 2' },
+  'basketball.one_hand_dribble': { head: [140, 62], body: 'M140 74l6 40M142 84l-30 14-10 20M142 84l34 12 12 18M146 114l-40 18-10 28M146 114l40 16 10 30', balls: [[196, 128, 12]], path: 'M196 144l-48 14-50-24M98 134l2 14M98 134l14 2' },
+  'basketball.two_hand_dribble': { head: [140, 62], body: 'M140 74l6 40M142 84l-30 14-10 20M142 84l34 12 12 18M146 114l-40 18-10 28M146 114l40 16 10 30', balls: [[196, 128, 12]], path: 'M196 144l-48 14-50-24M98 134l2 14M98 134l14 2' },
 };
 export const poseArt = (skillId) => {
   const { head: [hx, hy], body, balls, prop = '', path = '' } = POSES[skillId];
@@ -266,7 +266,7 @@ export function memberHome({ catalog, profile, dash, summary, levelTop = '', lev
   const { mine, start } = ownSkills(catalog, dash);
   const own = (id) => mine.some((k) => k.id === id);
   const recent = [...dash.submissions].filter((x) => own(x.skillId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  const learning = dash.progress.find((p) => own(p.skillId) && p.done.length && p.done.length < byId(p.skillId).lessons.length);
+  const learning = dash.progress.find((p) => own(p.skillId) && p.done.length && p.done.length < (byId(p.skillId)?.lessons.length ?? 0));
 
   // 오늘 할 일은 하나만: 클럽 과제 → 보던 강의 → 최근 연습한 기술 → 첫 기술
   let todo;
@@ -339,7 +339,7 @@ export function appHome({ catalog, profile, dash }) {
   const { mine, start } = ownSkills(catalog, dash);
   const own = (id) => mine.some((k) => k.id === id);
   const recent = [...dash.submissions].filter((x) => own(x.skillId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  const learning = dash.progress.find((p) => own(p.skillId) && p.done.length && p.done.length < byId(p.skillId).lessons.length);
+  const learning = dash.progress.find((p) => own(p.skillId) && p.done.length && p.done.length < (byId(p.skillId)?.lessons.length ?? 0));
   const candidate = byId(mission?.skillId ?? recent?.skillId ?? learning?.skillId ?? start.id);
   const skill = candidate.ai ? candidate : start;
   const watching = learning ? byId(learning.skillId) : skill;
@@ -396,7 +396,7 @@ export function levelCard({ catalog, profile, level }) {
 // 기술별 연습량과 이번 주 XP. 자세 점수가 아니라 본 강의와 연습 횟수로 센다.
 export function levelDetails({ catalog, level }) {
   if (!level) return '';
-  const name = (id) => catalog.skills.find((k) => k.id === id).name;
+  const name = (id) => catalog.skills.find((k) => k.id === id)?.name ?? '';
   const weakest = [...level.skills].sort((a, b) => a.mastery - b.mastery)[0];
   const lines = [
     level.week.practices > 0 && ['연습 기록', `${level.week.practices}번`, level.week.practiceXp],
