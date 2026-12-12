@@ -243,7 +243,7 @@ export function infoView({ catalog, me, profile, dash, usage, passwordForm, prof
     <div class="side-main">
       <h1>내 정보</h1>
       ${profile && html`<section class="card" id="my-profile">
-        <div class="identity"><div><h2>${profile.name} <span class="badge">${plan.name}</span></h2>
+        <div class="identity"><span class="avatar" aria-hidden="true">${[...profile.name][0]}</span><div><h2>${profile.name} <span class="badge">${plan.name}</span></h2>
             <p class="sub">만 ${profile.age}세${sports.size > 0 && `, ${catalog.sports.filter((s) => sports.has(s.id)).map((s) => s.name).join(', ')}`}${profile.team && `, ${profile.team}`}</p></div></div>
         <details><summary>내 수준 고치기</summary>
           <form data-form="level" data-id="${profile.id}">${levelFields(catalog, profile)}<button>저장</button></form></details>

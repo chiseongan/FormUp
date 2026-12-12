@@ -98,6 +98,27 @@ export const sportRows = (catalog) => html`${catalog.sports.map((sport) => html`
         <span class="sub">${isOpen(s) ? s.hook : '곧 열려요'}</span></a>`)}</div>
   </section>`)}`;
 
+// 종목 탭 + 기술 목록. 홈, 강의 목록, 연습할 기술 고르기가 함께 쓴다.
+export const skillExplorer = (catalog, { progress = [], sel, title, practice = false, count = false }) => {
+  const pick = sel ?? catalog.sports[0].id;
+  const skills = (sport) => [...catalog.skills.filter((s) => s.sport === sport && (!practice || s.ai))].sort((x, y) => Number(isOpen(y)) - Number(isOpen(x)));
+  return html`<section class="explore" aria-label="${title}">
+    <div class="row"><h2>${title}</h2><span class="sub">${practice ? '연습 기록을 남길 수 있는 기술' : '종목마다 1편 시범 클립'}</span></div>
+    <div class="sport-tabs" role="tablist">${catalog.sports.map((sport) => html`
+      <button role="tab" class="${sport.id}" aria-selected="${sport.id === pick}" data-action="tab" data-tab="${sport.id}">${icon(sport.id)}${sport.name}${count && ` (${skills(sport.id).length})`}</button>`)}</div>
+    ${catalog.sports.map((sport) => html`<div class="skill-list" data-panel="${sport.id}" ${sport.id !== pick && 'hidden'}>
+      ${skills(sport.id).map((s) => {
+        const done = progress.find((p) => p.skillId === s.id)?.done.length ?? 0;
+        return practice
+          ? html`<a class="card skill-row" href="#/shoot/${s.id}"><span class="hook">${s.hook}</span><span class="n">연습 시작 ›</span>
+              <strong>${s.name}</strong><span class="steps">${s.camera.view} · ${s.camera.distance}</span></a>`
+          : html`<a class="card skill-row ${!isOpen(s) && 'soon'}" href="#/skill/${s.id}">
+              <span class="hook">${s.hook}</span><span class="n">${isOpen(s) ? `${done}/${s.lessons.length}편` : '곧 열려요'}</span>
+              <strong>${s.name}</strong><span class="steps">${icon('user')}${s.checkpoints.length}동작</span></a>`;
+      })}</div>`)}
+  </section>`;
+};
+
 // 요금제마다 무엇이 다른지. 첫 화면과 요금제 화면이 함께 쓴다.
 export const PLAN_COPY = {
   free: { for: '기술마다 1편씩 둘러보고 연습 기록', more: '요금제 비교하기' },
@@ -317,18 +338,7 @@ export function memberHome({ catalog, profile, dash, summary, levelTop = '', lev
         <p class="sub">${streak ? `${streak}일째 이어 가는 중이에요. ` : ''}일주일에 이틀까지 쉬어도 연속 기록은 끊기지 않아요.</p>
       </div>
     </section>
-    <section class="explore" aria-label="종목별 기본기 탐색">
-      <div class="row"><h2>종목별 기본기 탐색</h2><span class="sub">종목마다 1편 시범 클립</span></div>
-      <div class="sport-tabs" role="tablist">${catalog.sports.map((sport) => html`
-        <button role="tab" class="${sport.id}" aria-selected="${sport.id === sel}" data-action="tab" data-tab="${sport.id}">${icon(sport.id)}${sport.name}</button>`)}</div>
-      ${catalog.sports.map((sport) => html`<div class="skill-list" data-panel="${sport.id}" ${sport.id !== sel && 'hidden'}>
-        ${[...catalog.skills.filter((s) => s.sport === sport.id)].sort((x, y) => Number(isOpen(y)) - Number(isOpen(x))).map((s) => {
-          const done = dash.progress.find((p) => p.skillId === s.id)?.done.length ?? 0;
-          return html`<a class="card skill-row ${!isOpen(s) && 'soon'}" href="#/skill/${s.id}">
-            <span class="hook">${s.hook}</span><span class="n">${isOpen(s) ? `${done}/${s.lessons.length}편` : '곧 열려요'}</span>
-            <strong>${s.name}</strong><span class="steps">${icon('user')}${s.checkpoints.length}동작</span></a>`;
-        })}</div>`)}
-    </section>
+    ${skillExplorer(catalog, { progress: dash.progress, sel, title: '종목별 기본기 탐색' })}
     </div>
     <div>${levelSide}${summary}</div>
   </div>`;
@@ -434,3 +444,6 @@ export function levelDetails({ catalog, level }) {
       : html`<p class="sub">이번 주에는 아직 없어요. 연습을 기록하면 20 XP, 강의를 마치면 15 XP, 7일 연속 연습하면 50 XP를 더 받아요. 하루에 받는 XP는 120까지예요.</p>`}
   </section>`;
 }
+
+// 로그인·가입 화면 위쪽: 로고, 제목, 한 줄 설명
+export const authHead = (title, text) => html`<div class="auth-head"><span class="mark" aria-hidden="true"></span><h1>${title}</h1><p class="sub">${text}</p></div>`;

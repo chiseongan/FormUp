@@ -1,4 +1,4 @@
-import { html, render, won, icon, poseArt, shootGuide, lessonStage, sportRows, landing, memberHome, onboarding, appHome, levelFields, levelCard, levelDetails, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
+import { html, render, won, icon, poseArt, shootGuide, lessonStage, sportRows, landing, memberHome, skillExplorer, authHead, onboarding, appHome, levelFields, levelCard, levelDetails, hasVideo, PLAN_COPY, planFeatures } from './ui.js';
 import { clipPlayer, initClip } from './clip.js';
 import { recordsView, infoView, settingsView, homeSummary, weekMeter, setGoal, shareCard, clubCard, teamPage } from './records.js';
 
@@ -144,19 +144,16 @@ const views = {
   },
 
   lessons() {
-    return html`<h1>종목별 기본기 ${catalog.skills.length}개</h1>${sportRows(catalog)}`;
+    return html`<div class="column"><h1>전체 강의 목록</h1>
+      <p class="sub">기술마다 1편은 시범 클립을 바로 볼 수 있어요.</p>
+      ${skillExplorer(catalog, { title: '종목별 기본기', count: true })}</div>`;
   },
 
   record() {
     if (me.user?.role !== 'member') return views.login();
-    return html`<h1>어떤 기술을 연습할까요?</h1>
-      <p class="sub">연습한 횟수와 어려웠던 점을 남길 수 있는 기술이에요.</p>
-      ${catalog.sports.map((sport) => html`<section class="shelf ${sport.id}">
-        <h3>${icon(sport.id)} ${sport.name}</h3>
-        <div class="picks">${catalog.skills.filter((s) => s.ai && s.sport === sport.id).map((s) => html`
-          <a class="skill-card" href="#/shoot/${s.id}">${poseArt(s.id)}<strong>${s.name}</strong>
-            <span class="sub">${s.hook}</span></a>`)}</div>
-      </section>`)}`;
+    return html`<div class="column"><h1>오늘 연습할 기술 고르기</h1>
+      <p class="sub">기술을 고르면 촬영 안내와 연습 기록 화면으로 이동해요.</p>
+      ${skillExplorer(catalog, { title: '연습할 기술', practice: true })}</div>`;
   },
 
   async report(id) {
@@ -337,8 +334,8 @@ const views = {
       <h1>요금제</h1>
       <p class="notice">지금은 시험 운영 중이라 요금제를 골라도 돈이 청구되지 않아요. 2~6편 강의 영상과 AI 분석은 아직 제공하지 않아요.</p>
       <div class="grid three">${Object.entries(catalog.plans).map(([id, p]) => html`
-        <div class="card plan">
-          <h2>${p.name}</h2>
+        <div class="card plan ${id === 'basic' && 'featured'}">
+          <h2>${p.name} ${id === 'basic' && html`<span class="badge">가장 인기</span>`}</h2>
           <p class="price">월 ${won(p.monthly)}</p>
           <p class="sub">${catalog.yearly[id] ? `연간 결제 ${won(catalog.yearly[id])} (한 달 ${won(Math.round(catalog.yearly[id] / 12))}꼴)` : '결제 없이 바로 사용'}</p>
           <p>${PLAN_COPY[id].for}</p>
@@ -446,10 +443,10 @@ const views = {
   login() {
     return html`<div class="auth">
       ${globalThis.formupApi && html`<p class="notice">데모 코치·클럽 계정: coach.basketball@demo.kr, club@demo.kr (비밀번호 demo1234)</p>`}
+      ${authHead('다시 연습하러 오셨네요', '로그인하고 내 연습 기록과 강의를 이어서 보세요.')}
       <form data-form="login" class="card">
-        <h1>로그인</h1>
-        <label>이메일<input name="email" type="email" autocomplete="username" required></label>
-        <label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+        <label>이메일<input name="email" type="email" autocomplete="username" placeholder="name@example.com" required></label>
+        <label>비밀번호<input name="password" type="password" autocomplete="current-password" placeholder="비밀번호 입력" required></label>
         <button>로그인</button>
         ${catalog.mail && html`<a href="#/forgot">비밀번호를 잊었나요?</a>`}
       </form>
@@ -459,13 +456,13 @@ const views = {
 
   signup() {
     return html`<div class="auth-layout">${authIntro()}<div class="auth">
+      ${authHead('폼업 무료 시작하기', '만 14세 이상이면 가입 후 15개 기술의 1편 시범을 바로 볼 수 있어요.')}
       <form data-form="signup" class="card">
-        <h1>회원가입</h1>
-        <label>이름<input name="name" maxlength="20" autocomplete="name" required></label>
+        <label>이름<input name="name" maxlength="20" autocomplete="name" placeholder="김민준" required></label>
         <label>생년월일<input name="birthDate" type="date" autocomplete="bday" required></label>
         ${levelFields(catalog)}
         <label>이메일<input name="email" type="email" autocomplete="username" required></label>
-        <label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+        <label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" autocomplete="new-password" placeholder="영문·숫자 조합 8자 이상" required></label>
         <label class="check"><input type="checkbox" required> <span>(필수) 이름, 이메일, 생년월일, 운동 경험 수집·이용에 동의합니다.</span></label>
         <a class="button secondary small" href="#/privacy" target="_blank">개인정보처리방침 보기</a>
         <button>가입하기</button>

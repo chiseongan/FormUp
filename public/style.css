@@ -838,3 +838,18 @@ a.today:hover h2 { color: var(--brand); }
 .how-list { max-width: 640px; margin-left: auto; margin-right: auto; }
 .how-list .card, .how-list .card div { text-align: left; }
 .how-list .card div { flex: 1; min-width: 0; }
+
+/* 로그인·가입 머리, 프로필 아바타 */
+.auth-head { text-align: center; margin: 8px 0 16px; }
+.auth-head .mark { display: block; width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 14px; background: var(--brand) radial-gradient(circle at 50% 30%, #fff 0 5px, transparent 5.5px); }
+.auth-head h1 { margin: 0 0 4px; font-size: 24px; }
+.auth-head .sub { margin: 0; }
+.avatar { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 20px; font-weight: 900; }
+.identity { display: flex; gap: 14px; align-items: center; }
+
+/* 요금제 카드: 이름은 왼쪽, 가격은 오른쪽 */
+.card.plan { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; }
+.card.plan > * { grid-column: 1 / -1; margin: 6px 0 0; }
+.card.plan > h2 { grid-column: 1; grid-row: 1; margin: 0; font-size: 20px; }
+.card.plan > .price { grid-column: 2; grid-row: 1; margin: 0; font-size: 20px; font-weight: 900; color: var(--ink); text-align: right; }
+.card.plan .button, .card.plan > button:not(.more) { width: 100%; }
