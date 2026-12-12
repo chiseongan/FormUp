@@ -140,7 +140,7 @@ const views = {
     if (!profile) return html`<div class="column"><h1>내 정보부터 입력해 주세요</h1><a class="button wide" href="#/my">프로필 만들기</a></div>`;
     const dash = await api(`/profiles/${profile.id}/dashboard`);
     if (isApp) return appHome({ catalog, profile, dash });
-    return memberHome({ catalog, profile, dash, summary: homeSummary({ catalog, profile, dash }),
+    return memberHome({ catalog, profile, dash, plan: catalog.plans[me.user.plan], planId: me.user.plan, summary: homeSummary({ catalog, profile, dash }),
       levelTop: levelCard({ catalog, profile, level: dash.level }), levelSide: levelDetails({ catalog, level: dash.level }) });
   },
 
@@ -336,25 +336,27 @@ const views = {
       </div>`;
     }
     return html`
-      <h1>요금제</h1>
+      <h1>무료로 시작하고 필요한 만큼만 열어요</h1>
+      <p class="sub">기술마다 1편 시범 클립은 누구나 무료로 볼 수 있습니다.</p>
       <p class="notice">지금은 시험 운영 중이라 요금제를 골라도 돈이 청구되지 않아요. 2~6편 강의 영상과 AI 분석은 아직 제공하지 않아요.</p>
-      <div class="grid three">${Object.entries(catalog.plans).map(([id, p]) => html`
+      <div class="plans">${Object.entries(catalog.plans).map(([id, p]) => html`
         <div class="card plan ${id === 'basic' && 'featured'}">
-          <h2>${p.name} ${id === 'basic' && html`<span class="badge">가장 인기</span>`}</h2>
+          <h2>${p.name} ${me.user?.role === 'member' && me.user.plan === id ? html`<span class="badge gray">이용 중</span>`
+            : id === 'basic' ? html`<span class="badge">가장 많이 선택</span>` : id === 'pro' && html`<span class="badge blue">주간 요약</span>`}</h2>
           <p class="price">월 ${won(p.monthly)}</p>
-          <p class="sub">${catalog.yearly[id] ? `연간 결제 ${won(catalog.yearly[id])} (한 달 ${won(Math.round(catalog.yearly[id] / 12))}꼴)` : '결제 없이 바로 사용'}</p>
-          <p>${PLAN_COPY[id].for}</p>
-          <button class="secondary small more" data-action="openDetail" data-target="detail-${id}" aria-haspopup="dialog">상세 설명</button>
-          <dialog id="detail-${id}" class="detail" aria-labelledby="detail-${id}-title">
-            <h2 id="detail-${id}-title">${p.name} 상세 설명</h2>
-            ${planFeatures(p)}
-            <button class="wide" data-action="closeDetail" data-target="detail-${id}">닫기</button>
-          </dialog>
-          ${!me.user && html`<a class="button" href="#/signup">선택하기</a>`}
+          <p class="sub">${PLAN_COPY[id].for}${catalog.yearly[id] && ` · 연간 결제 ${won(catalog.yearly[id])} (한 달 ${won(Math.round(catalog.yearly[id] / 12))}꼴)`}</p>
+          <ul class="checks">
+            <li>${p.allLessons ? '기술마다 6편의' : '기술마다 1편의'} 제목과 확인할 동작</li>
+            <li>기술마다 1편의 시범 클립 (측면·정면, 슬로우)</li>
+            <li>연습 횟수와 메모 기록</li>
+            ${p.report && html`<li>최근 7일 주간 요약</li>`}
+          </ul>
+          <p class="sub">출시 예정: ${p.allLessons ? '2~6편 강의 영상, ' : ''}AI 분석 월 ${p.analyses}회</p>
+          ${!me.user && html`<a class="button" href="#/signup">${id === 'free' ? '무료로 시작하기' : `${p.name} 시작하기`}</a>`}
           ${me.user?.role === 'member' && (me.user.plan === id
             ? html`<button disabled>이용 중 (${me.user.billing === 'yearly' ? '연간' : '월간'})</button>`
-            : html`<button data-action="plan" data-plan="${id}" data-billing="monthly">${id === 'free' ? '무료로 바꾸기' : `${p.name} 월간으로`}</button>
-              ${id !== 'free' && html`<button data-action="plan" data-plan="${id}" data-billing="yearly">${p.name} 연간으로</button>`}`)}
+            : html`<button class="${id === 'pro' && 'secondary'}" data-action="plan" data-plan="${id}" data-billing="monthly">${id === 'free' ? '무료로 바꾸기' : `${p.name} 월간으로`}</button>
+              ${id !== 'free' && html`<button class="secondary" data-action="plan" data-plan="${id}" data-billing="yearly">${p.name} 연간으로</button>`}`)}
         </div>`)}
       </div>
       <h2>따로 신청하는 서비스</h2>

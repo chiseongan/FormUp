@@ -239,79 +239,83 @@ export function infoView({ catalog, me, profile, dash, usage, passwordForm, prof
   const lessonTotal = catalog.skills.reduce((n, k) => n + k.lessons.length, 0);
   const sports = new Set(dash?.submissions.map((s) => s.skillId.split('.')[0]));
 
-  return html`<div class="side-layout">
-    ${sideNav(INFO_SECTIONS.filter(([id]) => profile || id === 'plan'), '내 정보 메뉴')}
-    <div class="side-main">
-      <h1>내 정보</h1>
+  return html`<div class="column account-page">
+      <h1 class="sr">내 정보</h1>
       ${profile && html`<section class="card" id="my-profile">
-        <div class="identity"><span class="avatar" aria-hidden="true">${[...profile.name][0]}</span><div><h2>${profile.name} <span class="badge">${plan.name}</span></h2>
-            <p class="sub">만 ${profile.age}세${sports.size > 0 && `, ${catalog.sports.filter((s) => sports.has(s.id)).map((s) => s.name).join(', ')}`}${profile.team && `, ${profile.team}`}</p></div></div>
-        <dl class="tiles3 two"><div><dt>누적 연습</dt><dd>${dash?.submissions.length ?? 0}회</dd></div>
-          <div><dt>볼 수 있는 강의</dt><dd>${plan.allLessons ? lessonTotal : catalog.skills.length}/${lessonTotal}편</dd></div></dl>
+        <div class="identity"><span class="avatar" aria-hidden="true">${[...profile.name][0]}</span>
+          <div class="grow"><h2>${profile.name}</h2><p class="sub">${me.user.email}</p></div>
+          ${dash?.level && html`<span class="level-pill">Lv.${dash.level.level}</span>`}</div>
+        <p class="sub">만 ${profile.age}세${sports.size > 0 && `, ${catalog.sports.filter((s) => sports.has(s.id)).map((s) => s.name).join(', ')}`}${profile.team && `, ${profile.team}`}</p>
         <details><summary>내 수준 고치기</summary>
           <form data-form="level" data-id="${profile.id}">${levelFields(catalog, profile)}<button>저장</button></form></details>
       </section>`}
 
-      ${(!profile || me.profiles.length > 1 || canAdd) && html`<section class="card"><h2>${profile ? '프로필' : '내 정보 입력하기'}</h2>
+      <h2>내 사용량 및 요금제</h2>
+      <section class="card" id="my-plan">
+        <dl class="tiles3 two"><div><dt>누적 연습</dt><dd>${dash?.submissions.length ?? 0}회</dd></div>
+          <div><dt>볼 수 있는 강의</dt><dd>${plan.allLessons ? lessonTotal : catalog.skills.length}/${lessonTotal}편</dd></div></dl>
+        <div class="row plan-line"><span><strong>현재 플랜: ${plan.name} (월 ${won(plan.monthly)})${me.user.plan !== 'free' && ` · ${me.user.billing === 'yearly' ? '연간' : '월간'}`}</strong><br>
+          <span class="sub">${plan.allLessons ? '기술별 6편 전체 이용 중' : '기술별 1편 시범 이용 중'}</span></span>
+          <a class="button small" href="#/pricing">플랜 변경</a></div>
+        <p class="sub">AI 분석은 아직 제공하지 않아요. 제공을 시작하면 이 요금제는 한 달에 ${usage.limit}번 쓸 수 있어요. 코치 직접 리뷰는 건당 ${won(catalog.review.price)}이에요.</p>
+      </section>
+
+      ${(!profile || me.profiles.length > 1 || canAdd) && html`<h2>${profile ? '프로필' : '내 정보 입력하기'}</h2><section class="card">
         <div class="grid">${me.profiles.map((p) => html`<button class="learner" data-action="switchProfile" data-id="${p.id}" aria-pressed="${String(p.id === profile?.id)}">
           <span><strong>${p.name}</strong><br><span class="sub">만 ${p.age}세${p.id === profile?.id && ', 사용 중'}</span></span></button>`)}</div>
         ${!profile ? profileForm : canAdd ? html`<details><summary>프로필 추가</summary>${profileForm}</details>`
           : html`<p class="sub">${plan.name} 요금제의 프로필 ${plan.profiles}개를 모두 쓰고 있어요.</p>`}
       </section>`}
 
-      <div class="dash even">
-        <section class="card" id="my-plan"><h2>요금제와 이용량</h2>
-          <div class="plan-now"><span>현재 요금제</span><strong>${plan.name}${me.user.plan !== 'free' && ` (${me.user.billing === 'yearly' ? '연간' : '월간'})`}</strong></div>
-          <p>AI 분석은 아직 제공하지 않아요.<br><span class="sub">제공을 시작하면 이 요금제는 한 달에 ${usage.limit}번 쓸 수 있어요.</span></p>
-          <p class="sub">코치 직접 리뷰는 건당 ${won(catalog.review.price)}이에요.</p>
-          <a class="button secondary" href="#/pricing">요금제 변경</a></section>
-      </div>
-
-            ${profile && clubCard(profile, dash)}
-
-
-      <p class="settings-link"><a class="button secondary" href="#/settings">설정 열기</a></p>
-    </div>
-  </div>`;
+      <h2>계정 관리</h2>
+      <section class="card list-card">
+        <details><summary>비밀번호 변경</summary>${passwordForm}</details>
+        <a class="list-row" href="#/team"><span>소속 팀 관리${profile?.team && ` (${profile.team})`}</span><span aria-hidden="true">›</span></a>
+        <a class="list-row" href="#/settings"><span>알림 및 앱 설정</span><span aria-hidden="true">›</span></a>
+      </section>
+      ${profile && clubCard(profile, dash)}
+    </div>`;
 }
 
 export function settingsView({ me, passwordForm }) {
-  return html`<div class="side-layout">
-    ${sideNav(SETTING_SECTIONS, '설정 메뉴')}
-    <div class="side-main">
-      <h1>설정</h1>
-      <section class="card" id="my-theme"><h2>화면 모드</h2>
+  return html`<div class="column account-page">
+      <h1 class="sr">설정</h1>
+      <h2>화면 모드</h2>
+      <section class="card" id="my-theme">
         <div class="segment" role="group" aria-label="화면 모드">${[['light', '라이트'], ['dark', '다크'], ['auto', '기기 설정']].map(([id, name]) => html`
           <button class="pill" data-action="theme" data-value="${id}" ${globalThis.formupTheme.get() === id ? html`aria-current="true"` : ''}>${name}</button>`)}</div>
         <p class="sub">기기 설정은 휴대폰·컴퓨터의 라이트/다크 설정을 따라가요.</p></section>
 
-      <div class="dash even">
-        <section class="card" id="my-privacy"><h2>개인정보·동의</h2>
+      <h2>개인정보·동의</h2>
+      <section class="card" id="my-privacy">
           ${me.profiles.map((p) => html`<div class="setting">
             <p><strong>${p.name}</strong>${p.guardianConsentAt && html` <span class="sub">법정대리인 동의 ${new Date(p.guardianConsentAt).toLocaleDateString('ko-KR')}</span>`}</p>
             <div class="row"><span>학습 데이터 활용 (선택): <strong>${p.trainingDataConsent ? '동의함' : '동의 안 함'}</strong></span>
-              <button class="secondary" data-action="consent" data-id="${p.id}" data-value="${!p.trainingDataConsent}">${p.trainingDataConsent ? '동의 철회' : '동의하기'}</button></div>
+              <button class="secondary small" data-action="consent" data-id="${p.id}" data-value="${!p.trainingDataConsent}">${p.trainingDataConsent ? '동의 철회' : '동의하기'}</button></div>
             <details><summary>${p.guardianConsentAt ? '법정대리인 동의 철회 및 프로필 삭제' : '프로필 삭제'}</summary>
               <p class="notice">이 프로필의 진도, 연습 기록, 코치 리뷰, 클럽 소속이 바로 삭제되며 되돌릴 수 없어요.</p>
               <form data-form="deleteProfile" data-id="${p.id}">
                 <label>비밀번호 확인<input name="password" type="password" autocomplete="current-password" required></label>
                 <button class="danger">프로필 삭제</button></form></details>
-          </div>`)}
-          <p><a class="button secondary" href="#/privacy">개인정보처리방침 보기</a></p></section>
+          </div>`)}</section>
 
-        <section class="card" id="my-security"><h2>계정 보안</h2>
+      <h2>약관 및 정보</h2>
+      <section class="card list-card">
+        <a class="list-row" href="#/privacy"><span>개인정보 처리방침</span><span aria-hidden="true">›</span></a>
+      </section>
+
+      <h2>계정 보안</h2>
+      <section class="card" id="my-security">
           <p>${me.user.name}<br><span class="sub">${me.user.email}</span></p>
           <details><summary>비밀번호 변경</summary>${passwordForm}</details>
-          <p><button class="secondary" data-action="logout">로그아웃</button></p>
           <details><summary>계정 삭제</summary>
             <p class="notice">계정, 프로필, 진도, 연습 기록, 코치 리뷰, 클럽 소속 정보가 바로 삭제되며 되돌릴 수 없어요.</p>
             <form data-form="deleteAccount">
               <label>비밀번호 확인<input name="password" type="password" autocomplete="current-password" required></label>
               <label class="check"><input type="checkbox" required> 삭제하면 복구할 수 없다는 것을 확인했습니다.</label>
               <button class="danger">계정 삭제</button></form></details></section>
-      </div>
-    </div>
-  </div>`;
+      <button class="secondary wide logout" data-action="logout">로그아웃</button>
+    </div>`;
 }
 
 // 홈 오른쪽에 보여 주는 기록 요약

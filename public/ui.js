@@ -141,12 +141,6 @@ export const planFeatures = (p) => html`
 
 // 로그인 전 첫 화면: 소개 → 기술 띠 → 고민 → 사용법 → 약속 → 종목 → 질문 → 요금제와 가입
 export const landing = (catalog) => {
-  const worries = [
-    ['레슨 시간에 맞춰 다니기 어려워요', '원하는 시간에 강의 목록을 열고 연습해요.'],
-    ['레슨비가 부담스러워요', '무료로 시작하고, 필요할 때 요금제를 골라요.'],
-    ['누군가 앞에서 배우기 망설여져요', '혼자 편한 곳에서 동작을 확인하며 익혀요.'],
-  ];
-  const names = catalog.skills.map((s) => html`<span>${s.name}</span>`);
   const sample = catalog.skills.find((s) => s.id === 'basketball.jump_shot');
   const clipCount = catalog.skills.reduce((n, s) => n + s.lessons.filter((l) => l.clip).length, 0);
   const sampleClip = sample.lessons.find((l) => l.clip)?.clip;
@@ -164,33 +158,20 @@ export const landing = (catalog) => {
     ['누가 가입할 수 있나요?', '만 14세 이상이면 누구나 가입할 수 있고, 가입은 무료예요.'],
     ['앱으로 설치할 수 있나요?', '휴대폰 브라우저에서 홈 화면에 추가하면 앱처럼 쓸 수 있어요.'],
   ];
-  return html`<div class="landing">
-  <section class="slide intro">
-    <div class="hero-text">
-    <p class="eyebrow">스포츠 기본기 배우기</p>
-    <h1>폼업</h1>
-    <p class="lead">배워 보고 싶은 스포츠, 기본기부터 동작 하나씩 익혀요.<br>지금은 축구, 야구, 농구를 배울 수 있어요.</p>
-    <div class="actions"><a class="button" href="#/signup">무료로 시작하기</a><a class="button secondary" href="#/lessons">강의 둘러보기</a></div>
-    <p class="sub">시험 버전이에요. 기술마다 1편은 시범 클립을 볼 수 있고, AI 분석은 아직 준비 중이에요.</p>
-    </div>
-    <figure class="mock hero-mock">
-      <figcaption>예시 화면</figcaption>
-      ${sampleClip ? html`<video class="sample-clip" src="${asset(sampleClip.side.src)}" poster="${asset(sampleClip.side.poster)}" muted playsinline loop autoplay preload="metadata" aria-label="${sample.name} 시범 클립"></video>` : poseArt(sample.id)}
-      <strong>${sample.name}</strong>
-      <ul>${sample.checkpoints.map((c) => html`<li>${c.label}</li>`)}</ul>
-    </figure>
-    <dl class="numbers">
-      <div><dt>종목</dt><dd>${catalog.sports.length}</dd></div>
-      <div><dt>기술</dt><dd>${catalog.skills.length}</dd></div>
-      <div><dt>시범 클립 (기술마다 1편)</dt><dd>${clipCount}개</dd></div>
-    </dl>
-  </section>
-
-  <div class="band" aria-hidden="true"><div>${names}${names}</div></div>
-
-  <section class="slide center">
-    <h2>제대로 배우고 싶은데,<br>레슨장에 가기는 쉽지 않죠.</h2>
-    <ol class="worries">${worries.map(([q, a]) => html`<li class="card"><strong>“${q}”</strong><span>${a}</span></li>`)}</ol>
+  const lessonTotal = catalog.skills.reduce((n, k) => n + k.lessons.length, 0);
+  const first = catalog.skills[0];
+  return html`<div class="intro-page">
+  <section class="hero">
+    <p class="tags"><span class="tag-sport">${catalog.sports.map((x) => x.name).join(' · ')}</span><b>${catalog.skills.length}개 기술 · ${lessonTotal}편</b></p>
+    <h1>휴대폰 하나로 혼자서도 스포츠 기본기 익히기</h1>
+    <p class="lead">레슨장 비용이나 시선 부담 없이, 정면·측면 스켈레톤 시범을 보고 휴대폰을 세워 따라 한 뒤 나만의 메모를 남겨 보세요.</p>
+    <a class="button wide" href="#/skill/${first.id}/1">무료로 1편 시범 바로 보기</a>
+    <a class="button secondary wide" href="#/lessons">${catalog.skills.length}개 기술 목록 둘러보기</a>
+    <p class="sub">시험 버전이에요. 기술마다 1편은 시범 클립을 볼 수 있고, AI 분석은 아직 준비 중이에요. 시범 클립 ${clipCount}개.</p>
+    ${sampleClip && html`<figure class="mock hero-mock">
+      <video class="sample-clip" src="${asset(sampleClip.side.src)}" poster="${asset(sampleClip.side.poster)}" muted playsinline loop autoplay preload="metadata" aria-label="${sample.name} 시범 클립"></video>
+      <figcaption><strong>${sample.name}</strong> · 예시 화면</figcaption>
+    </figure>`}
   </section>
 
   <section class="block how">
@@ -198,6 +179,12 @@ export const landing = (catalog) => {
     <ol class="how-list">${features.map(([tag, title, text], i) => html`
       <li class="card"><span class="how-icon">${icon(['play', 'camera', 'chart'][i])}</span>
         <div><strong>${i + 1}. ${tag} — ${title}</strong><p>${text}</p></div></li>`)}</ol>
+  </section>
+
+  <section class="plan-box">
+    <div class="row"><h2>합리적인 요금제</h2><a href="#/pricing">자세히 비교</a></div>
+    <p class="sub">${Object.entries(catalog.plans).map(([id, p]) => `${p.name}(${p.monthly ? `월 ${won(p.monthly)}` : '0원'})`).join(' · ')}</p>
+    <p class="sub">강의 영상과 AI 분석은 출시 예정이에요. 가입은 무료예요.</p>
   </section>
 
   <section class="block">
@@ -216,41 +203,9 @@ export const landing = (catalog) => {
     </div>
   </section>
 
-  <section class="slide center">
-    <h2>이런 종목들을 배울 수 있어요!</h2>
-    <p>지금은 ${catalog.sports.length}개 종목, 기술 ${catalog.skills.length}가지예요. 종목은 하나씩 늘려 갈게요.</p>
-    <div class="floating">${catalog.sports.map((s) => html`<a href="#/lessons">${s.name}</a>`)}</div>
-  </section>
-
-  <section class="block courses">
-    <h2>종목별 기술</h2>
-    <div class="course-cards">${catalog.sports.map((sport) => html`
-      <div class="card ${sport.id}">
-        <h3>${icon(sport.id)} ${sport.name}</h3>
-        <ul>${catalog.skills.filter((s) => s.sport === sport.id).map((s) => html`
-          <li><a href="#/skill/${s.id}"><strong>${s.name}</strong><span>${s.hook}</span></a></li>`)}</ul>
-      </div>`)}
-    </div>
-  </section>
-
   <section class="block faq">
     <h2>자주 묻는 질문</h2>
     ${faq.map(([q, a]) => html`<details class="card"><summary>${q}</summary><p>${a}</p></details>`)}
-  </section>
-
-  <section class="slide center pricing">
-    <h2>요금제</h2>
-    <div class="price-cards">${Object.entries(catalog.plans).map(([id, p]) => html`
-      <div class="card">
-        <h3>${p.name}</h3>
-        <strong class="amount">월 ${won(p.monthly)}</strong>
-        <p>${PLAN_COPY[id].for}</p>
-      </div>`)}
-    </div>
-    <p class="soon">강의 영상과 AI 분석은 출시 예정이에요.</p>
-    <a class="button secondary compare" href="#/pricing">요금제 비교</a>
-    <p>가입은 무료예요. 만 14세 이상이면 누구나 시작할 수 있어요.</p>
-    <div class="actions"><a class="button" href="#/signup">회원가입</a><a class="button secondary" href="#/login">로그인</a></div>
   </section>
 </div>`;
 };
@@ -282,7 +237,7 @@ const ownSkills = (catalog, dash) => {
   return { mine, start: mine.find((k) => k.ai) ?? mine[0] };
 };
 
-export function memberHome({ catalog, profile, dash, summary, levelTop = '', levelSide = '' }) {
+export function memberHome({ catalog, profile, dash, plan, planId, summary, levelTop = '', levelSide = '' }) {
   const days = new Set(dash.submissions.map((s) => s.day));
   const streak = streakOf(days);
   const byId = (id) => catalog.skills.find((s) => s.id === id);
@@ -319,14 +274,6 @@ export function memberHome({ catalog, profile, dash, summary, levelTop = '', lev
   return html`<h1>${profile.name}님, 오늘의 연습이에요</h1>
   <div class="home-layout">
     <div>
-    ${levelTop}
-    <div class="card today">
-      ${poseArt(todo.skill.id)}
-      <span class="label">${todo.label}</span>
-      <h2>${todo.skill.name}</h2>
-      ${todo.progress && html`<progress class="bar" value="${todo.progress}" max="${todo.skill.lessons.length}" aria-label="강의 진도"></progress>`}
-      <a class="button wide" href="${todo.href}">${todo.action}</a>
-    </div>
     <section class="week-summary" aria-label="이번 주 연습 요약">
       <h2>이번 주 연습 요약</h2>
       <div class="card">
@@ -340,7 +287,18 @@ export function memberHome({ catalog, profile, dash, summary, levelTop = '', lev
         <p class="sub">${streak ? `${streak}일째 이어 가는 중이에요. ` : ''}일주일에 이틀까지 쉬어도 연속 기록은 끊기지 않아요.</p>
       </div>
     </section>
+    ${levelTop}
+    <div class="card today">
+      ${poseArt(todo.skill.id)}
+      <span class="label">${todo.label}</span>
+      <h2>${todo.skill.name}</h2>
+      ${todo.progress && html`<progress class="bar" value="${todo.progress}" max="${todo.skill.lessons.length}" aria-label="강의 진도"></progress>`}
+      <a class="button wide" href="${todo.href}">${todo.action}</a>
+    </div>
     ${skillExplorer(catalog, { progress: dash.progress, sel, title: '종목별 기본기 탐색' })}
+    <section class="plan-box"><div class="row"><span><strong>${plan.name} 플랜 이용 중</strong> <b class="price-tag">월 ${won(plan.monthly)}</b><br>
+      <span class="sub">${Object.entries(catalog.plans).filter(([id]) => id !== planId).map(([, p]) => `${p.name}(${won(p.monthly)})`).join(' · ')}</span></span>
+      <a class="button secondary small" href="#/pricing">플랜 보기</a></div></section>
     </div>
     <div>${levelSide}${summary}</div>
   </div>`;
