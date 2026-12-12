@@ -107,12 +107,14 @@ export const skillExplorer = (catalog, { progress = [], sel, title, practice = f
     <div class="sport-tabs" role="tablist">${catalog.sports.map((sport) => html`
       <button role="tab" class="${sport.id}" aria-selected="${sport.id === pick}" data-action="tab" data-tab="${sport.id}">${icon(sport.id)}${sport.name}${count && ` (${skills(sport.id).length})`}</button>`)}</div>
     ${catalog.sports.map((sport) => html`<div class="skill-list" data-panel="${sport.id}" ${sport.id !== pick && 'hidden'}>
+      ${count && html`<div class="hook-chips" aria-label="고민으로 바로 찾기"><button class="chip" aria-pressed="true" data-action="hook" data-hook="" data-panel="${sport.id}">전체 ${skills(sport.id).length}개</button>
+        ${[...new Set(skills(sport.id).filter(isOpen).map((s) => s.hook))].map((h) => html`<button class="chip" aria-pressed="false" data-action="hook" data-hook="${h}" data-panel="${sport.id}">${h}</button>`)}</div>`}
       ${skills(sport.id).map((s) => {
         const done = progress.find((p) => p.skillId === s.id)?.done.length ?? 0;
         return practice
           ? html`<a class="card skill-row" href="#/shoot/${s.id}"><span class="hook">${s.hook}</span><span class="n">연습 시작 ›</span>
               <strong>${s.name}</strong><span class="steps">${s.camera.view} · ${s.camera.distance}</span></a>`
-          : html`<a class="card skill-row ${!isOpen(s) && 'soon'}" href="#/skill/${s.id}">
+          : html`<a class="card skill-row ${!isOpen(s) && 'soon'}" data-hook="${s.hook}" href="#/skill/${s.id}">
               <span class="hook">${s.hook}</span><span class="n">${isOpen(s) ? `${done}/${s.lessons.length}편` : '곧 열려요'}</span>
               <strong>${s.name}</strong><span class="steps">${icon('user')}${s.checkpoints.length}동작</span></a>`;
       })}</div>`)}

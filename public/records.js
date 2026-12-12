@@ -236,6 +236,7 @@ export const teamPage = ({ profile, dash, info }) => {
 export function infoView({ catalog, me, profile, dash, usage, passwordForm, profileForm }) {
   const plan = catalog.plans[me.user.plan];
   const canAdd = me.profiles.length < plan.profiles;
+  const lessonTotal = catalog.skills.reduce((n, k) => n + k.lessons.length, 0);
   const sports = new Set(dash?.submissions.map((s) => s.skillId.split('.')[0]));
 
   return html`<div class="side-layout">
@@ -245,6 +246,8 @@ export function infoView({ catalog, me, profile, dash, usage, passwordForm, prof
       ${profile && html`<section class="card" id="my-profile">
         <div class="identity"><span class="avatar" aria-hidden="true">${[...profile.name][0]}</span><div><h2>${profile.name} <span class="badge">${plan.name}</span></h2>
             <p class="sub">만 ${profile.age}세${sports.size > 0 && `, ${catalog.sports.filter((s) => sports.has(s.id)).map((s) => s.name).join(', ')}`}${profile.team && `, ${profile.team}`}</p></div></div>
+        <dl class="tiles3 two"><div><dt>누적 연습</dt><dd>${dash?.submissions.length ?? 0}회</dd></div>
+          <div><dt>볼 수 있는 강의</dt><dd>${plan.allLessons ? lessonTotal : catalog.skills.length}/${lessonTotal}편</dd></div></dl>
         <details><summary>내 수준 고치기</summary>
           <form data-form="level" data-id="${profile.id}">${levelFields(catalog, profile)}<button>저장</button></form></details>
       </section>`}

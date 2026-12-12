@@ -74,6 +74,7 @@ function drawNav() {
   const profile = user?.role === 'member' ? currentProfile() : null;
   const link = (name, symbol, label, extra) => html`<a class="${extra}" href="#/${name}" ${here === name ? html`aria-current="page"` : ''}>${icon(symbol)}<span>${label}</span></a>`;
   const member = user?.role === 'member';
+  document.documentElement.classList.toggle('auth-page', ['login', 'signup', 'forgot', 'reset', 'verify'].includes(here));
   // 앱: 아래 탭은 홈 · 강의 · 촬영 · 기록 · 팀. 로그인 전에는 소개와 요금제를 두지 않는다.
   $nav.innerHTML = render(isApp && (member || !user) ? html`
     ${link('', 'home', member ? '홈' : '시작')}
@@ -166,15 +167,18 @@ const views = {
     const skill = skillById(s.skillId);
     return html`
       <p><a href="#/my">‹ 기록 목록</a></p>
-      <h1>연습 기록</h1>
-      <p class="sub">${s.skillName}, ${s.day}</p>
+      <h1>${s.skillName}</h1>
+      <p class="sub">${s.day} 연습 기록</p>
       <div class="split">
         <div>
+          <div class="tiles2">
+            <div class="card"><span class="sub">반복 횟수</span><strong>${s.reps}회</strong></div>
+            <div class="card"><span class="sub">촬영 각도</span><strong>${skill.camera ? skill.camera.view : '-'}</strong></div>
+          </div>
+          <h2>내가 남긴 내용</h2>
           <section class="card">
-            <dl class="mine">
-              <div><dt>연습한 횟수</dt><dd>${s.reps}회</dd></div>
-              <div><dt>어려웠던 점</dt><dd class="text">${s.memo || '적지 않았어요'}</dd></div>
-            </dl>
+            <p class="memo">${s.memo || '적지 않았어요'}</p>
+            <p class="sub">점수 평가 없이 내 감각만 기록했어요</p>
             ${weekMeter(profile, dash)}
           </section>
           ${videoBlock(s)}
@@ -213,7 +217,8 @@ const views = {
     const records = dash?.submissions.filter((s) => s.skillId === id) ?? [];
 
     return html`
-      <h1>${skill.name}</h1>
+      <p class="crumb">${catalog.sports.find((x) => x.id === skill.sport)?.name} · ${skill.hook}</p>
+      <h1 class="skill-title">${skill.name} <span class="chip good">${done.length} / ${skill.lessons.length}편</span></h1>
       ${skill.notice && html`<p class="notice">${skill.notice}</p>`}
       <div class="lesson-layout">
         <section aria-label="강의 재생">
@@ -732,6 +737,13 @@ const actions = {
       el.disabled = false;
     }
     for (const el of document.querySelectorAll('[data-panel]')) el.hidden = el.dataset.panel !== tab;
+  },
+  hook({ hook, panel }) {
+    for (const el of document.querySelectorAll(`[data-panel="${panel}"] .skill-row`)) el.hidden = Boolean(hook) && el.dataset.hook !== hook;
+    for (const el of document.querySelectorAll(`[data-panel="${panel}"] .hook-chips button`)) {
+      el.setAttribute('aria-pressed', String(el.dataset.hook === hook));
+      el.disabled = false;
+    }
   },
   upsell() {
     document.getElementById('upsell').showModal();
