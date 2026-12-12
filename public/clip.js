@@ -12,7 +12,7 @@ export const clipPlayer = (clip) => html`<div class="clip" data-duration="${clip
     <video data-v="front" src="${asset(clip.front.src)}" poster="${asset(clip.front.poster)}" muted playsinline loop preload="auto" hidden></video>
     <button type="button" class="tap" aria-label="재생 또는 일시정지"></button>
     <div class="hud" aria-hidden="true"><span class="tag view-tag">${clip.sideName ?? '측면'}</span><span class="tag clock">0.00초</span><span class="tag slow">슬로우</span></div>
-    <span class="big" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#1D1640"/></svg></span>
+    <span class="big" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#1F1A1A"/></svg></span>
   </section>
   <section class="ctl" aria-label="재생 조작">
     <div class="scrub">

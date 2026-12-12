@@ -8,7 +8,7 @@
     if (t === 'auto') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.dataset.theme = t;
     // 상단 표시줄 색도 맞춘다.
-    metas.forEach((m, i) => { m.content = t === 'auto' ? original[i] : t === 'dark' ? '#1A1533' : '#FFFFFF'; });
+    metas.forEach((m, i) => { m.content = t === 'auto' ? original[i] : t === 'dark' ? '#1C1718' : '#FAF7F2'; });
   };
   window.formupTheme = {
     get,
