@@ -78,14 +78,13 @@ function drawNav() {
   $nav.innerHTML = render(isApp && (member || !user) ? html`
     ${link('', 'home', member ? '홈' : '시작')}
     ${link('lessons', 'play', '강의')}
-    ${member && link('record', 'camera', '연습 기록', 'center')}
+    ${member && link('record', 'camera', '연습')}
     ${member && link('my', 'chart', '기록')}
-    ${member && link('team', 'team', '팀')}
     ${!user && link('login', 'user', '로그인')}
   ` : html`
     ${link('', 'home', '홈')}
     ${link('lessons', 'play', '강의')}
-    ${member && link('record', 'camera', '연습', 'center')}
+    ${member && link('record', 'camera', '연습')}
     ${member && link('my', 'chart', '기록')}
     ${user?.role === 'coach' && link('coach', 'pen', '리뷰 관리')}
     ${user?.role === 'club' && link('club', 'team', '클럽')}

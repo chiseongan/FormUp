@@ -292,7 +292,8 @@ export function memberHome({ catalog, profile, dash, summary, levelTop = '', lev
       <a class="button wide" href="#/shoot/${first.id}">첫 연습 하기</a>
       <a class="button secondary wide" href="#/skill/${first.id}">강의 먼저 보기</a>
     </div>${levelSide}</div>`;
-  const since = dash.submissions.map((s) => s.day).sort()[0];
+  const weekCount = dash.submissions.filter((s) => s.day >= kstDay(6)).length;
+  const doneLessons = dash.progress.reduce((n, p) => n + p.done.length, 0);
 
   return html`<h1>${profile.name}님, 오늘의 연습이에요</h1>
   <div class="home-layout">
@@ -305,12 +306,19 @@ export function memberHome({ catalog, profile, dash, summary, levelTop = '', lev
       ${todo.progress && html`<progress class="bar" value="${todo.progress}" max="${todo.skill.lessons.length}" aria-label="강의 진도"></progress>`}
       <a class="button wide" href="${todo.href}">${todo.action}</a>
     </div>
-    <div class="card greet">
-      <h2>${streak ? `${streak}일째 이어 가는 중이에요` : '최근 7일'}</h2>
-      <p>연속 연습 기록은 일주일에 이틀까지 쉬어도 끊기지 않아요.</p>
-      <ol class="week" aria-label="최근 7일 연습">${[6, 5, 4, 3, 2, 1, 0].map((ago) => html`
-        <li class="${days.has(kstDay(ago)) && 'on'}"><span>${'일월화수목금토'[new Date(kstDay(ago)).getUTCDay()]}</span><small>${days.has(kstDay(ago)) ? '연습' : !ago ? '오늘' : kstDay(ago) > since ? '휴식' : '-'}</small></li>`)}</ol>
-    </div>
+    <section class="week-summary" aria-label="이번 주 연습 요약">
+      <h2>이번 주 연습 요약</h2>
+      <div class="card">
+        <dl class="tiles3">
+          <div><dt>주간 연습</dt><dd>${weekCount}회</dd></div>
+          <div><dt>완료 강의</dt><dd>${doneLessons}편</dd></div>
+          <a href="#/team"><dt>함께한 팀</dt><dd class="team">보기</dd></a>
+        </dl>
+        <ol class="week-dots" aria-label="최근 7일 연습">${[6, 5, 4, 3, 2, 1, 0].map((ago) => html`
+          <li class="${days.has(kstDay(ago)) && 'on'} ${!ago && 'today'}"><span>${'일월화수목금토'[new Date(kstDay(ago)).getUTCDay()]}</span><i aria-hidden="true">${days.has(kstDay(ago)) ? '✓' : ''}</i></li>`)}</ol>
+        <p class="sub">${streak ? `${streak}일째 이어 가는 중이에요. ` : ''}일주일에 이틀까지 쉬어도 연속 기록은 끊기지 않아요.</p>
+      </div>
+    </section>
     <div class="quick">${catalog.sports.map((sport) => html`
       <a class="${sport.id}" href="#/lessons">${icon(sport.id)}<span>${sport.name}</span></a>`)}</div>
     </div>
