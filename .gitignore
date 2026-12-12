@@ -4,3 +4,6 @@ node_modules/
 .env
 .claude/
 *.log
+__pycache__/
+*.pyc
+clips/out/
