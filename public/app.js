@@ -326,15 +326,6 @@ const views = {
   },
 
   pricing() {
-    // 앱에서는 지금 요금제와 사용량만 보여 주고, 변경은 웹에서 한다.
-    if (isApp) {
-      const member = me.user?.role === 'member';
-      return html`<div class="column"><h1>요금제</h1>
-        ${member && html`<div class="plan-now"><span>현재 요금제</span><strong>${catalog.plans[me.user.plan].name}</strong></div>
-          <div class="card"><p>AI 분석은 아직 제공하지 않아요.</p><p class="sub">제공을 시작하면 이 요금제는 한 달에 ${me.usage.limit}번 쓸 수 있어요.</p></div>`}
-        <p class="notice">요금제는 웹에서 바꿀 수 있어요. 인터넷 브라우저에서 아래 주소를 열어 주세요.<br><a class="button wide" href="${location.origin}${location.pathname}" target="_blank" rel="noopener">웹 브라우저에서 열기</a></p>
-      </div>`;
-    }
     return html`
       <h1>무료로 시작하고 필요한 만큼만 열어요</h1>
       <p class="sub">기술마다 1편 시범 클립은 누구나 무료로 볼 수 있습니다.</p>

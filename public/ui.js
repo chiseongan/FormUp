@@ -348,6 +348,7 @@ export function appHome({ catalog, profile, dash }) {
     ${levelDetails({ catalog, level: dash.level })}
     <a class="card row recent" href="#/skill/${watching.id}/${next.no}"><span><strong>이어 볼 강의</strong><br><span class="sub">${watching.name} ${next.no}편. ${next.title}</span></span><span>›</span></a>
     <a class="card row recent" href="#/my"><span><strong>최근 7일 연습 ${count(6, 0)}번</strong><br><span class="sub">그 전 7일은 ${count(13, 7)}번</span></span><span>›</span></a>
+    <a class="card row recent" href="#/pricing"><span><strong>요금제</strong><br><span class="sub">내 요금제 확인하고 바꾸기</span></span><span>›</span></a>
   </div>`;
 }
 
