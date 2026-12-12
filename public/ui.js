@@ -170,14 +170,11 @@ export const landing = (catalog) => {
     <ol class="worries">${worries.map(([q, a]) => html`<li class="card"><strong>“${q}”</strong><span>${a}</span></li>`)}</ol>
   </section>
 
-  <section class="block">
-    <p class="eyebrow">사용법</p>
-    <h2>보고, 따라 하고, 기록해요</h2>
-    ${features.map(([tag, title, text, mock], i) => html`
-    <div class="feature">
-      <div><p class="eyebrow">0${i + 1} · ${tag}</p><h3>${title}</h3><p>${text}</p></div>
-      <figure class="mock"><figcaption>예시 화면</figcaption>${mock}</figure>
-    </div>`)}
+  <section class="block how">
+    <h2>어떻게 연습하나요</h2>
+    <ol class="how-list">${features.map(([tag, title, text], i) => html`
+      <li class="card"><span class="how-icon">${icon(['play', 'camera', 'chart'][i])}</span>
+        <div><strong>${i + 1}. ${tag} — ${title}</strong><p>${text}</p></div></li>`)}</ol>
   </section>
 
   <section class="block">
@@ -292,6 +289,7 @@ export function memberHome({ catalog, profile, dash, summary, levelTop = '', lev
       <a class="button wide" href="#/shoot/${first.id}">첫 연습 하기</a>
       <a class="button secondary wide" href="#/skill/${first.id}">강의 먼저 보기</a>
     </div>${levelSide}</div>`;
+  const sel = dash.level?.sport ?? catalog.sports[0].id;
   const weekCount = dash.submissions.filter((s) => s.day >= kstDay(6)).length;
   const doneLessons = dash.progress.reduce((n, p) => n + p.done.length, 0);
 
@@ -319,8 +317,18 @@ export function memberHome({ catalog, profile, dash, summary, levelTop = '', lev
         <p class="sub">${streak ? `${streak}일째 이어 가는 중이에요. ` : ''}일주일에 이틀까지 쉬어도 연속 기록은 끊기지 않아요.</p>
       </div>
     </section>
-    <div class="quick">${catalog.sports.map((sport) => html`
-      <a class="${sport.id}" href="#/lessons">${icon(sport.id)}<span>${sport.name}</span></a>`)}</div>
+    <section class="explore" aria-label="종목별 기본기 탐색">
+      <div class="row"><h2>종목별 기본기 탐색</h2><span class="sub">종목마다 1편 시범 클립</span></div>
+      <div class="sport-tabs" role="tablist">${catalog.sports.map((sport) => html`
+        <button role="tab" class="${sport.id}" aria-selected="${sport.id === sel}" data-action="tab" data-tab="${sport.id}">${icon(sport.id)}${sport.name}</button>`)}</div>
+      ${catalog.sports.map((sport) => html`<div class="skill-list" data-panel="${sport.id}" ${sport.id !== sel && 'hidden'}>
+        ${[...catalog.skills.filter((s) => s.sport === sport.id)].sort((x, y) => Number(isOpen(y)) - Number(isOpen(x))).map((s) => {
+          const done = dash.progress.find((p) => p.skillId === s.id)?.done.length ?? 0;
+          return html`<a class="card skill-row ${!isOpen(s) && 'soon'}" href="#/skill/${s.id}">
+            <span class="hook">${s.hook}</span><span class="n">${isOpen(s) ? `${done}/${s.lessons.length}편` : '곧 열려요'}</span>
+            <strong>${s.name}</strong><span class="steps">${icon('user')}${s.checkpoints.length}동작</span></a>`;
+        })}</div>`)}
+    </section>
     </div>
     <div>${levelSide}${summary}</div>
   </div>`;
