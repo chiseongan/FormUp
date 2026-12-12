@@ -1,4 +1,4 @@
-﻿name: Cloud Run 諛고룷
+﻿name: Cloud Run Deploy
 on:
   push:
     branches: [main]
