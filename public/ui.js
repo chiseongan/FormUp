@@ -65,9 +65,9 @@ export const poseArt = (skillId) => {
 // 촬영 준비 3단계와 화면 구도 그림
 const step = (body) => new Html(`<svg class="guide-art" viewBox="0 0 120 80" fill="none" stroke="#7F1D2D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`);
 export const shootGuide = (camera) => html`<ol class="setup">
-  <li class="card">${step('<rect x="48" y="14" width="24" height="42" rx="4"/><path d="M60 56v14M44 70h32"/>')}<strong>1. 휴대폰 세우기</strong><span>흔들리지 않게 고정해요</span></li>
-  <li class="card">${step('<rect x="8" y="24" width="14" height="26" rx="3"/><circle cx="102" cy="22" r="7"/><path d="M102 31v22l-8 16M102 53l8 16"/><path d="M30 62h56" stroke-dasharray="4 8"/>')}<strong>2. ${camera.distance} 떨어지기</strong><span>${camera.rule} 들어와요</span></li>
-  <li class="card">${step('<circle cx="60" cy="14" r="8"/><path d="M60 24v26l-6 24M60 50l12 22M60 32l16 12"/>')}<strong>3. ${camera.view}으로 서기</strong><span>몸의 옆이 보이게 서요</span></li>
+  <li class="card">${step('<rect x="48" y="14" width="24" height="42" rx="4"/><path d="M60 56v14M44 70h32"/>')}<b class="no">1</b><strong>휴대폰 세우기</strong><span>흔들리지 않게 고정해요</span></li>
+  <li class="card">${step('<rect x="8" y="24" width="14" height="26" rx="3"/><circle cx="102" cy="22" r="7"/><path d="M102 31v22l-8 16M102 53l8 16"/><path d="M30 62h56" stroke-dasharray="4 8"/>')}<b class="no">2</b><strong>${camera.distance} 떨어지기</strong><span>${camera.rule} 들어와요</span></li>
+  <li class="card">${step('<circle cx="60" cy="14" r="8"/><path d="M60 24v26l-6 24M60 50l12 22M60 32l16 12"/>')}<b class="no">3</b><strong>${camera.view}으로 서기</strong><span>몸의 옆이 보이게 서요</span></li>
 </ol>
 <figure class="frame">
   ${new Html('<svg viewBox="0 0 320 180" role="img" aria-label="화면 안에 머리부터 발끝까지 들어오게 옆으로 선 예"><rect width="320" height="180" fill="#1F1A1A"/><path d="M24 44V24h30M266 24h30v20M296 136v20h-30M54 156H24v-20" fill="none" stroke="#fff" stroke-width="3"/><g fill="none" stroke="#93B0F5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="158" cy="38" r="13" fill="#93B0F5" stroke="none"/><path d="M168 34l9 6-9 4z" fill="#93B0F5" stroke="none"/><path d="M156 58l-2 44M156 66l10 24 20 10M154 102l16 28-2 26h16M154 102l-10 30-12 24h16"/></g></svg>')}

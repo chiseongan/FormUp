@@ -274,14 +274,14 @@ const views = {
     const seen = isApp && localStorage.getItem('guideSeen');
     if (isApp) localStorage.setItem('guideSeen', '1');
     return html`
-      <p><a href="#/skill/${id}">‹ ${skill.name} 강의</a></p>
-      <h1>${seen ? skill.name : '이렇게 찍을 준비를 해요'}</h1>
-      ${seen && html`<button class="secondary small" data-action="openDetail" data-target="guide" aria-haspopup="dialog">? 촬영 방법</button>
-        <dialog id="guide" class="detail" aria-label="촬영 방법">${shootGuide(skill.camera)}<button class="wide" data-action="closeDetail" data-target="guide">닫기</button></dialog>`}
+      <p class="crumb"><a class="crumb-link" href="#/skill/${id}">‹ ${skill.name} 강의</a></p>
+      <div class="shoot-head"><h1>${seen ? skill.name : '이렇게 찍을 준비를 해요'}</h1>
+      ${seen && html`<button class="help-btn" data-action="openDetail" data-target="guide" aria-haspopup="dialog" aria-label="촬영 방법 보기"><span aria-hidden="true">?</span>촬영 방법</button>`}</div>
+      ${seen && html`<dialog id="guide" class="detail" aria-label="촬영 방법">${shootGuide(skill.camera)}<button class="wide" data-action="closeDetail" data-target="guide">닫기</button></dialog>`}
       <div class="split">
       <div>${!seen && shootGuide(skill.camera)}</div>
       <div>
-      <p>연습을 마치면 횟수와 어려웠던 점을 남겨요.</p>
+      <h2 class="shoot-sub">연습 기록 남기기</h2><p class="sub">연습을 마치면 횟수와 어려웠던 점을 남겨요.</p>
       ${profile ? html`<form data-form="practice" data-skill="${id}" class="card">
           <label>몇 번 연습했나요?<input name="reps" type="number" min="1" max="100" value="5" required></label>
           <label>어려웠던 점<textarea name="memo" maxlength="500" rows="3" placeholder="예: 디딤발이 공에서 자꾸 멀어졌어요"></textarea></label>
