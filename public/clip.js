@@ -80,10 +80,17 @@ export function initClip(clip) {
     pp.setAttribute('aria-label', v.paused ? '재생' : '일시정지');
   };
   const toggle = () => { if (v.paused) v.play().catch(() => {}); else v.pause(); };
-  const seek = (t) => { v.currentTime = Math.min(Math.max(t, 0), D - 0.001); paint(); };
+  // 끄는 동안 이전 이동이 끝나기 전에 새 요청을 쌓지 않고, 끝나면 가장 최근 위치로만 이동한다.
+  let want = null;
+  const seek = (t) => {
+    t = Math.min(Math.max(t, 0), D - 0.001);
+    if (v.seeking) want = t; else v.currentTime = t;
+    paint();
+  };
 
   for (const x of Object.values(vids)) {
     x.addEventListener('loadedmetadata', () => { if (x === v && x.duration) { D = x.duration; bar.max = D; $('.dur').textContent = fmt(D); placeMarks(); paint(); } });
+    x.addEventListener('seeked', () => { if (x === v && want !== null) { const t = want; want = null; x.currentTime = t; } });
     x.addEventListener('play', () => { if (x === v) setState(); });
     x.addEventListener('pause', () => { if (x === v) setState(); });
   }
